@@ -643,13 +643,15 @@ ret     rdha, imms18
 
 `rf0`和`rf1`为浮点状态寄存器。
 
-`rf1`为64位双精的epsilon值，`rf0`的定义如下：
+`rf0`的定义如下：
 
 - [63..58]：SBZ（Should Be Zero）
 - [57..56]：舍入模式（Rounding Mode）
 - [55..53]：SBZ（Should Be Zero）
 - [52..48]：异常状态（Accured exception）
-- [47..32]：SBZ（Should Be Zero）
+- [47..34]：SBZ（Should Be Zero）
+- [33]：双精epsilon值是否有效，`1`有效，`0`无效
+- [32]：单精epsilon值是否有效，`1`有效，`0`无效
 - [31..0]：32位单精的epsilon值
 
 舍入模式定义如下：
@@ -670,6 +672,8 @@ ret     rdha, imms18
 | 2     | `OF`      | Overflow          |
 | 3     | `UF`      | Underflow         |
 | 4     | `NX`      | Inexact           |
+
+`rf1`为64位双精的epsilon值。
 
 ### 格式转换指令
 

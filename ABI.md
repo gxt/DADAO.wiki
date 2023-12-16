@@ -189,6 +189,71 @@ Dadao中，通常采用最后一个参数寄存器存放返回值。
 将结构体、数组和共用体类型数据视为连续区域，当其长度小于等于64位时，采用 rd31 作为返回值寄存器。
 长度大于64位的聚合体类型数据，将其视为连续区域，使用 rd16 - rd31 传送前 16 * 8 个字节，其他部分使用栈传递。
 
+## 汇编兼容性
+
+汇编器应提供以下兼容性支持：
+
+### 伪指令（pseudo instructions）
+
+Dadao提供三条伪指令：
+
+`setrd`伪指令将64位立即数、symbol的绝对地址或另一个寄存器的值赋给`rdxx`寄存器。
+
+```simrisc
+setrd rdxx, imms64
+setrd rdxx, symbol
+
+setrd rdxx, rdyy
+setrd rdxx, rbyy
+setrd rdxx, rfyy
+setrd rdxx, rayy
+```
+
+一个64位立即数由4个wyde组成，因此，64位立即数的设置通常会先用setzw/setow设置其中一个wyde，然后orw/andnw进行其它wyde的改动。
+对于16位的short类型，可以转换为一条指令完成；对于32位的int类型，也只需要两条指令。
+
+`setrb`伪指令将64位立即数、symbol的绝对地址或另一个rd或rb寄存器的值赋给`rbxx`寄存器。
+
+```simrisc
+setrb rbxx, immu64
+setrb rbxx, symbol
+
+setrb rbxx, rdyy
+setrb rbxx, rbyy
+```
+
+rb寄存器的设置通常会先用setzw设置wyde 0，然后orw进行其它wyde的改动；或者先用setzw设置wyde 1或wyde 2，然后用addi指令进行加减操作。
+
+`setrf`伪指令将64位立即数或另一个rd或rf寄存器的值赋给`rfxx`寄存器。
+
+```simrisc
+setrf rfxx, immu64
+
+setrf rfxx, rdyy
+setrf rfxx, rfyy
+```
+
+rf寄存器的设置采用setw指令，双精度浮点需要四条setw指令；由于单精度浮点数采用寄存器中的低32位，因此只需要w0和w1两条setw指令。
+
+### 指导符（directives）
+
+由于历史原因，汇编器中的word的定义并不一致，因此，Dadao采用了Knuth的MMIX中的数据长度定义，并在汇编器中额外定义了4个指导符：
+
+- `.dd.b08`：8位数据，1个字节
+- `.dd.w16`：16位数据，2个字节
+- `.dd.t32`：32位数据，4个字节
+- `.dd.o64`：64位数据，8个字节
+
+注意：Dadao中的octa含义和gas中的.octa定义不一致。
+Dadao中的octa是64位，即8字节，而gas中的.octa定义的数据是16字节（octa-word，而每个word是2字节）。
+因此，不建议使用gas中的.octa。
+
+### 汇编器选项
+
+除了通用的选项之外，Dadao添加了以下选项：
+
+- -multiple-to-single：将多寄存器指令转换为一系列的单寄存器指令；转换过程保持助记符（即opcode）不变
+
 ## 系统调用规范
 
 系统调用号存放在RD15寄存器中，参数使用RD16 - RD31 和 RB16 - RB31传参，返回值放在RD31寄存器中。

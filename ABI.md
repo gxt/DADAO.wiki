@@ -195,7 +195,11 @@ Dadao中，通常采用最后一个参数寄存器存放返回值。
 
 ### 伪指令（pseudo instructions）
 
-Dadao提供三条伪指令：
+汇编器需要提供以下伪指令的支持：
+
+`nop`伪指令，含义为no operation，等价于`swym 0`。
+
+`ret`伪指令，等价于`ret rd0, 0`。
 
 `setrd`伪指令将64位立即数、symbol的绝对地址或另一个寄存器的值赋给`rdxx`寄存器。
 

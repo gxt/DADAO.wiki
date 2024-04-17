@@ -1,0 +1,231 @@
+# SimRISC数据类指令
+
+用户态指令
+
+## 存取类指令
+
+装入指令是把数据从存储器带进寄存器中，进行零扩展或符号扩展。存储指令是把寄存器中的数据放入存储器中。
+
+操作数类型有两种，一种为：`rrii`，属于单load/store类型，地址计算公式为基址寄存器 + 立即数。
+另一种操作数类型为：`rrri`，属于多load/store类型，地址计算公式为基址寄存器 + 数据寄存器。
+
+### 存取RD寄存器
+
+单load/store类指令如下：
+
+```simrisc
+ldbs    rdha, rbhb, imms12
+ldbu    rdha, rbhb, imms12
+ldws    rdha, rbhb, imms12
+ldwu    rdha, rbhb, imms12
+ldts    rdha, rbhb, imms12
+ldtu    rdha, rbhb, imms12
+ldo     rdha, rbhb, imms12
+
+stb     rdha, rbhb, imms12
+stw     rdha, rbhb, imms12
+stt     rdha, rbhb, imms12
+sto     rdha, rbhb, imms12
+```
+
+多load/store类指令如下：
+
+```simrisc
+ldmbs   rdha, rbhb, rdhc, immu6
+ldmbu   rdha, rbhb, rdhc, immu6
+ldmws   rdha, rbhb, rdhc, immu6
+ldmwu   rdha, rbhb, rdhc, immu6
+ldmts   rdha, rbhb, rdhc, immu6
+ldmtu   rdha, rbhb, rdhc, immu6
+ldmo    rdha, rbhb, rdhc, immu6
+
+stmb    rdha, rbhb, rdhc, immu6
+stmw    rdha, rbhb, rdhc, immu6
+stmt    rdha, rbhb, rdhc, immu6
+stmo    rdha, rbhb, rdhc, immu6
+```
+
+`ldm/stm`指令处理多个寄存器的读写操作。
+`rdha`用来指定第一个寄存器，`rbhb+rdhc`用来指定地址，`immu6`为立即数，存在hd位域中，用来指定寄存器的个数，有效范围为1~63。
+`ldm/stm`指令存取8位/16位/32位的数据时，每个寄存器只存放一个数据，多个数据分别使用多个连续的寄存器。
+例如：`stmb rd16, rb2, rd0, 8` 是将`rd16 - rd23`这8个连续寄存器中的低8位数据，分别存放到以rb2为基址的8字节连续地址中。
+
+限制如下：
+
+- 装入类指令的`rdha`不能为`rd0`
+- `immu6`不能为`0`
+- 当多寄存器读写的范围包括`rdhc`时，地址计算仍然按照原始的`rdhc`中的数据进行
+
+## 赋值类指令
+
+### 寄存器组之间块赋值
+
+不同寄存器组或相同寄存器组之间，可以互相进行块传输，块传输过程中不进行数据类型的转换，保持64位二进制不变，但是必需是多个连续的寄存器。
+操作数类型为 `orri`，指令如下：
+
+```simrisc
+rd2rd   rdhb, rdhc, immu6
+```
+
+以 `rb2rd` 为例，指令语义为，将rbhc开始的immu6个寄存器复制到rdhb开始的immu6个寄存器中。
+immu6为立即数，存在hd位域中，用来指定寄存器的个数，有效范围为1~63。
+
+限制如下：
+
+- `immu6`不能为`0`
+
+### 立即数常数赋值：Immediate constant
+
+立即数设置类指令直接用立即数对寄存器内的不同wyde进行赋值、或、与非、零扩展赋值。
+由于立即数域为16位，因此，需要指定具体的wyde的位置，分别采用 `w3/w2/w1/w0`，对应 `MSW..LSW`。
+
+操作数类型为 `rwii`，指令如下：
+
+```simrisc
+setow   rdha, ww, immu16
+setzw   rdha, ww, immu16
+orw     rdha, ww, immu16
+andnw   rdha, ww, immu16
+```
+
+由于rd寄存器为64位，而setow/setzw指令只设置了其中16位，两者的区别在于setow指令则将其余48位置1，setzw指令将其余48位置0。
+
+### 条件赋值：Conditional Assignment
+
+第一类条件赋值指令需要先根据`rdha`的内容进行条件判断，然后分别将`rdhc`或`rdhd`赋值给`rdhb`，即 `if (rdha is negative/zero/positive) rdhb = rdhc; else rdhb = rdhd`。
+操作数类型为 `rrrr`，指令如下：
+
+```simrisc
+csn     rdha, rdhb, rdhc, rdhd
+csz     rdha, rdhb, rdhc, rdhd
+csp     rdha, rdhb, rdhc, rdhd
+```
+
+第二类条件赋值指令需要先根据`rdha`与`rdhb`是否相等进行条件判断，如果条件成立则将`rdhd`的值赋值给`rdhc`，即 `if (rdha ==/!= rdhb) rdhc = rdhd`。
+操作数类型为 `rrrr`，指令如下：
+
+```simrisc
+cseq    rdha, rdhb, rdhc, rdhd
+csne    rdha, rdhb, rdhc, rdhd
+```
+
+### 算术运算类指令
+
+### 加减操作
+
+加减操作需要两个源操作数，一个目的操作数。
+操作数类型为 `rrrr`。
+两个源操作数寄存器为`rdhc`和`rdhd`。
+目的操作数可能超出64位，故采用两个寄存器存放目的操作数，即`rdha`和`rdhb`，`rdha`存放结果的高64位，`rdhb`存放结果的低64位。
+计算过程将首先按照补码方式扩展两个源操作数为128位，然后进行加减操作，计算结果放入`rdha`和`rdhb`中。
+
+具体指令如下：
+
+```simrisc
+add     rdha, rdhb, rdhc, rdhd
+sub     rdha, rdhb, rdhc, rdhd
+```
+
+当`rdha`为`rd0`寄存器时，由于`rd0`只读，意味着丢弃溢出的数据值。
+
+### 自增自减
+
+自增自减指令需要两个源操作数，一个目的操作数。
+操作数类型是 `rrii`，立即数为12位有符号数，虽然有位数限制，但是具有很好的便利性。
+由于立即数采用补码的编码方式，无需区分加减操作。
+具体指令如下：
+
+```simrisc
+addi    rdha, rdhb, imms12
+```
+
+注意，采用这种操作数类型的加法指令，无法判断是否溢出。
+由于imms12为有符号数，该加法指令也隐含实现了减法指令。
+
+### 比较操作
+
+比较操作需要通过指令编码区分数据类型，对于整型，主要区分的是有符号数和无符号数。
+比较操作会根据两个源操作数的比较结果，小于、等于、大于，分别设置目的操作数为-1、0、1。
+后续的指令可以根据负数、非负数、零、非零、正数、非正数做出组合判断。
+
+有两种操作数类型，一种是 `rrii`，还有一种是`orrr`。
+具体指令如下：
+
+```simrisc
+cmps    rdha, rdhb, imms12
+cmpu    rdha, rdhb, immu12
+cmps    rdhb, rdhc, rdhd
+cmpu    rdhb, rdhc, rdhd
+```
+
+### 乘除操作
+
+乘除运算都是四个操作数，操作数类型为 `rrrr`。
+
+无符号数的乘法mulu和有符号数的乘法muls，rdhc和rdhd为源操作数，形成16字节的运算结果，分别写入rdha和rdhb中，rdha存放结果的高64位，rdhb存放结果的低64位。
+
+无符号数的除法divu指令和有符号数的divs指令，被除数、除数、商和余数分别占用一个寄存器。
+其中，rdhc为被除数，rdhd为除数，rdha为余数，rdhb为商。
+
+```simrisc
+muls rdha, rdhb, rdhc, rdhd
+mulu rdha, rdhb, rdhc, rdhd
+divu rdha, rdhb, rdhc, rdhd
+divs rdha, rdhb, rdhc, rdhd
+```
+
+特例：乘法指令中，如果rdha为rd0寄存器时，由于rd0只读，意味着丢弃高64位的数据。
+
+## 逻辑运算类指令
+
+### Logic operators：逻辑运算
+
+逻辑运算指令需要两个源操作数，一个目的操作数。操作数类型为 `orrr`。
+
+```simrisc
+and     rdhb, rdhc, rdhd
+orr     rdhb, rdhc, rdhd
+xor     rdhb, rdhc, rdhd
+xnor    rdhb, rdhc, rdhd
+```
+
+and指令为逻辑与运算，运算规则：全一为一，有零为零。即只有两个操作数都为1时，结果才为1，其他情况均为0；也可以说，只要有0，结果就为0。
+orr指令为逻辑或运算，运算规则：全零为零，有一为一。即只有两个操作数都为0时，结果才为0，其他情况均为1；也可以说，只要有1，结果就为1。
+xor指令为逻辑异或运算，运算规则：相异为一，相同为零。即两个操作数不一样时结果为1，两个操作数相同时结果为0。
+xnor指令为逻辑同或运算，运算规则：相同为一，相异为零。与异或运算规则相反。即两个操作数值相同时结果为1，两个操作数不一样时结果为0。
+
+无需提供专门的not指令，可以采用xnor指令实现相同的功能。当rdhc或rdhd为rd0时，xnor指令实现了另一操作数的64位取反的操作，即逻辑非运算。逻辑非的运算规则：一变零，零变一。即操作数为1时结果为0，操作数为0时结果为1。
+
+逻辑与运算指令还提供了立即数为源操作数的指令格式，操作数类型为 `rrii`。
+
+```simrisc
+andi    rdha, rdhb, immu12
+```
+
+无需提供专门的ori指令，可以采用orw指令实现相同的功能。
+
+### Bit manipulating：位操作指令
+
+位操作指令需要两个源操作数，一个目的操作数。
+
+shlu是逻辑左移，shru是逻辑右移，shrs是算数右移；hd指定移动的位数。
+exts是符号扩展，extz是零扩展，hd指定扩展的位数。
+其中，exts相当于先逻辑左移hd位，再算数右移hd位；extz相当于先逻辑左移hd位，再逻辑右移hd位。
+
+操作数类型有两种，一种是 `orrr`，还有一种是 `orri`。
+
+```simrisc
+shlu    rdhb, rdhc, rdhd
+shru    rdhb, rdhc, rdhd
+shrs    rdhb, rdhc, rdhd
+
+exts    rdhb, rdhc, rdhd
+extz    rdhb, rdhc, rdhd
+
+shlu    rdhb, rdhc, immu6
+shru    rdhb, rdhc, immu6
+shrs    rdhb, rdhc, immu6
+
+exts    rdhb, rdhc, immu6
+extz    rdhb, rdhc, immu6
+```

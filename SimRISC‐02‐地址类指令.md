@@ -136,33 +136,6 @@ adrp指令将一个18位有符号立即数左移12位，得到一个30位的有�
 
 由于SimRISC的指令都是4字节，并且4字节对齐，因此，当采用立即数作为偏移地址参与计算时，都会将其左移2位，以增大该指令可跳转到的地址范围。
 
-### 空指令
-
-当指令地址需要对齐或特意留出空白时，需要使用到空指令。
-
-通常需要填空的是no-operation指令；虽然很多指令也具有no-operation的效果，但是一条专门的指令在编码和语义上更为直观。
-SimRISC中，借鉴Knuth的创意，采用了swym助记符作为“划水”指令。
-
-Swym一词参考Knuth的MMIX中的定义，含义为：sympathize with your machinery，Knuth是这样描述的：
-
-> It does, however, keep the machine runnning smoothly, just as real-world swimming helps to keep programmers healthy.
-
-此外，还有一些情况，是不希望指令流运行到这部分空白指令处，此时，需要的是能够引发illegal instruction的空指令。
-SimRISC中，采用了unimp助记符作为未实现指令，即unimplemented。
-
-swym指令和unimp指令的操作数类型为 `oiii`：
-
-```simrisc
-swym    0
-
-unimp   0
-```
-
-说明如下：
-
-- swym和unimp指令的后18位立即数并无特殊含义，用户可自行定义以用于语义的区分，建议缺省为0
-- 由于unimp会引发非法指令异常，可采用该指令进行指令扩展
-
 ### 条件跳转指令
 
 条件跳转指令采用的都是相对地址。

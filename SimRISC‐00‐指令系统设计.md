@@ -106,8 +106,8 @@ SimRISC 0.2版本的指令opcode布局如下：
 
 |           | xxx-000   | xxx-001   | xxx-010   | xxx-011   | xxx-100   | xxx-101   | xxx-110   | xxx-111       |
 | ---       | ---       | ---       | ---       | ---       | ---       | ---       | ---       | ---           |
-| 000-xxx   |           | ft2fo     | ft2rd     | rd2ft     | ftabs     | ftneg     | ftsqrt    |               |
-| 001-xxx   |           | fo2ft     | fo2rd     | rd2fo     | foabs     | foneg     | fosqrt    |               |
+| 000-xxx   | ftclass   | ft2fo     | ft2rd     | rd2ft     | ftabs     | ftneg     | ftsqrt    |               |
+| 001-xxx   | foclass   | fo2ft     | fo2rd     | rd2fo     | foabs     | foneg     | fosqrt    |               |
 | 010-xxx   | ftadd     | ftsub     | ftmul     | ftdiv     |           |           |           |               |
 | 011-xxx   | foadd     | fosub     | fomul     | fodiv     |           |           |           |               |
 | 100-xxx   | ftcun     | ftcor     | ftcne     | ftceq     | ftclt     | ftcge     | ftcgt     | ftcle         |

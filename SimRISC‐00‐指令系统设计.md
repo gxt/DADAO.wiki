@@ -106,14 +106,14 @@ SimRISC 0.2版本的指令opcode布局如下：
 
 |           | xxx-000   | xxx-001   | xxx-010   | xxx-011   | xxx-100   | xxx-101   | xxx-110   | xxx-111       |
 | ---       | ---       | ---       | ---       | ---       | ---       | ---       | ---       | ---           |
-| 000-xxx   | ftclass   | ft2fo     | ft2rd     | rd2ft     | ftabs     | ftneg     | ftsqrt    |               |
-| 001-xxx   | foclass   | fo2ft     | fo2rd     | rd2fo     | foabs     | foneg     | fosqrt    |               |
+| 000-xxx   | ftclass   | ft2fo     |           |           | ftabs     | ftneg     | ftsqrt    |               |
+| 001-xxx   | foclass   | fo2ft     |           |           | foabs     | foneg     | fosqrt    |               |
 | 010-xxx   | ftadd     | ftsub     | ftmul     | ftdiv     |           |           |           |               |
 | 011-xxx   | foadd     | fosub     | fomul     | fodiv     |           |           |           |               |
 | 100-xxx   | ftcun     | ftcor     | ftcne     | ftceq     | ftclt     | ftcge     | ftcgt     | ftcle         |
 | 101-xxx   | focun     | focor     | focne     | foceq     | foclt     | focge     | focgt     | focle         |
-| 110-xxx   |           |           |           |           |           |           |           |               |
-| 111-xxx   |           |           |           |           |           |           |           |               |
+| 110-xxx   | ft2it     | ft2io     | ft2ut     | ft2uo     | it2ft     | io2ft     | ut2ft     | uo2ft         |
+| 111-xxx   | fo2it     | fo2io     | fo2ut     | fo2uo     | it2fo     | io2fo     | ut2fo     | uo2fo         |
 
 ### MISC-AMO指令编码
 

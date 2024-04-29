@@ -78,7 +78,7 @@ SimRISC 0.2版本的指令opcode布局如下：
 | 0100-0xxx     | ldbu-rrii | ldwu-rrii | ldtu-rrii | ldrb-rrii | ldmbu-rrri| ldmwu-rrri| ldmtu-rrri| ldmrb-rrri    |
 | 0100-1xxx     | adrp-riii | addi-rb-rrii  |           | strb-rrii | orw-rb-rwii   | andnw-rb-rwii | setzw-rb-rwii | stmrb-rrri    |
 | 0101-0xxx     | MISC-RF   |           | ldft-rrii | ldfo-rrii | setw-rwii |           | ldmft-rrri| ldmfo-rrri    |
-| 0101-1xxx     |           |           | stft-rrii | stfo-rrii |           |           | stmft-rrri| stmfo-rrri    |
+| 0101-1xxx     | ftmadd-rrrr   | fomadd-rrrr   | stft-rrii | stfo-rrii |           |           | stmft-rrri| stmfo-rrri    |
 | 0110-0xxx     |           |           |           |           | jump-iiii | jump-rrii |           | ldmra-rrri    |
 | 0110-1xxx     |           |           |           |           | call-iiii | call-rrii | ret-riii  | stmra-rrri    |
 | 0111-0xxx     | MISC-AMO  | cpco-ciii | cprd-crrr | cpwt-crrr | cpld-crii | cpst-crii | trap-ciii | escape-ciii   |
@@ -110,8 +110,8 @@ SimRISC 0.2版本的指令opcode布局如下：
 | 001-xxx   | foclass   | fo2ft     |           |           | foabs     | foneg     | fosqrt    |               |
 | 010-xxx   | ftadd     | ftsub     | ftmul     | ftdiv     |           |           |           |               |
 | 011-xxx   | foadd     | fosub     | fomul     | fodiv     |           |           |           |               |
-| 100-xxx   | ftcun     | ftcor     | ftcne     | ftceq     | ftclt     | ftcge     | ftcgt     | ftcle         |
-| 101-xxx   | focun     | focor     | focne     | foceq     | foclt     | focge     | focgt     | focle         |
+| 100-xxx   | ftqcmp    | ftscmp    |           |           |           |           |           |               |
+| 101-xxx   | foqcmp    | foscmp    |           |           |           |           |           |               |
 | 110-xxx   | ft2it     | ft2io     | ft2ut     | ft2uo     | it2ft     | io2ft     | ut2ft     | uo2ft         |
 | 111-xxx   | fo2it     | fo2io     | fo2ut     | fo2uo     | it2fo     | io2fo     | ut2fo     | uo2fo         |
 

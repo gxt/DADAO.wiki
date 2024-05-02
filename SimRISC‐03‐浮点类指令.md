@@ -53,23 +53,34 @@ setw指令只设置相应的16位，其余48位不变。
 
 ## 格式转换指令
 
-格式转换指令是不同格式的数据之间的转换，其中rd表示64位整点数，ft表示32位单精浮点数，fo表示64位双精浮点数。
-操作数类型为 `orri`，指令如下：
+格式转换指令是不同格式的数据之间的转换，操作数类型为 `orri`，指令如下：
 
 ```simrisc
 ft2fo   rfhb, rfhc, immu6
 fo2ft   rfhb, rfhc, immu6
 
-ft2rd   rdhb, rfhc, immu6
-fo2rd   rdhb, rfhc, immu6
+ft2it   rdhb, rfhc, immu6
+ft2io   rdhb, rfhc, immu6
+ft2ut   rdhb, rfhc, immu6
+ft2uo   rdhb, rfhc, immu6
 
-rd2ft   rfhb, rdhc, immu6
-rd2fo   rfhb, rdhc, immu6
+it2ft   rdhb, rfhc, immu6
+io2ft   rdhb, rfhc, immu6
+ut2ft   rdhb, rfhc, immu6
+uo2ft   rdhb, rfhc, immu6
+
+fo2it   rdhb, rfhc, immu6
+fo2io   rdhb, rfhc, immu6
+fo2ut   rdhb, rfhc, immu6
+fo2uo   rdhb, rfhc, immu6
+
+it2fo   rdhb, rfhc, immu6
+io2fo   rdhb, rfhc, immu6
+ut2fo   rdhb, rfhc, immu6
+uo2fo   rdhb, rfhc, immu6
 ```
 
-ft2fo为单精度浮点数转换为双精度浮点数，fo2ft为双精度浮点数转换为单精度浮点数；
-ft2rd为单精度浮点数转换为整点数，fo2rd为双精度浮点数转换为整点数；
-rd2ft为整点数转换为单精度浮点数，rd2ro为整点数转换为双精度浮点数。
+其中it表示32位有符号整数，io表示64位有符号整数，ut表示32位无符号整数，uo表示64位无符号整数，ft表示32位单精浮点数，fo表示64位双精浮点数。
 
 immu6用来指定寄存器个数，有效范围为1 - 63，含义为连续多个寄存器进行强制类型转换。
 
@@ -93,51 +104,62 @@ fomul   rfhb, rfhc, rfhd
 fodiv   rfhb, rfhc, rfhd
 ```
 
+其中，rfhb为目的操作数，rfhc和rfhd分别为第一个源操作数和第二个源操作数。
+
+第二类浮点运算指令的操作数类型为`rrrr`：
+
+```simrisc
+ftmadd  rfha, rfhb, rfhc, rfhd
+fomadd  rfha, rfhb, rfhc, rfhd
+```
+
+其中，rfha为目的操作数，其余三个为源操作数，实现`fusedMultiplyAdd(rfhb, rfhc, rfhd)`运算，即$rfha = rfhb \times rfhc + rfhd$
+
 还有一种是一个源操作数，一个目的操作数，操作数类型为 `orri`。
 
 ```simrisc
-ftabs   rfhb, rfhc, immu6
-ftneg   rfhb, rfhc, immu6
 ftsqrt  rfhb, rfhc, immu6
-foabs   rfhb, rfhc, immu6
-foneg   rfhb, rfhc, immu6
 fosqrt  rfhb, rfhc, immu6
 ```
 
-immu6用来指定寄存器个数，有效范围为1 - 63，含义为连续多个寄存器进行abs/neg/sqrt操作。
+immu6用来指定寄存器个数，有效范围为1 - 63，含义为连续多个寄存器进行sqrt操作。
 
 限制如下：
 
 - `immu6`不能为`0`
+
+## 浮点符号位操作指令
+
+操作数类型为 `orrr`。
+
+```simrisc
+ftsign  rfhb, rfhc, rfhd
+fosign  rfhb, rfhc, rfhd
+```
+
+其中，rfhb为目的操作数，rfhc和rfhd为源操作数，根据rfhd的内容，分别实现了以下三类符号位操作指令：
+
+- 当rfhd为rf0时，执行`abs(rfhc)`操作
+- 当rfhc与rfhd相等时，执行`negate(rfhc)`操作
+- 当rfhc与rfhd不相等时，执行`copySign(rfhc, rfhd)`操作
 
 ## 浮点比较指令
 
 浮点比较运算，参与比较运算的两个浮点数存放在rfhc和rfhd中，比较结果存放在rdhb中：
 
 ```simrisc
-ftcne   rdhb, rfhc, rfhd
-ftceq   rdhb, rfhc, rfhd
-ftclt   rdhb, rfhc, rfhd
-ftcge   rdhb, rfhc, rfhd
-ftcgt   rdhb, rfhc, rfhd
-ftcle   rdhb, rfhc, rfhd
-ftcor   rdhb, rfhc, rfhd
-ftcun   rdhb, rfhc, rfhd
+ftqcmp  rdhb, rfhc, rfhd
+ftscmp  rdhb, rfhc, rfhd
 
-focne   rdhb, rfhc, rfhd
-foceq   rdhb, rfhc, rfhd
-foclt   rdhb, rfhc, rfhd
-focge   rdhb, rfhc, rfhd
-focgt   rdhb, rfhc, rfhd
-focle   rdhb, rfhc, rfhd
-focor   rdhb, rfhc, rfhd
-focun   rdhb, rfhc, rfhd
+foqcmp  rdhb, rfhc, rfhd
+foscmp  rdhb, rfhc, rfhd
 ```
 
-rdhb中的比较结果有三种情况：
+rdhb中的比较结果有四种情况：
 
-- 1：结果为true
-- 0：结果为false
-- -1：结果为其它
+- 1：`rfhc > rfhd`
+- 0：`rfhc = rfhd`
+- -1：`rfhc < rfhd`
+- NaN：unordered，Quiet Compare的结果为qNaN（符号位为0），Signaling Compare的结果为sNaN（符号位为0）
 
-因此，分别对应了p/z/n三种条件判断。
+由于qNaN和sNaN的二进制数据按整型看是正数，因此，可以用零和负数的条件立刻判断出Equal/NotEqual/Less/NotLess/LessEqual/GreaterUnordered六种关系，而当rdhb的结果为正数则需要进一步判断结果数据是否为1，才能得出Unordered和Greater分开进行判断的结果。

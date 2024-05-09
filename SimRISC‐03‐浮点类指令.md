@@ -97,11 +97,15 @@ ftadd   rfhb, rfhc, rfhd
 ftsub   rfhb, rfhc, rfhd
 ftmul   rfhb, rfhc, rfhd
 ftdiv   rfhb, rfhc, rfhd
+ftrem   rfhb, rfhc, rfhd
+ftscalb rfhb, rfhc, rfhd
 
 foadd   rfhb, rfhc, rfhd
 fosub   rfhb, rfhc, rfhd
 fomul   rfhb, rfhc, rfhd
 fodiv   rfhb, rfhc, rfhd
+forem   rfhb, rfhc, rfhd
+foscalb rfhb, rfhc, rfhd
 ```
 
 其中，rfhb为目的操作数，rfhc和rfhd分别为第一个源操作数和第二个源操作数。
@@ -119,10 +123,13 @@ fomadd  rfha, rfhb, rfhc, rfhd
 
 ```simrisc
 ftsqrt  rfhb, rfhc, immu6
+ftlogb  rfhb, rfhc, immu6
+
 fosqrt  rfhb, rfhc, immu6
+fologb  rfhb, rfhc, immu6
 ```
 
-immu6用来指定寄存器个数，有效范围为1 - 63，含义为连续多个寄存器进行sqrt操作。
+immu6用来指定寄存器个数，有效范围为1 - 63，含义为连续多个寄存器进行sqrt操作和logb操作。
 
 限制如下：
 
@@ -170,3 +177,24 @@ rdhb中的比较结果有四种情况：
 - NaN：unordered，Quiet Compare的结果为qNaN（符号位为0），Signaling Compare的结果为sNaN（符号位为0）
 
 由于qNaN和sNaN的二进制数据按整型看是正数，因此，可以用零和负数的条件立刻判断出Equal/NotEqual/Less/NotLess/LessEqual/GreaterUnordered六种关系，而当rdhb的结果为正数则需要进一步判断结果数据是否为1，才能得出Unordered和Greater分开进行判断的结果。
+
+## 浮点条件赋值指令
+
+第一类浮点条件赋值指令需要先根据`rdha`的内容进行条件判断，然后分别将`rfhc`或`rfhd`赋值给`rfhb`，即 `if (rdha is negative/zero/positive) rfhb = rfhc; else rfhb = rfhd`。
+操作数类型为 `rrrr`，指令如下：
+
+```simrisc
+csn     rdha, rfhb, rfhc, rfhd
+csz     rdha, rfhb, rfhc, rfhd
+csp     rdha, rfhb, rfhc, rfhd
+```
+
+第二类浮点条件赋值指令需要先判断`rdhb`的内容是否为`1`，如果条件成立则将`rfhd`的值赋值给`rfhc`，即 `if (rdhb ==/!= 1) rfhc = rfhd`。
+操作数类型为 `orrr`，指令如下：
+
+```simrisc
+csp1    rdhb, rfhc, rfhd
+csnp1   rdhb, rfhc, rfhd
+```
+
+注意：第二类浮点条件赋值指令中判断的是否为正数1，需要判断其余63位是否为0，对应了浮点比较指令中`rfhc > rfhd`的比较结果。

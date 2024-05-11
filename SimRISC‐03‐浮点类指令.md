@@ -198,3 +198,28 @@ csnp1   rdhb, rfhc, rfhd
 ```
 
 注意：第二类浮点条件赋值指令中判断的是否为正数1，需要判断其余63位是否为0，对应了浮点比较指令中`rfhc > rfhd`的比较结果。
+
+## 浮点分类指令
+
+对浮点数进行判断分类，并将分类结果写入数据寄存器。
+操作数类型为`orri`，指令如下：
+
+```simrisc
+ftclass     rdhb, rfhc, 1
+foclass     rdhb, rfhc, 1
+```
+
+根据rfhc的浮点数据分类，该指令设置rdhb中的相应位，并将其他位清零，包括[63..10]全部清零。
+
+| 类别位 | 含义 |
+| ---   | ---               |
+| 0     | negativeInfinity  |
+| 1     | negativeNormal    |
+| 2     | negativeSubnormal |
+| 3     | negativeZero      |
+| 4     | positiveZero      |
+| 5     | positiveSubnormal |
+| 6     | positiveNormal    |
+| 7     | positiveInfinity  |
+| 8     | signalingNaN      |
+| 9     | quietNaN          |

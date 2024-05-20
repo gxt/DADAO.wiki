@@ -113,10 +113,10 @@ SimRISC 0.2版本的指令opcode布局如下：
 
 |           | xxx-000   | xxx-001   | xxx-010   | xxx-011   | xxx-100   | xxx-101   | xxx-110   | xxx-111       |
 | ---       | ---       | ---       | ---       | ---       | ---       | ---       | ---       | ---           |
-| 000-xxx   | ftclass   | ft2fo     |           |           |           |           | ftsqrt    | ftlogb        |
-| 001-xxx   | foclass   | fo2ft     |           |           |           |           | fosqrt    | fologb        |
-| 010-xxx   | ftadd     | ftsub     | ftmul     | ftdiv     | ftrem     | ftscalb   | ftsgnjn   | ftsgnj        |
-| 011-xxx   | foadd     | fosub     | fomul     | fodiv     | forem     | foscalb   | fosgnjn   | fosgnj        |
+| 000-xxx   | ftcls     | ft2fo     |           |           |           |           | ftsqrt    | ftlogb        |
+| 001-xxx   | focls     | fo2ft     |           |           |           |           | fosqrt    | fologb        |
+| 010-xxx   | ftadd     | ftsub     | ftmul     | ftdiv     | ftrem     | ftsclb    | ftsgnn    | ftsgnj        |
+| 011-xxx   | foadd     | fosub     | fomul     | fodiv     | forem     | fosclb    | fosgnn    | fosgnj        |
 | 100-xxx   | ftqcmp    | ftscmp    |           |           |           |           |           |               |
 | 101-xxx   | foqcmp    | foscmp    |           |           |           |           |           |               |
 | 110-xxx   | ft2it     | ft2io     | ft2ut     | ft2uo     | it2ft     | io2ft     | ut2ft     | uo2ft         |

@@ -98,14 +98,14 @@ ftsub   rfhb, rfhc, rfhd
 ftmul   rfhb, rfhc, rfhd
 ftdiv   rfhb, rfhc, rfhd
 ftrem   rfhb, rfhc, rfhd
-ftscalb rfhb, rfhc, rfhd
+ftsclb  rfhb, rfhc, rfhd
 
 foadd   rfhb, rfhc, rfhd
 fosub   rfhb, rfhc, rfhd
 fomul   rfhb, rfhc, rfhd
 fodiv   rfhb, rfhc, rfhd
 forem   rfhb, rfhc, rfhd
-foscalb rfhb, rfhc, rfhd
+fosclb  rfhb, rfhc, rfhd
 ```
 
 其中，rfhb为目的操作数，rfhc和rfhd分别为第一个源操作数和第二个源操作数。
@@ -142,20 +142,20 @@ immu6用来指定寄存器个数，有效范围为1 - 63，含义为连续多个
 ```simrisc
 ftsgnj  rfhb, rfhc, rfhd
 fosgnj  rfhb, rfhc, rfhd
-ftsgnjn rfhb, rfhc, rfhd
-fosgnjn rfhb, rfhc, rfhd
+ftsgnn  rfhb, rfhc, rfhd
+fosgnn  rfhb, rfhc, rfhd
 ```
 
 其中，rfhb为目的操作数，rfhc和rfhd为源操作数。
 ftsgnj和fosgnj指令实现`copySign(rfhc, rfhd)`运算，即读取rfhc的除符号位之外的所有位数，和rfhd的符号位组合获得结果，写入rfhb。
-ftsgnjn和fosgnjn指令是读取rfhc的除符号位之外的所有位数，和rfhd的符号位取反，组合获得结果，写入rfhb。
+ftsgnn和fosgnn指令是读取rfhc的除符号位之外的所有位数，和rfhd的符号位取反，组合获得结果，写入rfhb。
 
 该类指令的几个特例如下：
 
 - 当rfhd为rf0时，ftsgnj和fosgnj实现了`abs(rfhc)`操作
-- 当rfhd为rf0时，ftsgnjn和fosgnjn实现了`-abs(rfhc)`操作
+- 当rfhd为rf0时，ftsgnn和fosgnn实现了`-abs(rfhc)`操作
 - 当rfhc与rfhd相等时，ftsgnj和fosgnj实现了`copy(rfhc)`操作
-- 当rfhc与rfhd相等时，ftsgnjn和fosgnjn实现了执行`negate(rfhc)`操作
+- 当rfhc与rfhd相等时，ftsgnn和fosgnn实现了`negate(rfhc)`操作
 
 ## 浮点比较指令
 
@@ -205,8 +205,8 @@ csnp1   rdhb, rfhc, rfhd
 操作数类型为`orri`，指令如下：
 
 ```simrisc
-ftclass     rdhb, rfhc, 1
-foclass     rdhb, rfhc, 1
+ftcls   rdhb, rfhc, 1
+focls   rdhb, rfhc, 1
 ```
 
 根据rfhc的浮点数据分类，该指令设置rdhb中的相应位，并将其他位清零，包括[63..10]全部清零。

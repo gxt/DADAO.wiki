@@ -7,11 +7,11 @@
 RB寄存器都是64位，因此不需要指定数据长度，共有4条指令如下：
 
 ```simrisc
-ldrb    rbha, rbhb, imms12
-strb    rbha, rbhb, imms12
+ldo     rbha, rbhb, imms12
+sto     rbha, rbhb, imms12
 
-ldmrb   rbha, rbhb, rdhc, immu6
-stmrb   rbha, rbhb, rdhc, immu6
+ldmo    rbha, rbhb, rdhc, immu6
+stmo    rbha, rbhb, rdhc, immu6
 ```
 
 限制如下：
@@ -25,8 +25,8 @@ stmrb   rbha, rbhb, rdhc, immu6
 RA寄存器都是64位，共有2条指令如下：
 
 ```simrisc
-ldmra raha, rbhb, rdhc, immu6
-stmra raha, rbhb, rdhc, immu6
+ldmo    raha, rbhb, rdhc, immu6
+stmo    raha, rbhb, rdhc, immu6
 ```
 
 限制如下：
@@ -69,6 +69,35 @@ setzw   rbha, ww, immu16
 orw     rbha, ww, immu16
 andnw   rbha, ww, immu16
 ```
+
+<!-- 
+
+修改ra2rd/rd2ra为ra2rb/rb2ra？
+
+pushra/popra是针对返回地址栈进行的操作，ldmo/stmo是针对寄存器堆进行的操作，ra2rd/rd2ra也是针对寄存器堆进行的操作
+
+### 压栈弹栈操作
+
+针对返回地址栈，提供压栈和弹栈操作，操作数类型为`orri`，指令如下：
+
+```simrisc
+pushra  rdhb, rbhc, immu6
+popra   rdhb, rbhc, immu6
+```
+
+pushra指令语义为，将rbhc开始的immu6个寄存器逐一压入返回地址栈中。
+popra指令语义为，从返回地址栈中弹出返回地址，分别写入rbhc开始的immu6个寄存器。
+
+限制如下：
+
+- `immu6`不能为`0`
+
+根据实际的操作，rdhb中的内容设置如下：
+
+- 0：正常压栈或正常弹栈，所有操作都在RegRAS中进行
+- 1：当`ra0`不为0时，压栈或弹栈的实际操作为压入MemRAS或从从MemRAS弹出
+- -1：当`ra0`为0时，压栈或弹栈的实际操作触发异常
+-->
 
 ## 算术运算类指令
 

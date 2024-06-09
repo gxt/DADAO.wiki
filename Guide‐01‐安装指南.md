@@ -1,4 +1,3 @@
-
 # 安装指南
 
 以下操作是基于Ubuntu 22.04操作系统。
@@ -77,20 +76,20 @@ make tch-elf-highfive
 - `dadao-unknown-elf` 工具链采用的是 `newlib` 库，并且只支持静态链接
 - 工具链的构建需要 *提前* 准备好内核的头文件，相关命令已包含在newlib的构建命令中
 
-### 模拟环境的构建和安装
+### 模拟环境的构建和测试
 
-Qemu模拟环境的构建，命令如下：
+Qemu模拟环境的构建和测试，命令如下：
 
 ```sh
-make sim-highfive
+make dadao-qemu-highfive
 ```
 
-### 仿真环境的构建
+### 仿真环境的构建和测试
 
-Chipyard仿真环境的构建，命令如下：
+Chipyard仿真环境的构建和测试，命令如下：
 
 ```sh
-make soc-highfive
+make dadao-bare-highfive
 ```
 
 ## 测试方法
@@ -105,27 +104,22 @@ make tests-isa-bare-highfive
 ```
 
 其中，qemu指的是qemu模拟环境，bare指的是chipyard仿真环境。
-如果一切顺利的话，会在终端上看到每条指令的测试输出，PASS或FAIL。
+如果一切顺利的话，会在日志文件中看到每条指令的测试输出，PASS或FAIL。
 
 ### 基准测试程序
 
 在模拟环境下，可以测试多个基准测试程序：
 
 ```sh
-make tests-bmarks-qemu-dhrystone-highfive
-make tests-bmarks-qemu-embench-highfive
-make tests-bmarks-qemu-coremark-highfive
-make tests-bmarks-qemu-mibench-highfive
+make tests-dhrystone-qemu-highfive
+make tests-embench-qemu-highfive
 ```
 
 在仿真环境下，可以运行dhrystone测试：
 
 ```sh
-make tests-bmarks-bare-highfive
-make chipyard-0107-run-binary
+make tests-dhrystone-bare-highfive
 ```
-
-前一个命令是编译过程，后一个命令是仿真过程。
 
 ## 遇到问题如何解决
 

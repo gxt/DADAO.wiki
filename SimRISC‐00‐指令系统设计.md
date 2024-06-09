@@ -70,26 +70,26 @@ SimRISC不提供专门的标识位寄存器，而是根据数据寄存器所存�
 
 ## SimRISC QFC
 
-SimRISC 0.2版本的指令opcode布局如下：
+SimRISC 0.3版本的指令opcode布局如下：
 
-|               | xxxx-x000     | xxxx-x001     | xxxx-x010 | xxxx-x011     | xxxx-x100     | xxxx-x101     | xxxx-x110     | xxxx-x111     |
-| ---           | ---           | ---           | ---       | ---           | ---           | ---           | ---           | ---           |
-| 0000-0xxx     |               |               |           |               |               |               |               |               |
-| 0000-1xxx     |               |               |           |               |               |               |               |               |
-| 0001-0xxx     | MISC-Norm     |               | cmps-rrii | cmpu-rrii     | orw-rwii      | andnw-rwii    | setzw-rwii    | setow-rwii    |
-| 0001-1xxx     | andi-rrii     | addi-rrii     | add-rrrr  | sub-rrrr      | muls-rrrr     | mulu-rrrr     | divs-rrrr     | divu-rrrr     |
-| 0010-0xxx     | csn-rrrr      | csn-rf-rrrr   | csz-rrrr  | csz-rf-rrrr   | csp-rrrr      | csp-rf-rrrr   | cseq-rrrr     | csne-rrrr     |
-| 0010-1xxx     | brn-riii      | brnn-riii     | brz-riii  | brnz-riii     | brp-riii      | brnp-riii     | breq-rrii     | brne-rrii     |
-| 0011-0xxx     | ldbs-rrii     | ldws-rrii     | ldts-rrii | ldo-rrii      | ldmbs-rrri    | ldmws-rrri    | ldmts-rrri    | ldmo-rrri     |
-| 0011-1xxx     | stb-rrii      | stw-rrii      | stt-rrii  | sto-rrii      | stmb-rrri     | stmw-rrri     | stmt-rrri     | stmo-rrri     |
-| 0100-0xxx     | ldbu-rrii     | ldwu-rrii     | ldtu-rrii | ldrb-rrii     | ldmbu-rrri    | ldmwu-rrri    | ldmtu-rrri    | ldmrb-rrri    |
-| 0100-1xxx     | adrp-riii     | addi-rb-rrii  |           | strb-rrii     | orw-rb-rwii   | andnw-rb-rwii | setzw-rb-rwii | stmrb-rrri    |
-| 0101-0xxx     | MISC-RF       |               | ldft-rrii | ldfo-rrii     | setw-rwii     |               | ldmft-rrri    | ldmfo-rrri    |
-| 0101-1xxx     | ftmadd-rrrr   | fomadd-rrrr   | stft-rrii | stfo-rrii     |               |               | stmft-rrri    | stmfo-rrri    |
-| 0110-0xxx     |               |               |           |               | jump-iiii     | jump-rrii     |               | ldmra-rrri    |
-| 0110-1xxx     |               |               |           |               | call-iiii     | call-rrii     | ret-riii      | stmra-rrri    |
-| 0111-0xxx     | MISC-AMO      | cpco-ciii     | cprd-crrr | cpwt-crrr     | cpld-crii     | cpst-crii     | trap-ciii     | escape-ciii   |
-| 0111-1xxx     |               |               |           |               |               |               |               |               |
+|               | xxxx-x000     | xxxx-x001     | xxxx-x010     | xxxx-x011     | xxxx-x100     | xxxx-x101     | xxxx-x110     | xxxx-x111     |
+| ---           | ---           | ---           | ---           | ---           | ---           | ---           | ---           | ---           |
+| 0000-0xxx     |               |               |               |               |               |               |               |               |
+| 0000-1xxx     |               |               |               |               |               |               |               |               |
+| 0001-0xxx     | MISC-Norm     |               | cmps-rrii     | cmpu-rrii     | orw-rwii      | andnw-rwii    | setzw-rwii    | setow-rwii    |
+| 0001-1xxx     | andi-rrii     | addi-rrii     | add-rrrr      | sub-rrrr      | muls-rrrr     | mulu-rrrr     | divs-rrrr     | divu-rrrr     |
+| 0010-0xxx     | csn-rrrr      | csn-rf-rrrr   | csz-rrrr      | csz-rf-rrrr   | csp-rrrr      | csp-rf-rrrr   | cseq-rrrr     | csne-rrrr     |
+| 0010-1xxx     | brn-riii      | brnn-riii     | brz-riii      | brnz-riii     | brp-riii      | brnp-riii     | breq-rrii     | brne-rrii     |
+| 0011-0xxx     | ldbs-rrii     | ldws-rrii     | ldts-rrii     | ldo-rrii      | ldmbs-rrri    | ldmws-rrri    | ldmts-rrri    | ldmo-rrri     |
+| 0011-1xxx     | stb-rrii      | stw-rrii      | stt-rrii      | sto-rrii      | stmb-rrri     | stmw-rrri     | stmt-rrri     | stmo-rrri     |
+| 0100-0xxx     | ldbu-rrii     | ldwu-rrii     | ldtu-rrii     | ldo-rb-rrii   | ldmbu-rrri    | ldmwu-rrri    | ldmtu-rrri    | ldmo-rb-rrri  |
+| 0100-1xxx     | adrp-riii     | addi-rb-rrii  |               | sto-rb-rrii   | orw-rb-rwii   | andnw-rb-rwii | setzw-rb-rwii | stmo-rb-rrri  |
+| 0101-0xxx     | MISC-RF       |               | ldt-rf-rrii   | ldo-rf-rrii   | setw-rwii     |               | ldmt-rf-rrri  | ldmo-rf-rrri  |
+| 0101-1xxx     | ftmadd-rrrr   | fomadd-rrrr   | stt-rf-rrii   | sto-rf-rrii   |               |               | stmt-rf-rrri  | stmo-rf-rrri  |
+| 0110-0xxx     |               |               |               |               | jump-iiii     | jump-rrii     |               | ldmo-ra-rrri  |
+| 0110-1xxx     |               |               |               |               | call-iiii     | call-rrii     | ret-riii      | stmo-ra-rrri  |
+| 0111-0xxx     | MISC-AMO      | cpco-ciii     | cprd-crrr     | cpwt-crrr     | cpld-crii     | cpst-crii     | trap-ciii     | escape-ciii   |
+| 0111-1xxx     |               |               |               |               |               |               |               |               |
 
 - 0000开头的两行预留给hint类指令
 - 0111开头的两行为特权指令

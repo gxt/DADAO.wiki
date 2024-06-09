@@ -4,18 +4,18 @@
 
 ## 存取RF寄存器
 
-RF寄存器分为ft和fo两种情况，ft为32位，fo为64位，共有8条指令如下：
+RF寄存器分为tetra和octa两种情况，tetra为32位，octa为64位，对应单精和双精两种情况，共有8条指令如下：
 
 ```simrisc
-ldft    rfha, rbhb, imms12
-stft    rfha, rbhb, imms12
-ldfo    rfha, rbhb, imms12
-stfo    rfha, rbhb, imms12
+ldt    rfha, rbhb, imms12
+stt    rfha, rbhb, imms12
+ldo    rfha, rbhb, imms12
+sto    rfha, rbhb, imms12
 
-ldmft   rfha, rbhb, rdhc, immu6
-stmft   rfha, rbhb, rdhc, immu6
-ldmfo   rfha, rbhb, rdhc, immu6
-stmfo   rfha, rbhb, rdhc, immu6
+ldmt   rfha, rbhb, rdhc, immu6
+stmt   rfha, rbhb, rdhc, immu6
+ldmo   rfha, rbhb, rdhc, immu6
+stmo   rfha, rbhb, rdhc, immu6
 ```
 
 限制如下：

@@ -150,8 +150,8 @@
 | orrr-fxrem    | N     | N     | TODO          |
 | orrr-fxsclb   | N     | N     | TODO          |
 | rrrr-fxmadd   | Y     | N     | ftmadd/fomadd |
-| orri-fxsqrt   | Y     | N     | ftsqrt/fosqrt |
-| orri-fxlogb   | N     | N     | TODO          |
+| orri-fxroot   | Y     | N     | ftroot/foroot |
+| orri-fxlog    | N     | N     | TODO          |
 
 浮点符号位操作指令
 

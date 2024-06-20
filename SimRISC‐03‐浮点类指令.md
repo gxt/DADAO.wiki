@@ -90,7 +90,11 @@ immu6用来指定寄存器个数，有效范围为1 - 63，含义为连续多个
 
 ## 浮点运算指令
 
-浮点运算类指令，一种是两个源操作数，一个目的操作数，即操作数类型为 `orrr`：
+根据操作数不同，浮点运算类指令可以分为以下几种：
+
+### S2D1
+
+一种是两个源操作数，一个目的操作数，即操作数类型为 `orrr`：
 
 ```simrisc
 ftadd   rfhb, rfhc, rfhd
@@ -110,6 +114,8 @@ fosclb  rfhb, rfhc, rfhd
 
 其中，rfhb为目的操作数，rfhc和rfhd分别为第一个源操作数和第二个源操作数。
 
+### S3D1
+
 第二类浮点运算指令的操作数类型为`rrrr`：
 
 ```simrisc
@@ -119,21 +125,23 @@ fomadd  rfha, rfhb, rfhc, rfhd
 
 其中，rfha为目的操作数，其余三个为源操作数，实现`fusedMultiplyAdd(rfhb, rfhc, rfhd)`运算，即$rfha = rfhb \times rfhc + rfhd$
 
+### S1D1
+
 还有一种是一个源操作数，一个目的操作数，操作数类型为 `orri`。
 
 ```simrisc
-ftsqrt  rfhb, rfhc, immu6
-ftlogb  rfhb, rfhc, immu6
+ftroot  rfhb, rfhc, imm6
+ftlog   rfhb, rfhc, imm6
 
-fosqrt  rfhb, rfhc, immu6
-fologb  rfhb, rfhc, immu6
+foroot  rfhb, rfhc, imm6
+folog   rfhb, rfhc, imm6
 ```
 
-immu6用来指定寄存器个数，有效范围为1 - 63，含义为连续多个寄存器进行sqrt操作和logb操作。
+ftroot和foroot指令用来实现`rootn(x, n)`运算，其中n的指存放在imm6中。硬件不支持的`n`值将触发非法指令异常。
 
-限制如下：
+> 注意：当`n`等于`2`时，`ftroot/foroot`的运算基本等同于`ftsqrt/fosqrt`，但是在IEEE754-2019中特意指出，`rootn(-0, 2)`不等于`squareRoot(-0)`，因此，对于`rootn(-0, 2)`的运算结果不做具体要求。
 
-- `immu6`不能为`0`
+ftlog和folog指令用来实现`log2`和`log10`运算，该对数运算的底存放在imm6中。硬件不支持的`n`值将触发非法指令异常。
 
 ## 浮点符号位操作指令
 

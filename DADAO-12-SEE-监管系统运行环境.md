@@ -4,24 +4,30 @@
 
 ## 1. 地址空间
 
-虚拟地址空间有效位数为48位
+物理地址空间有效位数为56位，虚拟地址空间有效位数为48位
 
-CPU不能直接访问IO地址，需通过CP1进行地址转换后访问
-
-地址翻译规则如下：
-
-```
-MMU关闭：phys = VA（identity）（NOTE：仅48位有效）
-MMU开启：
-  VA[47..42]为index，若cp1_mmu_en的对应位为1，则采用对应的ptbr进行地址转换
-  VA[47..42] = 0b000000，为用户态
-  VA[47..42] = 0b111111，为系统态
-  VA[47..42] = 0b100001，访问UART（IO region）（实际访问方式，无需走页表，直接屏蔽高位，用低位访问IO寄存器即可）
-```
+CPU不能直接访问IO地址，需通过地址转换后访问
 
 ## 2. 处理器资源管理（CP0）
 
-CP0 访问指令
+系统启动时：
+- cp0_cg0_exe_mode值为全1
+
+发生异常时：
+- cp0_cg0_all_intr_mask的值会被设置为全1，原cp0_cg0_all_intr_mask的值会被复制到cp0_cg0_old_intr_mask中
+- cp0_cg0_exe_mode的值左移8位，新的exe mode写入低8位，如为监管模式，则为0b00000010
+- 设置对应的cause寄存器、epc寄存器和auxinfo寄存器
+- 跳转到对应的vec寄存器的地址
+
+ESCAPE指令
+- 注意：用户模式下执行ESCAPE指令会触发ILLI非法指令异常
+- escape指令会将运行模式改为core status[7:0]，且core status右移8位
+- escape指令会将cp0_cg0_old_intr_mask的值复制到cp0_cg0_all_intr_mask中
+- escape指令实际返回地址示例：
+  - `escape cp0, cgN, 0`：返回到cgN的epc地址（同步异常通常返回cp0_cg0_excp_epc）
+  - `escape cp0, cgN, 4`：返回到cgN的epc+4地址（异步中断通常返回到intr_epc的下一条指令）
+
+CP0 寄存器访问指令：
 - 读：`cprd cp0, cgN, crM, rd`
 - 写：`cpwr cp0, cgN, crM, rd`
 
@@ -29,37 +35,31 @@ CP0 访问指令
 
 | RC | cgN | crM | DADAO 内部名 | 说明 |
 |-----|------|----------|-------------|------|
-| version       | 0 | 0     | cp0_cg0_version   | 版本号（只读） |
-| core status   | 0 | 2     | cp0_status        | 状态寄存器  |
-| excp mask     | 0 | 8     | cp0_excp_mask     | 异常掩码，1表示可以触发对应异常，0表示不能触发对应异常 |
-| intr mask     | 0 | 9     | cp0_intr_mask     | 异步中断掩码，1表示可以触发对应cg的中断，0表示不能触发对应cg的中断 |
-| old intr mask | 0 | 10    | cp0_old_intr_mask | 发生异步中断时，保存intr mask中的值 |
-| excp vector   | 0 | 12    | cp0_excp_vec      | 异常入口 |
-| excp cause    | 0 | 13    | cp0_excp_cause    | 异常编号/故障原因（硬件写） |
-| excp address  | 0 | 14    | cp0_excp_epc      | 发生异常的指令地址 |
-| excp auxinfo  | 0 | 15    | cp0_excp_aux      | 发生异常的辅助信息 |
+| version       | 0 | 0     | cp0_cg0_version           | 版本号（只读） |
+| exe mode      | 0 | 4     | cp0_cg0_exe_mode          | 运行模式寄存器，8位一组，最多可嵌套8次    |
+| all intr mask | 0 | 6     | cp0_cg0_all_intr_mask     | 异步中断掩码，1表示可以触发对应cg的中断，0表示不能触发对应cg的中断 |
+| old intr mask | 0 | 7     | cp0_cg0_old_intr_mask     | 发生异步中断时，保存原 all intr mask中的值 |
+| excp mask     | 0 | 8     | cp0_cg0_excp_mask         | 异常掩码，1表示可以触发对应异常，0表示不能触发对应异常 |
+| excp vector   | 0 | 12    | cp0_cg0_excp_vec          | 异常入口 |
+| excp cause    | 0 | 13    | cp0_cg0_excp_cause        | 异常编号/故障原因（硬件写） |
+| excp address  | 0 | 14    | cp0_cg0_excp_epc          | 发生异常的指令地址 |
+| excp auxinfo  | 0 | 15    | cp0_cg0_excp_aux          | 发生异常的辅助信息 |
 | scratch       | 0 | 60-63 | cp0_cg0_ss0 - cp0_cg0_ss3 | scratch寄存器（软件用） |
 
-NOTE：发生异步中断时，intr mask为全1；
-
-| core status | 名称 | 说明 |
+| exe mode | 名称 | 说明 |
 |-----|------|----------|
-| [7..0]    | 当前运行模式                 | 0为用户模式，1为监管模式，2为超管模式 |
-| [15..8]   | 异常发生前的运行模式          | 0为用户模式，1为监管模式，2为超管模式 |
-| [23..16]  | 二次嵌套异常发生前的运行模式  | 0为用户模式，1为监管模式，2为超管模式 |
-| [31..24]  | 三次嵌套异常发生前的运行模式  | 0为用户模式，1为监管模式，2为超管模式 |
-
-NOTE：每次异常发生，会向左移8位；每次异常返回，会向右移8位
+| [7..6]    | 当前运行模式                 | 0b00为用户模式，0b10为监管模式，0b11为超管模式 |
+| [5..0]    | 触发异常的cg号               | 6位cgN |
+| [15..8]   | 异常发生前的运行模式          | [15..14]为运行模式，[13..8]为cgN |
+| ...       | 可嵌套8次                    | 高两位为运行模式，低六位为cgN |
 
 | excp cause | 名称 | 触发条件 | excp auxinfo |
 |--------|------|---------|---------|
 | `1 << 0`  | SYSCALL   | 系统调用      | 指令编码 |
 | `1 << 1`  | ILLI      | 非法指令      | 指令编码 |
-| `1 << 8`  | ITRAP     | 取指页缺失    | 取指地址 |
-| `1 << 9`  | NXPERM    | 执行不可执行页 | 取指地址 |
-| `1 << 16` | DTRAP     | 数据读写页缺失 | 读写地址 |
-| `1 << 17` | NRPERM    | 读不可读页    | 读写地址 |
-| `1 << 18` | NWPERM    | 写不可写页    | 读写地址 |
+| `1 << 2`  | UNDI      | 未定义指令    | 指令编码 |
+| `1 << 8`  | IMEM      | 取指访问错误  | 取指地址 |
+| `1 << 16` | DMEM      | 数据访问错误  | 读写地址 |
 | `1 << 32` | FPEXCP    | 浮点异常      | 异常结果（浮点运算部件给出，通常为qNaN或sNaN） |
 | `1 << 33` | RASOF     | RAS上溢       | 准备压栈的返回地址 |
 | `1 << 34` | RASUF     | RAS下溢       | 全零（无效） |
@@ -68,31 +68,57 @@ NOTE：每次异常发生，会向左移8位；每次异常返回，会向右移
 
 | RC | cgN | crM | DADAO 内部名 | 说明 |
 |-----|------|----------|-------------|------|
-| version | 2 | 0 | cp0_cg2_version | 版本号（只读） |
-| cycle lo | 2 | 2 | cp0_cycle_lo | 本地周期数低64位，每周期加1 |
-| cycle hi | 2 | 3 | cp0_cycle_hi | 本地周期数高64位，每周期加1 |
-| perf mask | 2 | 8 | cp0_perf_mask | 计数器异常掩码，1表示可以触发对应异常，0表示不能触发对应异常 |
-| perf direction | 2 | 9 | cp0_perf_dir | 0为递减，1为递增；若结果为0，则触发中断 |
-| perf vector | 2 | 12 | cp0_perf_vec | 异常入口 |
-| perf cause | 2 | 13 | cp0_perf_cause | 异常编号/故障原因（硬件写） |
-| perf address | 2 | 14 | cp0_perf_epc | 发生异常的指令地址 |
-| perf insn | 2 | 15 | cp0_perf_insn | 发生异常的指令编码 |
-| scratch | 2 | 60-63 | cp0_cg2_ss0 - cp0_cg2_ss3 | scratch寄存器（软件用） |
-| watchdog | 3 | 0 | cp0_watchdog | 本地看门狗，每周期递减或递增 |
-| timer | 3 | 1 | cp0_timer | 本地定时器，每周期递减或递增 |
+| version         | 2 | 0     | cp0_cg2_version     | 版本号（只读） |
+| cycle lo        | 2 | 2     | cp0_cg2_cycle_lo    | 本地周期数低64位，每周期加1 |
+| cycle hi        | 2 | 3     | cp0_cg2_cycle_hi    | 本地周期数高64位，每周期加1 |
+| perf mask       | 2 | 8     | cp0_cg2_perf_mask   | 计数器异常掩码，1表示可以触发对应异常，0表示不能触发对应异常 |
+| perf direction  | 2 | 9     | cp0_cg2_perf_dir    | 0为递减，1为递增；若结果为0，则触发异步中断 |
+| perf vector     | 2 | 12    | cp0_cg2_perf_vec    | 异常入口 |
+| perf cause      | 2 | 13    | cp0_cg2_perf_cause  | 异常编号/故障原因（硬件写） |
+| perf address    | 2 | 14    | cp0_cg2_perf_epc    | 发生异常的指令地址 |
+| scratch         | 2 | 60-63 | cp0_cg2_ss0 - cp0_cg2_ss3 | scratch寄存器（软件用） |
+| watchdog        | 3 | 0     | cp0_cg3_watchdog    | 本地看门狗，每周期递减或递增 |
+| timer           | 3 | 1     | cp0_cg3_timer       | 本地定时器，每周期递减或递增 |
 
 | perf cause | 名称 | 触发条件 |
 |--------|------|---------|
-| `1 << 0` | WATCHDOG | 本地看门狗 |
-| `1 << 1` | LOCAL TIMER | 本地定时器 |
+| `1 << 0` | WATCHDOG     | 本地看门狗 |
+| `1 << 1` | LOCAL TIMER  | 本地定时器 |
 
 
 ### 2.3 cg4-cg5：地址转换部件
 
 | RC | cgN | crM | DADAO 内部名 | 说明 |
 |-----|------|----------|-------------|------|
-| mmu mask | 4 | 8 | mmu_mask | 0表示disable对应的ptbr；1表示enable对应的ptbr |
-| ptbr | 5 | 0-63 | mmu_ptbr[0..63] | 页表基址寄存器 |
+| mmu mask          | 4 | 3     | cp0_cg4_mmu_mask              | 0表示disable对应的ptbr；1表示enable对应的ptbr |
+| tlb mask          | 4 | 4     | cp0_cg4_tlb_mask              | 1表示对应的ptbr有tlb，0表示没有tlb |
+| cache mask        | 4 | 5     | cp0_cg4_cache_mask            | 1表示对应的ptbr访问需要经过cache，0表示不需要经过cache |
+| page range begin  | 4 | 6     | cp0_cg4_mmu_page_range_begin  | 页面区域起始地址，有效地址：VA[41..16] |
+| page range end    | 4 | 7     | cp0_cg4_mmu_page_range_end    | 页面区域结束地址，有效地址：VA[41..16] |
+| excp mask         | 4 | 8     | cp0_cg4_excp_mask             | 异常掩码，1表示可以触发对应异常，0表示不能触发对应异常 |
+| excp vector       | 4 | 12    | cp0_cg4_excp_vec              | 异常入口 |
+| excp cause        | 4 | 13    | cp0_cg4_excp_cause            | 异常编号/故障原因（硬件写） |
+| excp address      | 4 | 14    | cp0_cg4_excp_epc              | 发生异常的指令地址 |
+| excp auxinfo      | 4 | 15    | cp0_cg4_excp_aux              | 发生异常的辅助信息 |
+| scratch           | 4 | 60-63 | cp0_cg4_ss0 - cp0_cg4_ss3     | scratch寄存器（软件用） |
+| ptbr              | 5 | 0-63  | cp0_cg5_ptbr[0-63]            | 页表基址寄存器，[55..16] 存放页表物理首址高位，64KB对齐 |
+
+| excp cause | 名称 | 触发条件 | excp auxinfo |
+|--------|------|---------|---------|
+| `1 << 8`  | ITRAP     | 取指页缺失    | 取指地址 |
+| `1 << 9`  | NXPERM    | 执行不可执行页 | 取指地址 |
+| `1 << 16` | DTRAP     | 数据读写页缺失 | 读写地址 |
+| `1 << 17` | NRPERM    | 读不可读页    | 读写地址 |
+| `1 << 18` | NWPERM    | 写不可写页    | 读写地址 |
+
+cpco指令示例：`cpco-crii`
+- `cpco cp0, cg5, (ptbr_num << 6) | 6`
+- `cpco cp0, cg4, (ptbr_num << 6) | 6`
+
+| cgN | iii[17..12] | iii[11..0] | DADAO 内部名 | 说明 |
+|-----|------|----------|-------------|------|
+| 4   | ptbr[0-63]  | 6  | invalid 对应ptbr的page range，即 cg4-cr6 至 cg4-cr7   |
+| 5   | ptbr[0-63]  | 6  | invalid 对应ptbr的所有tlb                             |
 
 
 ## 3. 页表结构
@@ -104,8 +130,8 @@ VA[41..29] -> L1 index（2^13 个页表项，每项8字节）
 VA[28..16] -> L2 index（2^13 个页表项，每项8字节）
 VA[15..0] -> 页内偏移（普通页大小 64KB）
 
-用户态页表基址： `PTBR[0] & 0xffff_ffff_0000`
-系统态页表基址： `PTBR[63] & 0xffff_ffff_0000`
+- 建议用户模式页表基址采用PTBR[ 0]
+- 建议监管模式页表基址采用PTBR[32]
 
 ### 3.2 页表条目格式
 
@@ -118,8 +144,8 @@ VA[15..0] -> 页内偏移（普通页大小 64KB）
 | bit5 | EXEC（可执行） |
 | bit6 | WRITE（可写） |
 | bit7 | READ（可读） |
-| bits[15:8] | 1=小页在内存，0=小页不在内存 |
-| bits[47:16] | 页表物理首址高位，64KB对齐 |
+| bits[55:16] | 页表物理首址高位，64KB对齐 |
+| bits[63:56] | 1=小页在内存，0=小页不在内存 |
 
 普通页大小为2^16大小，分为8个小页，每个小页2^13大小
 超页大小为2^29大小，分为8个小页，每个小页2^26大小
@@ -132,24 +158,32 @@ VA[15..0] -> 页内偏移（普通页大小 64KB）
 
 | RC | cgN | crM | DADAO 内部名 | 说明 |
 |-----|------|----------|-------------|------|
-| version     | 32 | 0  | cp0_cg32_version   | 版本号（只读） |
-| control     | 32 | 2  | cp0_cg32_ctrl      | 最低位写1，执行halt/poweroff |
-| intr vector | 32 | 12 | cp0_cg32_intr_vec  | 异常入口 |
+| version           | 32 | 0      | cp0_cg32_version            | 版本号（只读） |
+| control           | 32 | 2      | cp0_cg32_ctrl               | 最低位写1，执行halt/poweroff |
+| intr mask         | 33 | 8      | cp0_cg32_intr_mask          | 0表示disable；1表示enable |
+| intr vector       | 32 | 12     | cp0_cg32_intr_vec           | 异常入口 |
+| intr cause        | 32 | 13     | cp0_cg32_intr_cause         | 异常编号/故障原因（硬件写） |
+| intr address      | 32 | 14     | cp0_cg32_intr_epc           | 发生异常的指令地址 |
+| scratch           | 32 | 60-63  | cp0_cg32_ss0 - cp0_cg32_ss3 | scratch寄存器（软件用） |
 
 ### 4.2 cg33 - uart
 
 | RC | cgN | crM | DADAO 内部名 | 说明 |
 |-----|------|----------|-------------|------|
-| version     | 33 | 0  | cp0_cg33_version   | 版本号（只读） |
-| status      | 33 | 2  | cp0_cg33_status    | 1表示uart有效，0表示uart无效；最多可支持64个uart |
-| intr mask   | 33 | 8  | cp0_cg33_intr_mask | 0表示disable；1表示enable |
-| intr vector | 33 | 12 | cp0_cg33_intr_vec  | 中断入口 |
-| intr cause  | 33 | 13 | cp0_cg33_cause     | 中断编号（硬件写，对应位的uart发生中断） |
+| version           | 33 | 0      | cp0_cg33_version            | 版本号（只读） |
+| status            | 33 | 3      | cp0_cg33_status             | 1表示uart有效，0表示uart无效；最多可支持4个uart |
+| intr mask         | 33 | 8      | cp0_cg33_intr_mask          | 0表示disable；1表示enable |
+| intr vector       | 33 | 12     | cp0_cg33_intr_vec           | 中断入口 |
+| intr cause        | 33 | 13     | cp0_cg33_intr_cause         | 中断编号（硬件写，对应位的uart发生中断） |
+| intr address      | 33 | 14     | cp0_cg33_intr_epc           | 发生异常的指令地址 |
+| scratch           | 33 | 28-31  | cp0_cg33_ss0 - cp0_cg33_ss3 | scratch寄存器（软件用） |
+| uart0 regs        | 33 | 32-39  | cp0_cg33_uart0_r0 - cp0_cg33_uart0_r7 | uart0寄存器（参照硬件协议） |
+| uart1 regs        | 33 | 40-47  | cp0_cg33_uart1_r0 - cp0_cg33_uart1_r7 | uart0寄存器（参照硬件协议） |
+| uart2 regs        | 33 | 48-55  | cp0_cg33_uart2_r0 - cp0_cg33_uart2_r7 | uart0寄存器（参照硬件协议） |
+| uart3 regs        | 33 | 56-63  | cp0_cg33_uart3_r0 - cp0_cg33_uart3_r7 | uart0寄存器（参照硬件协议） |
 
-uart寄存器的读写：用cpld/cpst进行寄存器读写：地址如下：
+uart寄存器的读写：用cprd/cpwr进行寄存器读写
 
-| RB | 内容 | 说明 |
-|-----|------|----------|
-| VA[47..42] | 33 | cg33 |
-| VA[41..16] | 0-63 | uart0-uart63 |
-| VA[15..0] | 内部偏移 | uart内部寄存器偏移 |
+### 4.3 cg63 - hypervisor monitor
+
+TODO

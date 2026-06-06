@@ -34,7 +34,7 @@ unimp   0
 特权指令的执行会检查其地址空间是否合法。
 
 特权态指令和用户态指令的指令域说明相类似。
-一个32位的指令会被分解为5个部分：8/6/6/6/6，即op/ha/hb/hc/hd，其中ha专门用来指定协处理器号。
+一个32位的指令会被分解为5个部分：8/6/6/6/6，即op/ha/hb/hc/hd，其中ha专门用来指定上下文编号。
 
 ### 陷入指令
 
@@ -43,22 +43,22 @@ unimp   0
 操作数类型为：`ciii`
 
 ```simrisc
-trap    cpha, immu18
+trap    ctxn, immu18
 ```
 
-其中，cpha指定协处理器号；cp0的陷入在权限控制上通常设置为可以从用户空间调用，即系统调用，专门用于用户态进程调用操作系统内核服务。
+其中，ctxn指定上下文编号；ctxn0的陷入在权限控制上通常设置为可以从用户空间调用，即系统调用，专门用于用户态进程调用操作系统内核服务。
 
 ### 退出指令
 
 退出指令用于退出当前的特权态，将控制权交还给陷入异常前的状态。
 
-操作数类型为：`crii`
+操作数类型为：`ciii`
 
 ```simrisc
-escape  cpha, cghb, imms12
+escape  ctxn, imms18
 ```
 
-其中，cpha指定协处理器号；cp0的退出在权限控制上通常设置为退出后回到用户空间，即退出系统调用，专门用于从操作系统内核返回用户态进程。
+其中，ctxn指定上下文编号；imms18指定退出时需要调整的偏移量和特权级；ctxn0的退出在权限控制上通常设置为退出后回到用户空间，即退出系统调用，专门用于从操作系统内核服务返回用户态进程。
 
 ### 协作指令
 
@@ -67,10 +67,10 @@ escape  cpha, cghb, imms12
 操作数类型为：`ciii`
 
 ```simrisc
-cpco    cpha, immu18
+cpco    ctxn, immu18
 ```
 
-其中，cpha指定协处理器号；immu18由协处理器自行扩展其含义，既可以是立即数，也可以是三个协处理器的寄存器组或寄存器号。
+其中，ctxn指定上下文编号；immu18由协处理器自行扩展其含义，既可以是立即数，也可以是三个协处理器的寄存器组或寄存器号。
 
 trap指令是处理器主动触发异常，并跳转执行相应的代码来处理异常。
 cpco指令则是由处理器发送给cp的协作指令，并由cp执行其内部逻辑功能来完成该命令，该指令通常不会触发异常。
@@ -82,11 +82,11 @@ cpco指令则是由处理器发送给cp的协作指令，并由cp执行其内部
 操作数类型为：`crrr`
 
 ```simrisc
-cprd    cpha, cghb, crhc, rdhd
-cpwr    cpha, cghb, crhc, rdhd
+cprd    ctxn, ctxg, ctxr, rdhd
+cpwr    ctxn, ctxg, ctxr, rdhd
 ```
 
-其中，cpha指定协处理器号，cghb和crhc指定该协处理器内的寄存器组和寄存器号。
+其中，ctxn指定上下文编号，ctxg和ctxr指定该协处理器内的寄存器组和寄存器号。
 
 ### SRAM块传输指令
 
@@ -95,11 +95,11 @@ cpwr    cpha, cghb, crhc, rdhd
 操作数类型为：`crii`
 
 ```simrisc
-cpld    cpha, rbhb, immu12
-cpst    cpha, rbhb, immu12
+cpld    ctxn, rbhb, immu12
+cpst    ctxn, rbhb, immu12
 ```
 
-其中，cpha指定协处理器号，rbhb指定内存地址，要求是64字节对齐，传输长度为 (immu12 * 64)字节。
+其中，ctxn指定上下文编号，rbhb指定内存地址，要求是64字节对齐，传输长度为 (immu12 * 64)字节。
 
 ## 原子指令
 

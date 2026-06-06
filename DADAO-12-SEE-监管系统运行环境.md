@@ -1,57 +1,74 @@
 # DADAO Supervisor Execution Environment
 
-监管系统运行环境：Supervisor Execution Environment
+> [!TIP]
+> 与其坐而论道，不如起而行之
+
+- 监管系统运行环境：Supervisor Execution Environment
+- `SEE运行环境` 不是一坨实心的意大利面，而是根根分明的意大利面
 
 ## 1. 地址空间
 
-物理地址空间有效位数为56位，虚拟地址空间有效位数为48位
+- 物理地址空间有效位数为56位，虚拟地址空间有效位数为48位
+- CPU不能直接访问IO地址，需通过地址转换后访问
 
-CPU不能直接访问IO地址，需通过地址转换后访问
-
-## 2. 处理器资源管理（CP0）
+## 2. 处理器资源管理
 
 系统启动时：
-- cp0_cg0_exe_mode值为全1
+- `SEE 上下文` 的值为全1，即超管模式 + cg63，该上下文环境具有该核芯所有可用资源的管理权限
+- 通过修改 `SEE 上下文` 寄存器的低8位，然后执行escape指令，可以跳转到对应cg的epc寄存器所保存的地址，从而实现运行模式和cg的切换
 
 发生异常时：
 - cp0_cg0_all_intr_mask的值会被设置为全1，原cp0_cg0_all_intr_mask的值会被复制到cp0_cg0_old_intr_mask中
-- cp0_cg0_exe_mode的值左移8位，新的exe mode写入低8位，如为监管模式，则为0b00000010
+- cp0_cg0_see_context的值左移8位，新的上下文写入低8位
 - 设置对应的cause寄存器、epc寄存器和auxinfo寄存器
 - 跳转到对应的vec寄存器的地址
 
 ESCAPE指令
-- 注意：用户模式下执行ESCAPE指令会触发ILLI非法指令异常
-- escape指令会将运行模式改为core status[7:0]，且core status右移8位
+- escape指令会将 `SEE上下文` 改为core status[7:0]，且core status右移8位
 - escape指令会将cp0_cg0_old_intr_mask的值复制到cp0_cg0_all_intr_mask中
-- escape指令实际返回地址示例：
-  - `escape cp0, cgN, 0`：返回到cgN的epc地址（同步异常通常返回cp0_cg0_excp_epc）
-  - `escape cp0, cgN, 4`：返回到cgN的epc+4地址（异步中断通常返回到intr_epc的下一条指令）
 
 CP0 寄存器访问指令：
 - 读：`cprd cp0, cgN, crM, rd`
 - 写：`cpwr cp0, cgN, crM, rd`
 
-### 2.1 cg0-cg1：核芯控制部件
+### 2.1 cp0：核芯控制部件
 
 | RC | cgN | crM | DADAO 内部名 | 说明 |
 |-----|------|----------|-------------|------|
-| version       | 0 | 0     | cp0_cg0_version           | 版本号（只读） |
-| exe mode      | 0 | 4     | cp0_cg0_exe_mode          | 运行模式寄存器，8位一组，最多可嵌套8次    |
-| all intr mask | 0 | 6     | cp0_cg0_all_intr_mask     | 异步中断掩码，1表示可以触发对应cg的中断，0表示不能触发对应cg的中断 |
+| see version   | 0 | 0     | cp0_cg0_version           | 版本号（只读） |
+| see context   | 0 | 4     | cp0_cg0_see_context       | SEE上下文寄存器，8位一组，最多可嵌套8次    |
+| all intr mask | 0 | 6     | cp0_cg0_all_intr_mask     | 异步中断掩码，0表示可以触发对应cg的中断，1表示不能触发对应cg的中断；初始值为全1 |
 | old intr mask | 0 | 7     | cp0_cg0_old_intr_mask     | 发生异步中断时，保存原 all intr mask中的值 |
-| excp mask     | 0 | 8     | cp0_cg0_excp_mask         | 异常掩码，1表示可以触发对应异常，0表示不能触发对应异常 |
+| excp mask     | 0 | 8     | cp0_cg0_excp_mask         | 异常掩码，0表示可以触发对应异常，1表示不能触发对应异常；初始值为全0 |
 | excp vector   | 0 | 12    | cp0_cg0_excp_vec          | 异常入口 |
 | excp cause    | 0 | 13    | cp0_cg0_excp_cause        | 异常编号/故障原因（硬件写） |
 | excp address  | 0 | 14    | cp0_cg0_excp_epc          | 发生异常的指令地址 |
 | excp auxinfo  | 0 | 15    | cp0_cg0_excp_aux          | 发生异常的辅助信息 |
 | scratch       | 0 | 60-63 | cp0_cg0_ss0 - cp0_cg0_ss3 | scratch寄存器（软件用） |
 
-| exe mode | 名称 | 说明 |
+NOTE：同步异常如果被屏蔽，意味着引发该异常的指令无法被正确执行，其实际行为类似于no-op，软件逻辑将无法预测，需慎重使用
+
+#### see context
+
+SEE上下文寄存器，8位一组，最多可嵌套8次，每8位的定义如下：
+
+| see context | 名称 | 说明 |
 |-----|------|----------|
-| [7..6]    | 当前运行模式                 | 0b00为用户模式，0b10为监管模式，0b11为超管模式 |
-| [5..0]    | 触发异常的cg号               | 6位cgN |
-| [15..8]   | 异常发生前的运行模式          | [15..14]为运行模式，[13..8]为cgN |
+| [7..6]    | 运行模式                     | 0b00为用户模式，0b10为监管模式，0b11为超管模式 |
+| [5..0]    | cg号                        | 6位cgN |
+
+- 发生异常时，SEE上下文寄存器左移8位，新的运行模式和cgN号会设置到低8位中
+  - 如为系统调用，则为0b10000000
+  - 如为定时器中断，则为0b10000010（定时器触发的cgN为2）
+- 退出异常时，需执行escape指令，根据SEE上下文寄存器中的低8位，修改运行模式，且进行跳转：
+  - escape指令实际返回地址示例：
+    - `escape cp0, cgN, 0`：返回到cgN的epc地址（同步异常通常需要重新执行触发异常的指令）
+    - `escape cp0, cgN, 4`：返回到cgN的epc+4地址（异步中断通常返回到intr_epc的下一条指令）
+
+| [15..8]   | 异常发生前的运行模式和cg号    | [15..14]为运行模式，[13..8]为cgN |
 | ...       | 可嵌套8次                    | 高两位为运行模式，低六位为cgN |
+
+#### excp cause
 
 | excp cause | 名称 | 触发条件 | excp auxinfo |
 |--------|------|---------|---------|
@@ -64,6 +81,9 @@ CP0 寄存器访问指令：
 | `1 << 33` | RASOF     | RAS上溢       | 准备压栈的返回地址 |
 | `1 << 34` | RASUF     | RAS下溢       | 全零（无效） |
 
+- 非法指令是指指令编码正确，但因权限等问题导致无法正常执行，如用户模式下执行ESCAPE指令会触发该同步异常
+- 未定义指令是指指令编码未定义，因此，译码阶段会触发该同步异常
+
 ### 2.2 cg2-cg3：性能计数部件
 
 | RC | cgN | crM | DADAO 内部名 | 说明 |
@@ -71,7 +91,7 @@ CP0 寄存器访问指令：
 | version         | 2 | 0     | cp0_cg2_version     | 版本号（只读） |
 | cycle lo        | 2 | 2     | cp0_cg2_cycle_lo    | 本地周期数低64位，每周期加1 |
 | cycle hi        | 2 | 3     | cp0_cg2_cycle_hi    | 本地周期数高64位，每周期加1 |
-| perf mask       | 2 | 8     | cp0_cg2_perf_mask   | 计数器异常掩码，1表示可以触发对应异常，0表示不能触发对应异常 |
+| perf mask       | 2 | 8     | cp0_cg2_perf_mask   | 计数器异常掩码，0表示可以触发对应异常，1表示不能触发对应异常 |
 | perf direction  | 2 | 9     | cp0_cg2_perf_dir    | 0为递减，1为递增；若结果为0，则触发异步中断 |
 | perf vector     | 2 | 12    | cp0_cg2_perf_vec    | 异常入口 |
 | perf cause      | 2 | 13    | cp0_cg2_perf_cause  | 异常编号/故障原因（硬件写） |
@@ -90,12 +110,12 @@ CP0 寄存器访问指令：
 
 | RC | cgN | crM | DADAO 内部名 | 说明 |
 |-----|------|----------|-------------|------|
-| mmu mask          | 4 | 3     | cp0_cg4_mmu_mask              | 0表示disable对应的ptbr；1表示enable对应的ptbr |
-| tlb mask          | 4 | 4     | cp0_cg4_tlb_mask              | 1表示对应的ptbr有tlb，0表示没有tlb |
-| cache mask        | 4 | 5     | cp0_cg4_cache_mask            | 1表示对应的ptbr访问需要经过cache，0表示不需要经过cache |
+| mmu enable        | 4 | 3     | cp0_cg4_mmu_enable            | 0表示disable对应的ptbr；1表示enable对应的ptbr；初始值为全0 |
+| tlb enable        | 4 | 4     | cp0_cg4_tlb_enable            | 0表示对应的ptbr没有tlb，1表示对应的ptbr有tlb（由硬件设置初始值） |
+| cache enable      | 4 | 5     | cp0_cg4_cache_enable          | 0表示对应的ptbr访问memory不需要经过cache，1表示对应的ptbr访问需要经过cache |
 | page range begin  | 4 | 6     | cp0_cg4_mmu_page_range_begin  | 页面区域起始地址，有效地址：VA[41..16] |
 | page range end    | 4 | 7     | cp0_cg4_mmu_page_range_end    | 页面区域结束地址，有效地址：VA[41..16] |
-| excp mask         | 4 | 8     | cp0_cg4_excp_mask             | 异常掩码，1表示可以触发对应异常，0表示不能触发对应异常 |
+| excp mask         | 4 | 8     | cp0_cg4_excp_mask             | 异常掩码，0表示可以触发对应异常，1表示不能触发对应异常；初始值为全0 |
 | excp vector       | 4 | 12    | cp0_cg4_excp_vec              | 异常入口 |
 | excp cause        | 4 | 13    | cp0_cg4_excp_cause            | 异常编号/故障原因（硬件写） |
 | excp address      | 4 | 14    | cp0_cg4_excp_epc              | 发生异常的指令地址 |
@@ -160,7 +180,7 @@ VA[15..0] -> 页内偏移（普通页大小 64KB）
 |-----|------|----------|-------------|------|
 | version           | 32 | 0      | cp0_cg32_version            | 版本号（只读） |
 | control           | 32 | 2      | cp0_cg32_ctrl               | 最低位写1，执行halt/poweroff |
-| intr mask         | 33 | 8      | cp0_cg32_intr_mask          | 0表示disable；1表示enable |
+| intr mask         | 33 | 8      | cp0_cg32_intr_mask          | 0表示可以触发中断，1表示不能触发中断 |
 | intr vector       | 32 | 12     | cp0_cg32_intr_vec           | 异常入口 |
 | intr cause        | 32 | 13     | cp0_cg32_intr_cause         | 异常编号/故障原因（硬件写） |
 | intr address      | 32 | 14     | cp0_cg32_intr_epc           | 发生异常的指令地址 |
@@ -171,8 +191,8 @@ VA[15..0] -> 页内偏移（普通页大小 64KB）
 | RC | cgN | crM | DADAO 内部名 | 说明 |
 |-----|------|----------|-------------|------|
 | version           | 33 | 0      | cp0_cg33_version            | 版本号（只读） |
-| status            | 33 | 3      | cp0_cg33_status             | 1表示uart有效，0表示uart无效；最多可支持4个uart |
-| intr mask         | 33 | 8      | cp0_cg33_intr_mask          | 0表示disable；1表示enable |
+| status            | 33 | 3      | cp0_cg33_status             | 1表示uart有效，0表示uart无效；最多可支持4个uart（由硬件设置） |
+| intr mask         | 33 | 8      | cp0_cg33_intr_mask          | 0表示可以触发对应uart的中断，1表示不能触发对应uart的中断 |
 | intr vector       | 33 | 12     | cp0_cg33_intr_vec           | 中断入口 |
 | intr cause        | 33 | 13     | cp0_cg33_intr_cause         | 中断编号（硬件写，对应位的uart发生中断） |
 | intr address      | 33 | 14     | cp0_cg33_intr_epc           | 发生异常的指令地址 |
@@ -184,6 +204,8 @@ VA[15..0] -> 页内偏移（普通页大小 64KB）
 
 uart寄存器的读写：用cprd/cpwr进行寄存器读写
 
-### 4.3 cg63 - hypervisor monitor
+## 5. 超管模式
+
+### cg63 - hypervisor monitor
 
 TODO

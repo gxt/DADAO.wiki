@@ -88,7 +88,7 @@ SimRISC 0.3版本的指令opcode布局如下：
 | 0101-1xxx     | ftmadd-rrrr   | fomadd-rrrr   | stt-rf-rrii   | sto-rf-rrii   |               |               | stmt-rf-rrri  | stmo-rf-rrri  |
 | 0110-0xxx     |               |               |               |               | jump-iiii     | jump-rrii     |               | ldmo-ra-rrri  |
 | 0110-1xxx     |               |               |               |               | call-iiii     | call-rrii     | ret-riii      | stmo-ra-rrri  |
-| 0111-0xxx     | MISC-AMO      | cpco-ciii     | cprd-crrr     | cpwt-crrr     | cpld-crii     | cpst-crii     | trap-ciii     | escape-crii   |
+| 0111-0xxx     | MISC-AMO      | cpco-ciii     | cprd-crrr     | cpwr-crrr     | cpld-crii     | cpst-crii     | trap-ciii     | escape-ciii   |
 | 0111-1xxx     |               |               |               |               |               |               |               |               |
 
 - 0000开头的两行预留给hint类指令

@@ -1,15 +1,10 @@
-# DADAO Supervisor Execution Environment
+# DADAO Supervisor Execution Environment（SEE）
 
-> [!TIP]
-> 与其坐而论道，不如起而行之
-
-- 监管系统运行环境：Supervisor Execution Environment
-- `SEE运行环境` 不是一坨实心的意大利面，而是根根分明的意大利面
+本文档定义DADAO监管系统运行环境（Supervisor Execution Environment, SEE）的体系结构规范，涵盖地址空间组织、处理器资源管理、上下文环境设计、外设资源抽象及运行模式定义等内容。
 
 ## 1. 地址空间
 
-- 物理地址空间有效位数为56位，虚拟地址空间有效位数为48位
-- CPU不能直接访问IO地址，需通过地址转换后访问
+物理地址空间有效位数为56位，虚拟地址空间有效位数为48位。CPU无法直接访问IO地址空间，所有IO访问需经由地址转换单元进行间接访问。
 
 ### 1.1 二级页表结构
 
@@ -21,21 +16,18 @@ VA[15..0] -> 页内偏移（普通页大小 64KB）
 ### 1.2 页表条目格式
 
 | 位           | 含义        | 说明                 |
-| ----        | ------    | ------             |
-| bits[63:56] | 小页在内存标记   | 0=不在内存，1=在内存       |
-| bits[55:16] | 页表物理首址    | 64KB对齐             |
-| bit7        | READ      | 0不可读，1可读           |
-| bit6        | WRITE     | 0不可写，1可写           |
-| bit5        | EXEC      | 0不可执行，1可执行         |
-| bit3        | Access    | 0未被访问，1有访问         |
-| bit2        | Dirty     | 0未被修改，1有修改         |
-| bit1        | Superpage | 0不是超页，1是超页（仅L1时有效） |
-| bit0        | Present   | 0无效，1有效            |
+| ----------- | ----------- | ------------------ |
+| bits[63:56] | 小页在内存标记 | 0不在内存，1在内存         |
+| bits[55:16] | 页表物理首址  | 64KB对齐             |
+| bit7        | READ        | 0不可读，1可读           |
+| bit6        | WRITE       | 0不可写，1可写           |
+| bit5        | EXEC        | 0不可执行，1可执行         |
+| bit3        | Access      | 0未被访问，1有访问         |
+| bit2        | Dirty       | 0未被修改，1有修改         |
+| bit1        | Superpage   | 0不是超页，1是超页（仅L1时有效） |
+| bit0        | Present     | 0无效，1有效            |
 
-- 普通页大小为2^16大小，分为8个小页，每个小页2^13大小
-- 超页大小为2^29大小，分为8个小页，每个小页2^26大小
-- 在物理页分配时，OS负责预留对应的物理地址空间
-- 在物理页从外存加载时，OS负责具体加载的小页位置和数量
+普通页大小为2^16字节（64 KiB），划分为8个小页，每个小页大小为2^13字节（8 KiB）。超页大小为2^29字节（512 MiB），划分为8个小页，每个小页大小为2^26字节（64 MiB）。物理页分配由操作系统负责预留对应的物理地址空间；物理页从外存加载时，由操作系统决定具体加载的小页位置与数量。
 
 ## 2. 运行模式
 
@@ -50,24 +42,61 @@ VA[15..0] -> 页内偏移（普通页大小 64KB）
 
 ## 3. 上下文环境设计规范
 
-处理器资源被划分为64个上下文环境，外设资源和IO空间也通过上下文环境进行管理。
+处理器资源划分为64个上下文环境，外设资源及IO空间亦通过上下文环境进行统一管理。
 
 ### ctx0 - user monitor
 
 | desc          | cg     | rc         | name                 | 说明                                   |
 | -----         | ------ | ---------- | -------------        | ------                               |
 | ctx version   | 0      | 1          | ctx0_version         | 版本号（只读）                              |
-| see context   | 0      | 3          | ctx0_see_context     | SEE上下文寄存器，8位一组，最多可嵌套8次               |
+| ctx mask      | 0      | 2          | ctx0_mask            | 上下文环境掩码，当进入该上下文时，是否允许触发其它上下文环境，0允许，1不允许，初始值为全1 |
+| ctx nested    | 0      | 3          | ctx0_nested          | SEE上下文寄存器，8位一组，最多可嵌套8次               |
 | excp mask     | 1      | 1          | ctx0_excp_mask       | 异常掩码，0表示可以触发对应异常，1表示不能触发对应异常；初始值为全0  |
 | excp vector   | 1      | 2          | ctx0_excp_vec        | 异常入口                                 |
 | excp cause    | 1      | 3          | ctx0_excp_cause      | 异常编号/故障原因（硬件写）                       |
 | excp address  | 1      | 4          | ctx0_excp_epc        | 发生异常的指令地址                            |
 | excp auxinfo  | 1      | 5          | ctx0_excp_aux        | 发生异常的辅助信息                            |
-| all excp mask | 1      | 6          | ctx0_all_excp_mask   | 异常总掩码，0表示可以触发对应异常，1表示不能触发对应异常；初始值为全1 |
-| old excp mask | 1      | 7          | ctx0_old_excp_mask   | 发生异常时，保存原 all excp mask中的值           |
+| old excp mask | 1      | 7          | ctx0_old_excp_mask   | 发生异常时，保存原 excp mask 中的值            |
 | scratch       | 3      | 0-63       | ctx0_ss0 - ctx0_ss63 | 暂存寄存器（软件用）；为实现上下文环境的切换，硬件实现至少2个暂存寄存器 |
 
-NOTE：同步异常如果被屏蔽，意味着引发该异常的指令无法被正确执行，其实际行为类似于no-op，软件逻辑将无法预测，需慎重使用
+#### excp cause
+
+| excp cause | 名称      | 触发条件      | excp auxinfo                |
+| --------   | ------  | --------- | ---------                   |
+| `1 << 0`   | SYSCALL | 系统调用      | 指令编码                        |
+| `1 << 1`   | ILLI    | 非法指令      | 指令编码                        |
+| `1 << 2`   | UNDI    | 未定义指令     | 指令编码                        |
+| `1 << 32`  | FPEXCP  | 浮点异常      | 异常结果（浮点运算部件给出，通常为qNaN或sNaN） |
+| `1 << 33`  | RASOF   | RAS上溢     | 准备压栈的返回地址                   |
+| `1 << 34`  | RASUF   | RAS下溢     | 全零（无效）                      |
+
+非法异常指指令编码正确但因权限不足导致无法正常执行的情况，例如用户模式下执行ESCAPE指令将触发该同步异常。未定义异常指指令编码未定义，译码阶段直接引发的同步异常。
+
+### ctx1 - sandbox monitor（TODO）
+
+| desc          | cg     | rc   | name           | 说明      |
+| -----         | ------ | ---- | ------------- | ------  |
+| ctx version   | 0      | 1    | ctx1_version   | 版本号（只读） |
+| ctx mask      | 0      | 2    | ctx1_mask      | 上下文环境掩码，当进入该上下文时，是否允许触发其它上下文环境，0允许，1不允许，初始值为全1 |
+| ctx nested    | 0      | 3    | ctx1_nested    | SEE上下文寄存器，8位一组，最多可嵌套8次               |
+
+### ctx2 - supervisor monitor
+
+| desc          | cg     | rc         | name                 | 说明                                   |
+| -----         | ------ | ---------- | -------------        | ------                               |
+| ctx version   | 0      | 1          | ctx2_version         | 版本号（只读）                              |
+| ctx mask      | 0      | 2          | ctx2_mask            | 上下文环境掩码，当进入该上下文时，是否允许触发其它上下文环境，0允许，1不允许，初始值为全1 |
+| ctx nested    | 0      | 3          | ctx2_nested          | SEE上下文寄存器，8位一组，最多可嵌套8次               |
+| excp mask     | 1      | 1          | ctx2_excp_mask       | 异常掩码，0表示可以触发对应异常，1表示不能触发对应异常；初始值为全0  |
+| excp vector   | 1      | 2          | ctx2_excp_vec        | 异常入口                                 |
+| excp cause    | 1      | 3          | ctx2_excp_cause      | 异常编号/故障原因（硬件写）                       |
+| excp address  | 1      | 4          | ctx2_excp_epc        | 发生异常的指令地址                            |
+| excp auxinfo  | 1      | 5          | ctx2_excp_aux        | 发生异常的辅助信息                            |
+| all excp mask | 1      | 6          | ctx2_all_excp_mask   | 异常总掩码，0表示可以触发对应异常，1表示不能触发对应异常；初始值为全1 |
+| old excp mask | 1      | 7          | ctx2_old_excp_mask   | 发生异常时，保存原 all excp mask中的值           |
+| scratch       | 3      | 0-63       | ctx2_ss0 - ctx2_ss63 | 暂存寄存器（软件用）；为实现上下文环境的切换，硬件实现至少2个暂存寄存器 |
+
+NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执行，其行为等价于空操作（no-op），将导致软件逻辑不可预测，需审慎配置异常掩码。
 
 #### see context
 
@@ -78,47 +107,27 @@ SEE上下文寄存器，8位一组，最多可嵌套8次，每次嵌套的上下
 | [7..6]      | 运行模式    |
 | [5..0]      | 上下文环境编码 |
 
-- 发生异常时，SEE上下文寄存器左移8位，新的运行模式和上下文环境编码会设置到低8位中
-  - 如为系统调用，则为0b10000000
-  - 如为定时器中断，则为0b10000010（定时器触发的上下文环境编码为2）
-- 退出异常时，需执行escape指令，根据SEE上下文寄存器中的低8位，修改运行模式，且进行跳转：
-  - escape指令根据 `imms18` 计算出目标地址（epc + offset），同时将SEE上下文右移8位恢复上一级上下文环境：
-    - `escape ctx0, 0`：返回到当前上下文环境的epc地址（同步异常通常需要重新执行触发异常的指令）
-    - `escape ctx0, 4`：返回到当前上下文环境的epc+4地址（异步中断通常返回到intr_epc的下一条指令）
+当异常发生时，SEE上下文寄存器左移8位；当异常退出时，SEE上下文寄存器右移8位。
 
 #### excp cause
 
 | excp cause | 名称      | 触发条件      | excp auxinfo                |
 | --------   | ------  | --------- | ---------                   |
-| `1 << 0`   | SYSCALL | 系统调用      | 指令编码                        |
 | `1 << 1`   | ILLI    | 非法指令      | 指令编码                        |
 | `1 << 2`   | UNDI    | 未定义指令     | 指令编码                        |
-| `1 << 8`   | IMEM    | 取指访问错误    | 取指地址                        |
-| `1 << 16`  | DMEM    | 数据访问错误    | 读写地址                        |
 | `1 << 32`  | FPEXCP  | 浮点异常      | 异常结果（浮点运算部件给出，通常为qNaN或sNaN） |
 | `1 << 33`  | RASOF   | RAS上溢     | 准备压栈的返回地址                   |
 | `1 << 34`  | RASUF   | RAS下溢     | 全零（无效）                      |
 
-- 非法指令是指指令编码正确，但因权限等问题导致无法正常执行，如用户模式下执行ESCAPE指令会触发该同步异常
-- 未定义指令是指指令编码未定义，因此，译码阶段会触发该同步异常
-
-### ctx1 - sandbox monitor
-
-| desc          | cg     | rc   | name           | 说明      |
-| -----         | ------ | ---- | ------------- | ------  |
-| ctx version   | 0      | 1    | ctx1_version   | 版本号（只读） |
-
-### ctx2 - supervisor monitor
-
-| desc          | cg     | rc   | name           | 说明      |
-| -----         | ------ | ---- | ------------- | ------  |
-| ctx version   | 0      | 1    | ctx2_version   | 版本号（只读） |
+非法异常指指令编码正确但因权限不足导致无法正常执行的情况，例如用户模式下执行ESCAPE指令将触发该同步异常。未定义异常指指令编码未定义，译码阶段直接引发的同步异常。
 
 ### ctx3 - hypervisor monitor
 
 | desc          | cg     | rc   | name               | 说明                                  |
 | -----         | ------ | ---- | -------------      | ------                              |
 | ctx version   | 0      | 1    | ctx3_version       | 版本号（只读）                             |
+| ctx mask      | 0      | 2    | ctx3_mask          | 上下文环境掩码，当进入该上下文时，是否允许触发其它上下文环境，0允许，1不允许，初始值为全1 |
+| ctx nested    | 0      | 3    | ctx3_nested        | SEE上下文寄存器，8位一组，最多可嵌套8次               |
 | excp mask     | 1      | 1    | ctx3_excp_mask     | 异常掩码，0表示可以触发对应异常，1表示不能触发对应异常        |
 | excp vector   | 1      | 2    | ctx3_excp_vec      | 异常入口                                |
 | excp cause    | 1      | 3    | ctx3_excp_cause    | 异常编号/故障原因（硬件写）                      |
@@ -131,11 +140,13 @@ SEE上下文寄存器，8位一组，最多可嵌套8次，每次嵌套的上下
 | desc               | cg     | rc         | name                            | 说明                                   |
 | -----              | ------ | ---------- | -------------                   | ------                               |
 | ctx version        | 0      | 1          | ctx4_version                    | 版本号（只读）                              |
-| ptbr enable        | 0      | 3          | ctx4_ptbr_enable                | 0表示disable对应的ptbr；1表示enable对应的ptbr；初始值为全0 |
-| tlb enable         | 0      | 4          | ctx4_tlb_enable                 | 0表示对应的ptbr没有tlb，1表示对应的ptbr有tlb（由硬件设置初始值） |
-| cache enable       | 0      | 5          | ctx4_cache_enable               | 0表示对应的ptbr访问memory不需要经过cache，1表示对应的ptbr访问需要经过cache |
-| page range begin   | 0      | 6          | ctx4_mmu_page_range_begin       | 页面区域起始地址，有效地址：VA[41..16]           |
-| page range end     | 0      | 7          | ctx4_mmu_page_range_end         | 页面区域结束地址，有效地址：VA[41..16]           |
+| ctx mask           | 0      | 2          | ctx4_mask                       | 上下文环境掩码，当进入该上下文时，是否允许触发其它上下文环境，0允许，1不允许，初始值为全1 |
+| ctx nested         | 0      | 3          | ctx4_nested                     | SEE上下文寄存器，8位一组，最多可嵌套8次               |
+| ptbr enable        | 0      | 4          | ctx4_ptbr_enable                | 0表示disable对应的ptbr；1表示enable对应的ptbr；初始值为全0 |
+| tlb enable         | 0      | 5          | ctx4_tlb_enable                 | 0表示对应的ptbr没有tlb，1表示对应的ptbr有tlb（由硬件设置初始值） |
+| cache enable       | 0      | 6          | ctx4_cache_enable               | 0表示对应的ptbr访问memory不需要经过cache，1表示对应的ptbr访问需要经过cache |
+| page range begin   | 0      | 7          | ctx4_mmu_page_range_begin       | 页面区域起始地址，有效地址：VA[41..16]           |
+| page range end     | 0      | 8          | ctx4_mmu_page_range_end         | 页面区域结束地址，有效地址：VA[41..16]           |
 | excp mask          | 1      | 1          | ctx4_excp_mask                  | 异常掩码，0表示可以触发对应异常，1表示不能触发对应异常；初始值为全0 |
 | excp vector        | 1      | 2          | ctx4_excp_vec                   | 异常入口                                 |
 | excp cause         | 1      | 3          | ctx4_excp_cause                 | 异常编号/故障原因（硬件写）                       |
@@ -163,6 +174,8 @@ SEE上下文寄存器，8位一组，最多可嵌套8次，每次嵌套的上下
 | desc               | cg     | rc         | name                            | 说明                                   |
 | -----              | ------ | ---------- | -------------                   | ------                               |
 | ctx version        | 0      | 1          | ctx5_version                    | 版本号（只读）                              |
+| ctx mask           | 0      | 2          | ctx5_mask                       | 上下文环境掩码，当进入该上下文时，是否允许触发其它上下文环境，0允许，1不允许，初始值为全1 |
+| ctx nested         | 0      | 3          | ctx5_nested                     | SEE上下文寄存器，8位一组，最多可嵌套8次               |
 | perf direction     | 0      | 16         | ctx5_perf_dir                   | 0为递减，1为递增；若结果为0，则触发异步中断              |
 | excp mask          | 1      | 1          | ctx5_excp_mask                  | 计数器异常掩码，0表示可以触发对应异常，1表示不能触发对应异常      |
 | excp vector        | 1      | 2          | ctx5_excp_vec                   | 异常入口                                 |
@@ -191,7 +204,9 @@ SEE上下文寄存器，8位一组，最多可嵌套8次，每次嵌套的上下
 | desc         | cg     | rc         | name                   | 说明                                   |
 | -----        | ------ | ---------- | -------------          | ------                               |
 | ctx version  | 0      | 1          | ctx32_version          | 版本号（只读）                              |
-| control      | 0      | 2          | ctx32_ctrl             | 最低位写1，执行halt/poweroff                |
+| ctx mask     | 0      | 2          | ctx32_mask             | 上下文环境掩码，当进入该上下文时，是否允许触发其它上下文环境，0允许，1不允许，初始值为全1 |
+| ctx nested   | 0      | 3          | ctx32_nested           | SEE上下文寄存器，8位一组，最多可嵌套8次               |
+| control      | 0      | 4          | ctx32_ctrl             | 最低位写1，执行halt/poweroff                |
 | excp mask    | 1      | 1          | ctx32_excp_mask        | 0表示可以触发中断，1表示不能触发中断                  |
 | excp vector  | 1      | 2          | ctx32_excp_vec         | 异常入口                                 |
 | excp cause   | 1      | 3          | ctx32_excp_cause       | 异常编号/故障原因（硬件写）                       |
@@ -203,7 +218,9 @@ SEE上下文寄存器，8位一组，最多可嵌套8次，每次嵌套的上下
 | desc         | cg     | rc         | name                               | 说明                                                        |
 | -----        | ------ | ---------- | -------------                      | ------                                                    |
 | ctx version  | 0      | 1          | ctx33_version                      | 版本号（只读）                                                   |
-| status       | 0      | 3          | ctx33_status                       | bit[i]=1表示对应uart有效，bit[i]=0表示对应uart无效；最多可支持32个uart（由硬件设置） |
+| ctx mask     | 0      | 2          | ctx33_mask                         | 上下文环境掩码，当进入该上下文时，是否允许触发其它上下文环境，0允许，1不允许，初始值为全1 |
+| ctx nested   | 0      | 3          | ctx33_nested                       | SEE上下文寄存器，8位一组，最多可嵌套8次               |
+| status       | 0      | 4          | ctx33_status                       | bit[i]=1表示对应uart有效，bit[i]=0表示对应uart无效；最多可支持32个uart（由硬件设置） |
 | excp mask    | 1      | 1          | ctx33_excp_mask                    | 0表示可以触发对应uart的中断，1表示不能触发对应uart的中断                         |
 | excp vector  | 1      | 2          | ctx33_excp_vec                     | 中断入口                                                      |
 | excp cause   | 1      | 3          | ctx33_excp_cause                   | 中断编号（硬件写，对应位的uart发生中断）                                    |
@@ -215,13 +232,13 @@ SEE上下文寄存器，8位一组，最多可嵌套8次，每次嵌套的上下
 | ...          | ..     | ...        | ...                                | ...                                                       |
 | uart31 regs  | 63     | 0-63       | ctx33_uart31_r0 - ctx33_uart31_r63 | uart31寄存器（参照硬件协议）                                         |
 
-uart寄存器的读写：用cprd/cpwr进行寄存器读写
+UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。
 
 ## 4. 超管系统代码示例
 
-### 示例：系统启动后（超管模式 - 监管模式）
+### 示例：系统启动（超管模式至监管模式切换）
 
-系统启动后，运行模式为超管模式，`SEE 上下文` 的值为全1（超管模式 + ctx3）。
+系统启动后，运行模式初始化为超管模式，`SEE 上下文` 寄存器值为全1（指示超管模式 + ctx3）。初始化流程首先配置ctx0的异常向量与异常掩码，继而修改SEE上下文为监管模式 + ctx0，最终通过 `escape` 指令完成模式切换：
 
 ```simrisc
 ; 设置ctx0的异常向量地址
@@ -236,9 +253,9 @@ ctx2rc  ctx0, 0, 3, rd_new_context
 escape  ctx0, 0             ; 跳转到监管模式的入口地址
 ```
 
-### 示例：虚拟机切换
+### 示例：虚拟机上下文切换
 
-超管模式负责不同虚拟机之间的上下文切换：
+超管模式下负责不同虚拟机之间的上下文环境切换。以下示例展示保存当前虚拟机状态、加载目标虚拟机PTBR配置并切换至监管模式的基本流程：
 
 ```simrisc
 ; 保存当前虚拟机状态
@@ -255,7 +272,7 @@ escape  ctx0, 0
 
 ### 示例：定时器配置
 
-配置ctx5的性能计数器作为定时器：
+通过配置ctx5（性能计数部件）的相关寄存器实现定时器功能：
 
 ```simrisc
 ; 设置定时器计数方向为递减
@@ -272,13 +289,13 @@ ctx2rc  ctx5, 1, 1, rd_timer_mask
 
 ### 示例：异常处理流程
 
-发生异常时，硬件自动完成以下操作：
-- `ctx0_all_excp_mask` 的值会被设置为全1，原值被复制到 `ctx0_old_excp_mask`
-- `ctx0_see_context` 的值左移8位，新的上下文环境写入低8位
-- 设置对应的 `cause` 寄存器、`epc` 寄存器和 `auxinfo` 寄存器
-- 跳转到对应的 `vec` 寄存器的地址
+异常发生时，硬件自动执行以下操作序列：
+- 将 `ctx0_all_excp_mask` 的值设为全1，原值复制到 `ctx0_old_excp_mask`
+- `ctx0_see_context` 左移8位，新的上下文环境写入低8位
+- 设置对应的 `cause` 寄存器、`epc` 寄存器及 `auxinfo` 寄存器
+- 跳转至对应的 `vec` 寄存器所指示的地址
 
-软件在处理完异常后，需执行 `escape` 指令返回：
+异常处理程序执行完毕后，通过 `escape` 指令返回：
 
 ```simrisc
 escape  ctx0, 0     ; 返回到当前上下文环境的epc地址（同步异常）
@@ -286,6 +303,8 @@ escape  ctx0, 4     ; 返回到epc+4地址（异步中断）
 ```
 
 ### 示例：寄存器读写
+
+以下示例展示通过 `ctx2rd` 与 `ctx2rc` 指令对不同上下文寄存器进行读写操作：
 
 ```simrisc
 ; 从ctx0的暂存寄存器ss0中读取值到rd0
@@ -301,9 +320,9 @@ ctx2rd  ctx4, 2, ptbr_num, rd2
 ctx2rc  ctx0, 0, 6, rd3
 ```
 
-### 示例：开启MMU
+### 示例：MMU初始化
 
-开启MMU需要配置地址转换部件的相关寄存器：
+MMU的启用需配置地址转换部件（ctx4）的相关寄存器，包括页表基址寄存器、页范围寄存器及MMU使能寄存器：
 
 ```simrisc
 ; 设置页表基址（PTBR）
@@ -316,9 +335,10 @@ ctx2rc  ctx0, 0, 7, rd_range_end
 ; 使能MMU（设置mmu enable寄存器为1）
 ctx2rc  ctx4, 0, 3, rd_enable
 ```
-### 示例：使TLB无效
 
-通过 `ctx2rc` 向地址转换部件的特定寄存器写入命令来使TLB无效：
+### 示例：TLB无效化
+
+通过 `ctx2rc` 指令向地址转换部件写入特定控制值可实现TLB无效化：
 
 ```simrisc
 ; 使指定ptbr的所有TLB无效
@@ -327,9 +347,9 @@ ctx2rc  ctx4, 2, ptbr_num, rd_zero    ; 重设PTBR触发TLB刷新
 
 ## 6. 用户模式代码示例
 
-### 示例：发起系统调用
+### 示例：系统调用发起
 
-用户程序通过 `trap` 指令请求操作系统服务：
+用户程序通过 `trap` 指令向操作系统请求服务：
 
 ```simrisc
 ; 发起系统调用
@@ -356,4 +376,15 @@ loop:
     ; 中断处理完成后自动返回此处继续执行
 
     brnz    rd_continue, loop   ; 继续循环
+```
+
+### 示例：上下文切换机制
+
+异常发生时，SEE上下文寄存器左移8位，新的运行模式与上下文环境编码写入低8位。系统调用场景下写入值为0b10000000；定时器中断场景下写入值为0b10000010。
+
+异常退出时，执行 `escape` 指令，依据 `imms18` 计算出目标地址（epc + offset），同时SEE上下文右移8位恢复上一级上下文环境：
+
+```simrisc
+escape  ctx0, 0     ; 返回到当前上下文环境的epc地址（同步异常）
+escape  ctx0, 4     ; 返回到epc+4地址（异步中断）
 ```

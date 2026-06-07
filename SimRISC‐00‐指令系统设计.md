@@ -88,11 +88,8 @@ SimRISC 0.3版本的指令opcode布局如下：
 | 0101-1xxx     | ftmadd-rrrr   | fomadd-rrrr   | stt-rf-rrii   | sto-rf-rrii   |               |               | stmt-rf-rrri  | stmo-rf-rrri  |
 | 0110-0xxx     |               |               |               |               | jump-iiii     | jump-rrii     |               | ldmo-ra-rrri  |
 | 0110-1xxx     |               |               |               |               | call-iiii     | call-rrii     | ret-riii      | stmo-ra-rrri  |
-| 0111-0xxx     | MISC-AMO      | cpco-ciii     | cprd-crrr     | cpwr-crrr     | cpld-crii     | cpst-crii     | trap-ciii     | escape-ciii   |
+| 0111-0xxx     | MISC-AMO      |               | ctx2rd-crrr   | ctx2rc-crrr   | ctxld-crii    | ctxst-crii    | trap-ciii     | escape-ciii   |
 | 0111-1xxx     |               |               |               |               |               |               |               |               |
-
-- 0000开头的两行预留给hint类指令
-- 0111开头的两行为特权指令
 
 ### MISC-Norm指令编码
 
@@ -106,8 +103,6 @@ SimRISC 0.3版本的指令opcode布局如下：
 | 101-xxx   | rd2rd-orri| rd2rb-orri| rb2rd-orri| rb2rb-orri|           | cmp-rb-orrr   | add-rb-orrr   | sub-rb-orrr   |
 | 110-xxx   |           | rd2rf-orri| rf2rd-orri| rf2rf-orri|           |               | csp1-orrr     | csnp1-orrr    |
 | 111-xxx   |           | rd2ra-orri| ra2rd-orri|           |           |               |               | unimp-oiii    |
-
-- unimp = un-implemented：此编码专门保留给需要触发illi异常的情况；（16进制为0x10FC0000 - 0x10FFFFFF）
 
 ### MISC-RF指令编码
 

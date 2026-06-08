@@ -101,9 +101,9 @@ escape  ctx0, 4     ; 异步中断：返回到epc+4地址，继续执行下一�
 | ctx scratch regs num   | 4      | 6          | ctx0_scratch_regs_num       | 当前上下文环境的暂存寄存器数量，为实现上下文环境的切换，硬件实现至少2个暂存寄存器，最多64个         |
 | excp prev run mode     | 5      | 0          | ctx0_excp_prev_run_mode     | 陷入该上下文环境前的运行模式                                          |
 | excp prev ctx mask     | 5      | 1          | ctx0_excp_prev_ctx_mask     | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发                    |
-| excp cause             | 5      | 9          | ctx0_excp_cause             | 异常编号/故障原因（硬件写）                                          |
-| excp cause ip          | 5      | 11         | ctx0_excp_cause_ip          | 异常发生前的指令指针                                              |
-| excp cause info        | 5      | 12         | ctx0_excp_cause_info        | 发生异常的辅助信息                                               |
+| excp cause             | 5      | 2          | ctx0_excp_cause             | 异常编号/故障原因（硬件写）                                          |
+| excp cause ip          | 5      | 3         | ctx0_excp_cause_ip          | 异常发生前的指令指针                                              |
+| excp cause info        | 5      | 4         | ctx0_excp_cause_info        | 发生异常的辅助信息                                               |
 | scratch regs           | 6      | 0-63       | ctx0_scratch_regs[0..63]    | 暂存寄存器（软件用）                                              |
 
 **异常原因表**
@@ -148,9 +148,9 @@ escape  ctx0, 4     ; 异步中断：返回到epc+4地址，继续执行下一�
 | ctx scratch regs num   | 4      | 6    | ctx1_scratch_regs_num       | 当前上下文环境的暂存寄存器数量，为实现上下文环境的切换，硬件实现至少2个暂存寄存器，最多64个         |
 | excp prev run mode     | 5      | 0    | ctx1_excp_prev_run_mode     | 陷入该上下文环境前的运行模式                                          |
 | excp prev ctx mask     | 5      | 1    | ctx1_excp_prev_ctx_mask     | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发                    |
-| excp cause             | 5      | 9    | ctx1_excp_cause             | 异常编号/故障原因（硬件写）                                          |
-| excp cause ip          | 5      | 11   | ctx1_excp_cause_ip          | 异常发生前的指令指针                                              |
-| excp cause info        | 5      | 12   | ctx1_excp_cause_info        | 发生异常的辅助信息                                               |
+| excp cause             | 5      | 2    | ctx1_excp_cause             | 异常编号/故障原因（硬件写）                                          |
+| excp cause ip          | 5      | 3   | ctx1_excp_cause_ip          | 异常发生前的指令指针                                              |
+| excp cause info        | 5      | 4   | ctx1_excp_cause_info        | 发生异常的辅助信息                                               |
 | scratch regs           | 6      | 0-63 | ctx1_scratch_regs[0..63]    | 暂存寄存器（软件用）                                              |
 
 **异常原因表**
@@ -195,9 +195,9 @@ escape  ctx0, 4     ; 异步中断：返回到epc+4地址，继续执行下一�
 | ctx scratch regs num   | 4      | 6          | ctx2_scratch_regs_num       | 当前上下文环境的暂存寄存器数量，为实现上下文环境的切换，硬件实现至少2个暂存寄存器，最多64个         |
 | excp prev run mode     | 5      | 0          | ctx2_excp_prev_run_mode     | 陷入该上下文环境前的运行模式                                          |
 | excp prev ctx mask     | 5      | 1          | ctx2_excp_prev_ctx_mask     | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发                    |
-| excp cause             | 5      | 9          | ctx2_excp_cause             | 异常编号/故障原因（硬件写）                                          |
-| excp cause ip          | 5      | 11         | ctx2_excp_cause_ip          | 异常发生前的指令指针                                              |
-| excp cause info        | 5      | 12         | ctx2_excp_cause_info        | 发生异常的辅助信息                                               |
+| excp cause             | 5      | 2          | ctx2_excp_cause             | 异常编号/故障原因（硬件写）                                          |
+| excp cause ip          | 5      | 3         | ctx2_excp_cause_ip          | 异常发生前的指令指针                                              |
+| excp cause info        | 5      | 4         | ctx2_excp_cause_info        | 发生异常的辅助信息                                               |
 | scratch regs           | 6      | 0-63       | ctx2_scratch_regs[0..63]    | 暂存寄存器（软件用）                                              |
 
 NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执行，其行为等价于空操作（no-op），将导致软件逻辑不可预测，需审慎配置异常掩码。
@@ -243,9 +243,9 @@ NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执�
 | ctx scratch regs num   | 4      | 6    | ctx3_scratch_regs_num       | 当前上下文环境的暂存寄存器数量，为实现上下文环境的切换，硬件实现至少2个暂存寄存器，最多64个         |
 | excp prev run mode     | 5      | 0    | ctx3_excp_prev_run_mode     | 陷入该上下文环境前的运行模式                                          |
 | excp prev ctx mask     | 5      | 1    | ctx3_excp_prev_ctx_mask     | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发                    |
-| excp cause             | 5      | 9    | ctx3_excp_cause             | 异常编号/故障原因（硬件写）                                          |
-| excp cause ip          | 5      | 11   | ctx3_excp_cause_ip          | 异常发生前的指令指针                                              |
-| excp cause info        | 5      | 12   | ctx3_excp_cause_info        | 发生异常的辅助信息                                               |
+| excp cause             | 5      | 2    | ctx3_excp_cause             | 异常编号/故障原因（硬件写）                                          |
+| excp cause ip          | 5      | 3   | ctx3_excp_cause_ip          | 异常发生前的指令指针                                              |
+| excp cause info        | 5      | 4   | ctx3_excp_cause_info        | 发生异常的辅助信息                                               |
 | scratch regs           | 6      | 0-63 | ctx3_scratch_regs[0..63]    | 暂存寄存器（软件用）                                              |
 
 ### ctx4 - address translation
@@ -277,9 +277,9 @@ NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执�
 | ctx scratch regs num   | 4      | 6          | ctx4_scratch_regs_num       | 当前上下文环境的暂存寄存器数量，为实现上下文环境的切换，硬件实现至少2个暂存寄存器，最多64个         |
 | excp prev run mode     | 5      | 0          | ctx4_excp_prev_run_mode     | 陷入该上下文环境前的运行模式                                          |
 | excp prev ctx mask     | 5      | 1          | ctx4_excp_prev_ctx_mask     | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发                    |
-| excp cause             | 5      | 9          | ctx4_excp_cause             | 异常编号/故障原因（硬件写）                                          |
-| excp cause ip          | 5      | 11         | ctx4_excp_cause_ip          | 异常发生前的指令指针                                              |
-| excp cause info        | 5      | 12         | ctx4_excp_cause_info        | 发生异常的辅助信息                                               |
+| excp cause             | 5      | 2          | ctx4_excp_cause             | 异常编号/故障原因（硬件写）                                          |
+| excp cause ip          | 5      | 3         | ctx4_excp_cause_ip          | 异常发生前的指令指针                                              |
+| excp cause info        | 5      | 4         | ctx4_excp_cause_info        | 发生异常的辅助信息                                               |
 | scratch regs           | 6      | 0-63       | ctx4_scratch_regs[0..63]    | 暂存寄存器（软件用）                                              |
 | ptbr enable            | 7      | 4          | ctx4_ptbr_enable            | 0表示disable对应的ptbr；1表示enable对应的ptbr；初始值为全0               |
 | tlb enable             | 7      | 5          | ctx4_tlb_enable             | 0表示对应的ptbr没有tlb，1表示对应的ptbr有tlb（由硬件设置初始值）                |
@@ -298,8 +298,10 @@ NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执�
 
 | ctxg  | iii[17..12] | iii[11..0] | DADAO 内部名                                           | 说明     |
 | ----- | ------      | ---------- | -------------                                       | ------ |
-| 4     | ptbr[0..63]  | 6          | invalid 对应ptbr的page range，即 ctx4-ctxr6 至 ctx4-ctxr7 |        |
-| 5     | ptbr[0..63]  | 6          | invalid 对应ptbr的所有tlb                                |        |
+| 4     | ptbr[0..63]  | 6          | invalid 对应ptbr的page range，即 ctx4-ctxr6 至 ctx4-ctxr7 |
+|
+| 5     | ptbr[0..63]  | 6          | invalid 对应ptbr的所有tlb                                |
+|
 
 ### ctx16 - performance counter
 
@@ -330,9 +332,9 @@ NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执�
 | ctx scratch regs num   | 4      | 6          | ctx16_scratch_regs_num            | 当前上下文环境的暂存寄存器数量，为实现上下文环境的切换，硬件实现至少2个暂存寄存器，最多64个         |
 | excp prev run mode     | 5      | 0          | ctx16_excp_prev_run_mode          | 陷入该上下文环境前的运行模式                                          |
 | excp prev ctx mask     | 5      | 1          | ctx16_excp_prev_ctx_mask          | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发                    |
-| excp cause             | 5      | 9          | ctx16_excp_cause                  | 异常编号/故障原因（硬件写）                                          |
-| excp cause ip          | 5      | 11         | ctx16_excp_cause_ip               | 异常发生前的指令指针                                              |
-| excp cause info        | 5      | 12         | ctx16_excp_cause_info             | 发生异常的辅助信息                                               |
+| excp cause             | 5      | 2          | ctx16_excp_cause                  | 异常编号/故障原因（硬件写）                                          |
+| excp cause ip          | 5      | 3         | ctx16_excp_cause_ip               | 异常发生前的指令指针                                              |
+| excp cause info        | 5      | 4         | ctx16_excp_cause_info             | 发生异常的辅助信息                                               |
 | scratch regs           | 6      | 0-63       | ctx16_scratch_regs[0..63]         | 暂存寄存器（软件用）                                              |
 | cycle lo               | 7      | 2          | ctx16_cycle_lo                    | 本地周期数低64位，每周期加1                                         |
 | cycle hi               | 7      | 3          | ctx16_cycle_hi                    | 本地周期数高64位，每周期加1                                         |
@@ -379,9 +381,9 @@ NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执�
 | ctx scratch regs num   | 4      | 6          | ctx62_scratch_regs_num             | 当前上下文环境的暂存寄存器数量，为实现上下文环境的切换，硬件实现至少2个暂存寄存器，最多64个           |
 | excp prev run mode     | 5      | 0          | ctx62_excp_prev_run_mode           | 陷入该上下文环境前的运行模式                                            |
 | excp prev ctx mask     | 5      | 1          | ctx62_excp_prev_ctx_mask           | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发                      |
-| excp cause             | 5      | 9          | ctx62_excp_cause                   | 中断编号（硬件写，对应位的uart发生中断）                                    |
-| excp cause ip          | 5      | 11         | ctx62_excp_cause_ip                | 异常发生前的指令指针                                                |
-| excp cause info        | 5      | 12         | ctx62_excp_cause_info              | 发生异常的辅助信息                                                 |
+| excp cause             | 5      | 2          | ctx62_excp_cause                   | 中断编号（硬件写，对应位的uart发生中断）                                    |
+| excp cause ip          | 5      | 3         | ctx62_excp_cause_ip                | 异常发生前的指令指针                                                |
+| excp cause info        | 5      | 4         | ctx62_excp_cause_info              | 发生异常的辅助信息                                                 |
 | scratch regs           | 6      | 0-63       | ctx62_scratch_regs[0..63]          | 暂存寄存器（软件用）                                                |
 | uart status            | 7      | 4          | ctx62_uart_status                  | bit[i]=1表示对应uart有效，bit[i]=0表示对应uart无效；最多可支持32个uart（由硬件设置） |
 | uart0 regs             | 32     | 0-63       | ctx62_uart0_regs[0..63]   | uart0寄存器（参照硬件协议）                                          |
@@ -421,9 +423,9 @@ UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。
 | ctx scratch regs num   | 4      | 6          | ctx63_scratch_regs_num       | 当前上下文环境的暂存寄存器数量，为实现上下文环境的切换，硬件实现至少2个暂存寄存器，最多64个         |
 | excp prev run mode     | 5      | 0          | ctx63_excp_prev_run_mode     | 陷入该上下文环境前的运行模式                                          |
 | excp prev ctx mask     | 5      | 1          | ctx63_excp_prev_ctx_mask     | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发                    |
-| excp cause             | 5      | 9          | ctx63_excp_cause             | 异常编号/故障原因（硬件写）                                          |
-| excp cause ip          | 5      | 11         | ctx63_excp_cause_ip          | 异常发生前的指令指针                                              |
-| excp cause info        | 5      | 12         | ctx63_excp_cause_info        | 发生异常的辅助信息                                               |
+| excp cause             | 5      | 2          | ctx63_excp_cause             | 异常编号/故障原因（硬件写）                                          |
+| excp cause ip          | 5      | 3         | ctx63_excp_cause_ip          | 异常发生前的指令指针                                              |
+| excp cause info        | 5      | 4         | ctx63_excp_cause_info        | 发生异常的辅助信息                                               |
 | scratch regs           | 6      | 0-63       | ctx63_scratch_regs[0..63]    | 暂存寄存器（软件用）                                              |
 | power control          | 7      | 4          | ctx63_power_ctrl             | 最低位写1，执行halt/poweroff                                   |
 

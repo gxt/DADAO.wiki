@@ -180,7 +180,6 @@ escape  ctx0, 4     ; 异步中断：返回到epc+4地址，继续执行下一�
 | excp cause ip          | 5      | 11         | ctx2_excp_cause_ip          | 异常发生前的指令指针                                              |
 | excp cause info        | 5      | 12         | ctx2_excp_cause_info        | 发生异常的辅助信息                                               |
 | scratch regs           | 6      | 0-63       | ctx2_scratch_regs[0..63]    | 暂存寄存器（软件用）                                              |
-| all excp mask          | 7      | 6          | ctx2_all_excp_mask          | 异常总掩码，0表示可以触发对应异常，1表示不能触发对应异常；初始值为全1                    |
 
 NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执行，其行为等价于空操作（no-op），将导致软件逻辑不可预测，需审慎配置异常掩码。
 
@@ -369,8 +368,8 @@ NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执�
 | uart0 regs             | 32     | 0-63       | ctx62_uart0_regs[0..63]   | uart0寄存器（参照硬件协议）                                          |
 | uart1 regs             | 33     | 0-63       | ctx62_uart1_regs[0..63]   | uart1寄存器（参照硬件协议）                                          |
 | uart2 regs             | 34     | 0-63       | ctx62_uart2_regs[0..63]   | uart2寄存器（参照硬件协议）                                          |
-| uart31 regs            | 63     | 0-63       | ctx62_uart31_regs[0..63] | uart31寄存器（参照硬件协议）                                         |
 | ...                    | ..     | ...        | ...                                | ...                                                       |
+| uart31 regs            | 63     | 0-63       | ctx62_uart31_regs[0..63] | uart31寄存器（参照硬件协议）                                         |
 
 UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。
 
@@ -407,7 +406,7 @@ UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。
 | excp cause ip          | 5      | 11         | ctx63_excp_cause_ip          | 异常发生前的指令指针                                              |
 | excp cause info        | 5      | 12         | ctx63_excp_cause_info        | 发生异常的辅助信息                                               |
 | scratch regs           | 6      | 0-63       | ctx63_scratch_regs[0..63]    | 暂存寄存器（软件用）                                              |
-| control                | 7      | 4          | ctx63_ctrl                   | 最低位写1，执行halt/poweroff                                   |
+| power control          | 7      | 4          | ctx63_power_ctrl             | 最低位写1，执行halt/poweroff                                   |
 
 ## 4. 超管系统代码示例
 

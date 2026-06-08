@@ -42,20 +42,23 @@ VA[15..0] -> 页内偏移（普通页大小 64KB）
 
 ### 异常进入与退出
 
-异常发生时，硬件自动执行以下操作序列：
+异常发生时，硬件根据当前运行模式自动执行以下操作序列：
 
-1. **保存当前运行模式**：`excp_prev_run_mode` 寄存器记录当前运行模式，`excp_prev_ctx_mask` 保存当前上下文环境掩码
-2. **设置当前运行模式**：根据异常来源设置对应的运行模式和上下文掩码
+1. **保存现场**：`excp_prev_run_mode` 记录当前运行模式，`excp_prev_ctx_mask` 保存当前上下文环境掩码
+2. **模式切换**：根据当前运行模式查询对应的 `switch run mode` 寄存器，确定目标运行模式；同时查询对应的 `switch ctx mask` 寄存器，确定目标上下文掩码
+   - U-mode 下发生异常 → 查询 `U-mode switch run mode` 和 `U-mode switch ctx mask`
+   - B-mode 下发生异常 → 查询 `B-mode switch run mode` 和 `B-mode switch ctx mask`
+   - S-mode 下发生异常 → 查询 `S-mode switch run mode` 和 `S-mode switch ctx mask`
+   - H-mode 下发生异常 → 查询 `H-mode switch run mode` 和 `H-mode switch ctx mask`
 3. **保存异常信息**：`excp_cause_ip` 记录发生异常的指令地址，`excp_cause` 记录异常编号，`excp_cause_info` 保存辅助信息
-4. **更新SEE上下文**：SEE上下文寄存器左移8位，新的运行模式与上下文环境编码写入低8位
-5. **跳转至异常向量**：根据 `excp_vector` 寄存器指示的地址跳转到异常处理程序
+4. **更新异常掩码**：`excp_cause_mask` 更新为对应的 `switch ctx mask` 值
+6. **跳转至异常向量**：根据 `excp_vector` 寄存器指示的地址跳转到异常处理程序
 
 异常退出时，通过 `escape` 指令完成以下操作：
 
-1. **恢复运行模式**：依据 `SEE_context` 寄存器低8位还原运行模式
-2. **恢复上下文环境掩码**：`old_excp_mask` 的值复制回 `excp_cause_mask`
-3. **计算返回地址**：根据 `imms18` 计算出返回地址（epc + offset）
-4. **更新SEE上下文**：SEE上下文寄存器右移8位，恢复上一级上下文环境
+1. **恢复上下文环境掩码**：`old_excp_mask` 的值复制回 `excp_cause_mask`
+2. **计算返回地址**：根据 `imms18` 计算出返回地址（epc + offset）
+3. **恢复运行模式**：依据 `excp_prev_run_mode` 还原运行模式
 5. **跳转返回**：跳转到计算出的返回地址继续执行
 
 ```simrisc
@@ -628,9 +631,9 @@ loop:
 
 ### 示例：上下文切换机制
 
-异常发生时，SEE上下文寄存器左移8位，新的运行模式与上下文环境编码写入低8位。系统调用场景下写入值为0b10000000；定时器中断场景下写入值为0b10000010。
+异常发生时，硬件自动保存当前运行模式到 `excp_prev_run_mode`，并根据 `switch run mode` 寄存器切换运行模式。系统调用场景下切换到S-mode；定时器中断场景下切换到S-mode。
 
-异常退出时，执行 `escape` 指令，依据 `imms18` 计算出目标地址（epc + offset），同时SEE上下文右移8位恢复上一级上下文环境：
+异常退出时，执行 `escape` 指令，依据 `imms18` 计算出目标地址（epc + offset），同时恢复 `excp_cause_mask` 和运行模式：
 
 ```simrisc
 escape  ctx0, 0     ; 返回到当前上下文环境的epc地址（同步异常）

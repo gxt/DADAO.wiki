@@ -29,7 +29,7 @@ VA[15..0] -> 页内偏移（普通页大小 64KB）
 
 普通页大小为2^16字节（64 KiB），划分为8个小页（PF, Page Fragment），每个小页大小为2^13字节（8 KiB）。超页大小为2^29字节（512 MiB），划分为8个小页，每个小页大小为2^26字节（64 MiB）。PF字段的每一位对应一个小页是否在内存中。物理页分配由操作系统负责预留对应的物理地址空间；物理页从外存加载时，由操作系统决定具体加载的小页位置与数量。
 
-## 2. 运行模式
+## 2. 异常与运行模式
 
 运行模式有以下四种，用两位编码：
 
@@ -40,6 +40,29 @@ VA[15..0] -> 页内偏移（普通页大小 64KB）
 | 0b10   | 监管模式   | S-mode | 特权态    | 监管系统运行模式   |
 | 0b11   | 超管模式   | H-mode | 特权态    | 超管系统运行模式   |
 
+### 异常进入与退出
+
+异常发生时，硬件自动执行以下操作序列：
+
+1. **保存当前运行模式**：`excp_prev_run_mode` 寄存器记录当前运行模式，`excp_prev_ctx_mask` 保存当前上下文环境掩码
+2. **设置当前运行模式**：根据异常来源设置对应的运行模式和上下文掩码
+3. **保存异常信息**：`excp_cause_ip` 记录发生异常的指令地址，`excp_cause` 记录异常编号，`excp_cause_info` 保存辅助信息
+4. **更新SEE上下文**：SEE上下文寄存器左移8位，新的运行模式与上下文环境编码写入低8位
+5. **跳转至异常向量**：根据 `excp_vector` 寄存器指示的地址跳转到异常处理程序
+
+异常退出时，通过 `escape` 指令完成以下操作：
+
+1. **恢复运行模式**：依据 `SEE_context` 寄存器低8位还原运行模式
+2. **恢复上下文环境掩码**：`old_excp_mask` 的值复制回 `excp_cause_mask`
+3. **计算返回地址**：根据 `imms18` 计算出返回地址（epc + offset）
+4. **更新SEE上下文**：SEE上下文寄存器右移8位，恢复上一级上下文环境
+5. **跳转返回**：跳转到计算出的返回地址继续执行
+
+```simrisc
+escape  ctx0, 0     ; 同步异常：返回到epc地址，重新执行触发指令
+escape  ctx0, 4     ; 异步中断：返回到epc+4地址，继续执行下一条
+```
+
 ## 3. 上下文环境设计规范
 
 处理器资源划分为64个上下文环境，外设资源及IO空间亦通过上下文环境进行统一管理。
@@ -48,23 +71,29 @@ VA[15..0] -> 页内偏移（普通页大小 64KB）
 
 | desc          | cg     | rc         | name                 | 说明                                   |
 | -----         | ------ | ---------- | -------------        | ------                               |
-| U-mode control     | 0 | 1    | ctx0_u_mode_ctrl        | U-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0 |
-| B-mode control     | 1 | 1    | ctx0_b_mode_ctrl        | B-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0 |
-| S-mode control     | 2 | 1    | ctx0_s_mode_ctrl        | S-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0 |
-| H-mode control     | 3 | 1    | ctx0_h_mode_ctrl        | H-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0 |
-| ctx id             | 4 | 0    | ctx0_id                 | 上下文环境标识符                                   |
-| ctx version        | 4 | 1    | ctx0_version            | 版本号                                        |
-| excp prev run mode | 5 | 0    | ctx0_excp_prev_run_mode | 陷入该上下文环境前的运行模式                             |
-| excp prev ctx mask | 5 | 1    | ctx0_excp_prev_ctx_mask | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发       |
-| excp curr run mode | 5 | 2    | ctx0_excp_curr_run_mode | 陷入该上下文环境后的运行模式                             |
-| excp curr ctx mask | 5 | 3    | ctx0_excp_curr_ctx_mask | 陷入该上下文环境后的异常掩码，0表示可触发该ctx的异常，1表示不可触发       |
-| old excp mask      | 5 | 7    | ctx0_old_excp_mask      | 发生异常时，保存原 excp cause mask 中的值              |
-| excp vector        | 5 | 8    | ctx0_excp_vector        | 异常入口                                       |
-| excp cause         | 5 | 9    | ctx0_excp_cause         | 异常编号/故障原因（硬件写）                             |
-| excp cause mask    | 5 | 10   | ctx0_excp_cause_mask    | 异常掩码，0表示可以触发对应异常，1表示不能触发对应异常；初始值为全0        |
-| excp cause ip      | 5 | 11   | ctx0_excp_cause_ip      | 异常发生前的指令指针                                 |
-| excp cause info    | 5 | 12   | ctx0_excp_cause_info    | 发生异常的辅助信息                                  |
-| scratch regs       | 6 | 0-63 | ctx0_scratch_regs       | 暂存寄存器（软件用）；为实现上下文环境的切换，硬件实现至少2个暂存寄存器       |
+| U-mode control         | 0 | 1    | ctx0_u_mode_ctrl            | U-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| U-mode switch run mode | 0 | 2    | ctx0_u_mode_switch_run_mode | 从U-mode陷入该上下文环境时，会切换为该运行模式，缺省值为S-mode                   |
+| U-mode switch ctx mask | 0 | 3    | ctx0_u_mode_switch_ctx_mask | 从U-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| B-mode control         | 1 | 1    | ctx0_b_mode_ctrl            | B-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| B-mode switch run mode | 1 | 2    | ctx0_b_mode_switch_run_mode | 从B-mode陷入该上下文环境时，会切换为该运行模式，缺省值为S-mode                   |
+| B-mode switch ctx mask | 1 | 3    | ctx0_b_mode_switch_ctx_mask | 从B-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| S-mode control         | 2 | 1    | ctx0_s_mode_ctrl            | S-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| S-mode switch run mode | 2 | 2    | ctx0_s_mode_switch_run_mode | 从S-mode陷入该上下文环境时，会切换为该运行模式，缺省值为S-mode                   |
+| S-mode switch ctx mask | 2 | 3    | ctx0_s_mode_switch_ctx_mask | 从S-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| H-mode control         | 3 | 1    | ctx0_h_mode_ctrl            | H-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| H-mode switch run mode | 3 | 2    | ctx0_h_mode_switch_run_mode | 从H-mode陷入该上下文环境时，会切换为该运行模式，缺省值为H-mode                   |
+| H-mode switch ctx mask | 3 | 3    | ctx0_h_mode_switch_ctx_mask | 从H-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| ctx id                 | 4 | 0    | ctx0_id                     | 上下文环境标识符                                                |
+| ctx version            | 4 | 1    | ctx0_version                | 版本号                                                     |
+| excp prev run mode     | 5 | 0    | ctx0_excp_prev_run_mode     | 陷入该上下文环境前的运行模式                                          |
+| excp prev ctx mask     | 5 | 1    | ctx0_excp_prev_ctx_mask     | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发                    |
+| old excp mask          | 5 | 7    | ctx0_old_excp_mask          | 发生异常时，保存原 excp cause mask 中的值                           |
+| excp vector            | 5 | 8    | ctx0_excp_vector            | 异常入口                                                    |
+| excp cause             | 5 | 9    | ctx0_excp_cause             | 异常编号/故障原因（硬件写）                                          |
+| excp cause mask        | 5 | 10   | ctx0_excp_cause_mask        | 异常掩码，0表示可以触发对应异常，1表示不能触发对应异常；初始值为全0                     |
+| excp cause ip          | 5 | 11   | ctx0_excp_cause_ip          | 异常发生前的指令指针                                              |
+| excp cause info        | 5 | 12   | ctx0_excp_cause_info        | 发生异常的辅助信息                                               |
+| scratch regs           | 6 | 0-63 | ctx0_scratch_regs           | 暂存寄存器（软件用）；为实现上下文环境的切换，硬件实现至少2个暂存寄存器                    |
 
 **异常原因表**
 
@@ -83,35 +112,49 @@ VA[15..0] -> 页内偏移（普通页大小 64KB）
 
 | desc          | cg     | rc   | name           | 说明      |
 | -----         | ------ | ---- | ------------- | ------  |
-| U-mode control | 0 | 1 | ctx1_u_mode_ctrl | U-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0 |
-| B-mode control | 1 | 1 | ctx1_b_mode_ctrl | B-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0 |
-| S-mode control | 2 | 1 | ctx1_s_mode_ctrl | S-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0 |
-| H-mode control | 3 | 1 | ctx1_h_mode_ctrl | H-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0 |
-| ctx id         | 4 | 0 | ctx1_id          | 上下文环境标识符                                   |
-| ctx version    | 4 | 1 | ctx1_version     | 版本号                                        |
+| U-mode control         | 0 | 1 | ctx1_u_mode_ctrl            | U-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| U-mode switch run mode | 0 | 2 | ctx1_u_mode_switch_run_mode | 从U-mode陷入该上下文环境时，会切换为该运行模式，缺省值为S-mode                   |
+| U-mode switch ctx mask | 0 | 3 | ctx1_u_mode_switch_ctx_mask | 从U-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| B-mode control         | 1 | 1 | ctx1_b_mode_ctrl            | B-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| B-mode switch run mode | 1 | 2 | ctx1_b_mode_switch_run_mode | 从B-mode陷入该上下文环境时，会切换为该运行模式，缺省值为S-mode                   |
+| B-mode switch ctx mask | 1 | 3 | ctx1_b_mode_switch_ctx_mask | 从B-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| S-mode control         | 2 | 1 | ctx1_s_mode_ctrl            | S-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| S-mode switch run mode | 2 | 2 | ctx1_s_mode_switch_run_mode | 从S-mode陷入该上下文环境时，会切换为该运行模式，缺省值为S-mode                   |
+| S-mode switch ctx mask | 2 | 3 | ctx1_s_mode_switch_ctx_mask | 从S-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| H-mode control         | 3 | 1 | ctx1_h_mode_ctrl            | H-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| H-mode switch run mode | 3 | 2 | ctx1_h_mode_switch_run_mode | 从H-mode陷入该上下文环境时，会切换为该运行模式，缺省值为H-mode                   |
+| H-mode switch ctx mask | 3 | 3 | ctx1_h_mode_switch_ctx_mask | 从H-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| ctx id                 | 4 | 0 | ctx1_id                     | 上下文环境标识符                                                |
+| ctx version            | 4 | 1 | ctx1_version                | 版本号                                                     |
 
 ### ctx2 - supervisor monitor
 
 | desc          | cg     | rc         | name                 | 说明                                   |
 | -----         | ------ | ---------- | -------------        | ------                               |
-| U-mode control     | 0 | 1    | ctx2_u_mode_ctrl        | U-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0 |
-| B-mode control     | 1 | 1    | ctx2_b_mode_ctrl        | B-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0 |
-| S-mode control     | 2 | 1    | ctx2_s_mode_ctrl        | S-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0 |
-| H-mode control     | 3 | 1    | ctx2_h_mode_ctrl        | H-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0 |
-| ctx id             | 4 | 0    | ctx2_id                 | 上下文环境标识符                                   |
-| ctx version        | 4 | 1    | ctx2_version            | 版本号                                        |
-| excp prev run mode | 5 | 0    | ctx2_excp_prev_run_mode | 陷入该上下文环境前的运行模式                             |
-| excp prev ctx mask | 5 | 1    | ctx2_excp_prev_ctx_mask | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发       |
-| excp curr run mode | 5 | 2    | ctx2_excp_curr_run_mode | 陷入该上下文环境后的运行模式                             |
-| excp curr ctx mask | 5 | 3    | ctx2_excp_curr_ctx_mask | 陷入该上下文环境后的异常掩码，0表示可触发该ctx的异常，1表示不可触发       |
-| excp vector        | 5 | 8    | ctx2_excp_vector        | 异常入口                                       |
-| excp cause         | 5 | 9    | ctx2_excp_cause         | 异常编号/故障原因（硬件写）                             |
-| excp cause mask    | 5 | 10   | ctx2_excp_cause_mask    | 异常掩码，0表示可以触发对应异常，1表示不能触发对应异常；初始值为全0        |
-| excp cause ip      | 5 | 11   | ctx2_excp_cause_ip      | 异常发生前的指令指针                                 |
-| excp cause info    | 5 | 12   | ctx2_excp_cause_info    | 发生异常的辅助信息                                  |
-| scratch regs       | 6 | 0-63 | ctx2_scratch_regs       | 暂存寄存器（软件用）；为实现上下文环境的切换，硬件实现至少2个暂存寄存器       |
-| all excp mask      | 7 | 6    | ctx2_all_excp_mask      | 异常总掩码，0表示可以触发对应异常，1表示不能触发对应异常；初始值为全1       |
-| old excp mask      | 7 | 7    | ctx2_old_excp_mask      | 发生异常时，保存原 all excp mask中的值                 |
+| U-mode control         | 0 | 1    | ctx2_u_mode_ctrl            | U-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| U-mode switch run mode | 0 | 2    | ctx2_u_mode_switch_run_mode | 从U-mode陷入该上下文环境时，会切换为该运行模式，缺省值为S-mode                   |
+| U-mode switch ctx mask | 0 | 3    | ctx2_u_mode_switch_ctx_mask | 从U-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| B-mode control         | 1 | 1    | ctx2_b_mode_ctrl            | B-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| B-mode switch run mode | 1 | 2    | ctx2_b_mode_switch_run_mode | 从B-mode陷入该上下文环境时，会切换为该运行模式，缺省值为S-mode                   |
+| B-mode switch ctx mask | 1 | 3    | ctx2_b_mode_switch_ctx_mask | 从B-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| S-mode control         | 2 | 1    | ctx2_s_mode_ctrl            | S-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| S-mode switch run mode | 2 | 2    | ctx2_s_mode_switch_run_mode | 从S-mode陷入该上下文环境时，会切换为该运行模式，缺省值为S-mode                   |
+| S-mode switch ctx mask | 2 | 3    | ctx2_s_mode_switch_ctx_mask | 从S-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| H-mode control         | 3 | 1    | ctx2_h_mode_ctrl            | H-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| H-mode switch run mode | 3 | 2    | ctx2_h_mode_switch_run_mode | 从H-mode陷入该上下文环境时，会切换为该运行模式，缺省值为H-mode                   |
+| H-mode switch ctx mask | 3 | 3    | ctx2_h_mode_switch_ctx_mask | 从H-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| ctx id                 | 4 | 0    | ctx2_id                     | 上下文环境标识符                                                |
+| ctx version            | 4 | 1    | ctx2_version                | 版本号                                                     |
+| excp prev run mode     | 5 | 0    | ctx2_excp_prev_run_mode     | 陷入该上下文环境前的运行模式                                          |
+| excp prev ctx mask     | 5 | 1    | ctx2_excp_prev_ctx_mask     | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发                    |
+| excp vector            | 5 | 8    | ctx2_excp_vector            | 异常入口                                                    |
+| excp cause             | 5 | 9    | ctx2_excp_cause             | 异常编号/故障原因（硬件写）                                          |
+| excp cause mask        | 5 | 10   | ctx2_excp_cause_mask        | 异常掩码，0表示可以触发对应异常，1表示不能触发对应异常；初始值为全0                     |
+| excp cause ip          | 5 | 11   | ctx2_excp_cause_ip          | 异常发生前的指令指针                                              |
+| excp cause info        | 5 | 12   | ctx2_excp_cause_info        | 发生异常的辅助信息                                               |
+| scratch regs           | 6 | 0-63 | ctx2_scratch_regs           | 暂存寄存器（软件用）；为实现上下文环境的切换，硬件实现至少2个暂存寄存器                    |
+| all excp mask          | 7 | 6    | ctx2_all_excp_mask          | 异常总掩码，0表示可以触发对应异常，1表示不能触发对应异常；初始值为全1                    |
+| old excp mask          | 7 | 7    | ctx2_old_excp_mask          | 发生异常时，保存原 all excp mask中的值                              |
 
 NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执行，其行为等价于空操作（no-op），将导致软件逻辑不可预测，需审慎配置异常掩码。
 
@@ -131,48 +174,60 @@ NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执�
 
 | desc             | cg     | rc   | name                  | 说明                                                    |
 | -----            | ------ | ---- | -------------         | ------                                                |
-| U-mode control     | 0 | 1    | ctx3_u_mode_ctrl        | U-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0 |
-| B-mode control     | 1 | 1    | ctx3_b_mode_ctrl        | B-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0 |
-| S-mode control     | 2 | 1    | ctx3_s_mode_ctrl        | S-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0 |
-| H-mode control     | 3 | 1    | ctx3_h_mode_ctrl        | H-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0 |
-| ctx id             | 4 | 0    | ctx3_id                 | 上下文环境标识符                                   |
-| ctx version        | 4 | 1    | ctx3_version            | 版本号                                        |
-| excp prev run mode | 5 | 0    | ctx3_excp_prev_run_mode | 陷入该上下文环境前的运行模式                             |
-| excp prev ctx mask | 5 | 1    | ctx3_excp_prev_ctx_mask | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发       |
-| excp curr run mode | 5 | 2    | ctx3_excp_curr_run_mode | 陷入该上下文环境后的运行模式                             |
-| excp curr ctx mask | 5 | 3    | ctx3_excp_curr_ctx_mask | 陷入该上下文环境后的异常掩码，0表示可触发该ctx的异常，1表示不可触发       |
-| excp vector        | 5 | 8    | ctx3_excp_vector        | 异常入口                                       |
-| excp cause         | 5 | 9    | ctx3_excp_cause         | 异常编号/故障原因（硬件写）                             |
-| excp cause mask    | 5 | 10   | ctx3_excp_cause_mask    | 异常掩码，0表示可以触发对应异常，1表示不能触发对应异常               |
-| excp cause ip      | 5 | 11   | ctx3_excp_cause_ip      | 异常发生前的指令指针                                 |
-| excp cause info    | 5 | 12   | ctx3_excp_cause_info    | 发生异常的辅助信息                                  |
-| scratch regs       | 6 | 0-63 | ctx3_scratch_regs       | 暂存寄存器（软件用）；为实现上下文环境的切换，硬件实现至少2个暂存寄存器       |
+| U-mode control         | 0 | 1    | ctx3_u_mode_ctrl            | U-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| U-mode switch run mode | 0 | 2    | ctx3_u_mode_switch_run_mode | 从U-mode陷入该上下文环境时，会切换为该运行模式，缺省值为S-mode                   |
+| U-mode switch ctx mask | 0 | 3    | ctx3_u_mode_switch_ctx_mask | 从U-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| B-mode control         | 1 | 1    | ctx3_b_mode_ctrl            | B-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| B-mode switch run mode | 1 | 2    | ctx3_b_mode_switch_run_mode | 从B-mode陷入该上下文环境时，会切换为该运行模式，缺省值为S-mode                   |
+| B-mode switch ctx mask | 1 | 3    | ctx3_b_mode_switch_ctx_mask | 从B-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| S-mode control         | 2 | 1    | ctx3_s_mode_ctrl            | S-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| S-mode switch run mode | 2 | 2    | ctx3_s_mode_switch_run_mode | 从S-mode陷入该上下文环境时，会切换为该运行模式，缺省值为S-mode                   |
+| S-mode switch ctx mask | 2 | 3    | ctx3_s_mode_switch_ctx_mask | 从S-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| H-mode control         | 3 | 1    | ctx3_h_mode_ctrl            | H-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| H-mode switch run mode | 3 | 2    | ctx3_h_mode_switch_run_mode | 从H-mode陷入该上下文环境时，会切换为该运行模式，缺省值为H-mode                   |
+| H-mode switch ctx mask | 3 | 3    | ctx3_h_mode_switch_ctx_mask | 从H-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| ctx id                 | 4 | 0    | ctx3_id                     | 上下文环境标识符                                                |
+| ctx version            | 4 | 1    | ctx3_version                | 版本号                                                     |
+| excp prev run mode     | 5 | 0    | ctx3_excp_prev_run_mode     | 陷入该上下文环境前的运行模式                                          |
+| excp prev ctx mask     | 5 | 1    | ctx3_excp_prev_ctx_mask     | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发                    |
+| excp vector            | 5 | 8    | ctx3_excp_vector            | 异常入口                                                    |
+| excp cause             | 5 | 9    | ctx3_excp_cause             | 异常编号/故障原因（硬件写）                                          |
+| excp cause mask        | 5 | 10   | ctx3_excp_cause_mask        | 异常掩码，0表示可以触发对应异常，1表示不能触发对应异常                            |
+| excp cause ip          | 5 | 11   | ctx3_excp_cause_ip          | 异常发生前的指令指针                                              |
+| excp cause info        | 5 | 12   | ctx3_excp_cause_info        | 发生异常的辅助信息                                               |
+| scratch regs           | 6 | 0-63 | ctx3_scratch_regs           | 暂存寄存器（软件用）；为实现上下文环境的切换，硬件实现至少2个暂存寄存器                    |
 
 ### ctx4 - address translation
 
 | desc               | cg     | rc         | name                            | 说明                                   |
 | -----              | ------ | ---------- | -------------                   | ------                               |
-| U-mode control     | 0 | 1    | ctx4_u_mode_ctrl          | U-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0         |
-| B-mode control     | 1 | 1    | ctx4_b_mode_ctrl          | B-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0         |
-| S-mode control     | 2 | 1    | ctx4_s_mode_ctrl          | S-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0         |
-| H-mode control     | 3 | 1    | ctx4_h_mode_ctrl          | H-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0         |
-| ctx id             | 4 | 0    | ctx4_id                   | 上下文环境标识符                                           |
-| ctx version        | 4 | 1    | ctx4_version              | 版本号                                                |
-| excp prev run mode | 5 | 0    | ctx4_excp_prev_run_mode   | 陷入该上下文环境前的运行模式                                     |
-| excp prev ctx mask | 5 | 1    | ctx4_excp_prev_ctx_mask   | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发               |
-| excp curr run mode | 5 | 2    | ctx4_excp_curr_run_mode   | 陷入该上下文环境后的运行模式                                     |
-| excp curr ctx mask | 5 | 3    | ctx4_excp_curr_ctx_mask   | 陷入该上下文环境后的异常掩码，0表示可触发该ctx的异常，1表示不可触发               |
-| excp vector        | 5 | 8    | ctx4_excp_vector          | 异常入口                                               |
-| excp cause         | 5 | 9    | ctx4_excp_cause           | 异常编号/故障原因（硬件写）                                     |
-| excp cause mask    | 5 | 10   | ctx4_excp_cause_mask      | 异常掩码，0表示可以触发对应异常，1表示不能触发对应异常；初始值为全0                |
-| excp cause ip      | 5 | 11   | ctx4_excp_cause_ip        | 异常发生前的指令指针                                         |
-| excp cause info    | 5 | 12   | ctx4_excp_cause_info      | 发生异常的辅助信息                                          |
-| scratch regs       | 6 | 0-63 | ctx4_scratch_regs         | 暂存寄存器（软件用）；为实现上下文环境的切换，硬件实现至少2个暂存寄存器               |
-| ptbr enable        | 7 | 4    | ctx4_ptbr_enable          | 0表示disable对应的ptbr；1表示enable对应的ptbr；初始值为全0          |
-| tlb enable         | 7 | 5    | ctx4_tlb_enable           | 0表示对应的ptbr没有tlb，1表示对应的ptbr有tlb（由硬件设置初始值）           |
-| cache enable       | 7 | 6    | ctx4_cache_enable         | 0表示对应的ptbr访问memory不需要经过cache，1表示对应的ptbr访问需要经过cache |
-| page range begin   | 7 | 7    | ctx4_mmu_page_range_begin | 页面区域起始地址，有效地址：VA[41..16]                           |
-| page range end     | 7 | 8    | ctx4_mmu_page_range_end   | 页面区域结束地址，有效地址：VA[41..16]                           |
+| U-mode control         | 0 | 1    | ctx4_u_mode_ctrl            | U-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| U-mode switch run mode | 0 | 2    | ctx4_u_mode_switch_run_mode | 从U-mode陷入该上下文环境时，会切换为该运行模式，缺省值为S-mode                   |
+| U-mode switch ctx mask | 0 | 3    | ctx4_u_mode_switch_ctx_mask | 从U-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| B-mode control         | 1 | 1    | ctx4_b_mode_ctrl            | B-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| B-mode switch run mode | 1 | 2    | ctx4_b_mode_switch_run_mode | 从B-mode陷入该上下文环境时，会切换为该运行模式，缺省值为S-mode                   |
+| B-mode switch ctx mask | 1 | 3    | ctx4_b_mode_switch_ctx_mask | 从B-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| S-mode control         | 2 | 1    | ctx4_s_mode_ctrl            | S-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| S-mode switch run mode | 2 | 2    | ctx4_s_mode_switch_run_mode | 从S-mode陷入该上下文环境时，会切换为该运行模式，缺省值为S-mode                   |
+| S-mode switch ctx mask | 2 | 3    | ctx4_s_mode_switch_ctx_mask | 从S-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| H-mode control         | 3 | 1    | ctx4_h_mode_ctrl            | H-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| H-mode switch run mode | 3 | 2    | ctx4_h_mode_switch_run_mode | 从H-mode陷入该上下文环境时，会切换为该运行模式，缺省值为H-mode                   |
+| H-mode switch ctx mask | 3 | 3    | ctx4_h_mode_switch_ctx_mask | 从H-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| ctx id                 | 4 | 0    | ctx4_id                     | 上下文环境标识符                                                |
+| ctx version            | 4 | 1    | ctx4_version                | 版本号                                                     |
+| excp prev run mode     | 5 | 0    | ctx4_excp_prev_run_mode     | 陷入该上下文环境前的运行模式                                          |
+| excp prev ctx mask     | 5 | 1    | ctx4_excp_prev_ctx_mask     | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发                    |
+| excp vector            | 5 | 8    | ctx4_excp_vector            | 异常入口                                                    |
+| excp cause             | 5 | 9    | ctx4_excp_cause             | 异常编号/故障原因（硬件写）                                          |
+| excp cause mask        | 5 | 10   | ctx4_excp_cause_mask        | 异常掩码，0表示可以触发对应异常，1表示不能触发对应异常；初始值为全0                     |
+| excp cause ip          | 5 | 11   | ctx4_excp_cause_ip          | 异常发生前的指令指针                                              |
+| excp cause info        | 5 | 12   | ctx4_excp_cause_info        | 发生异常的辅助信息                                               |
+| scratch regs           | 6 | 0-63 | ctx4_scratch_regs           | 暂存寄存器（软件用）；为实现上下文环境的切换，硬件实现至少2个暂存寄存器                    |
+| ptbr enable            | 7 | 4    | ctx4_ptbr_enable            | 0表示disable对应的ptbr；1表示enable对应的ptbr；初始值为全0               |
+| tlb enable             | 7 | 5    | ctx4_tlb_enable             | 0表示对应的ptbr没有tlb，1表示对应的ptbr有tlb（由硬件设置初始值）                |
+| cache enable           | 7 | 6    | ctx4_cache_enable           | 0表示对应的ptbr访问memory不需要经过cache，1表示对应的ptbr访问需要经过cache      |
+| page range begin       | 7 | 7    | ctx4_mmu_page_range_begin   | 页面区域起始地址，有效地址：VA[41..16]                                |
+| page range end         | 7 | 8    | ctx4_mmu_page_range_end     | 页面区域结束地址，有效地址：VA[41..16]                                |
 
 | excp cause | 名称     | 触发条件      | excp cause info |
 | --------   | ------ | --------- | ---------    |
@@ -192,32 +247,38 @@ NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执�
 
 | desc               | cg     | rc         | name                            | 说明                                   |
 | -----              | ------ | ---------- | -------------                   | ------                               |
-| U-mode control     | 0 | 1    | ctx16_u_mode_ctrl                 | U-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0 |
-| B-mode control     | 1 | 1    | ctx16_b_mode_ctrl                 | B-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0 |
-| S-mode control     | 2 | 1    | ctx16_s_mode_ctrl                 | S-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0 |
-| H-mode control     | 3 | 1    | ctx16_h_mode_ctrl                 | H-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0 |
-| ctx id             | 4 | 0    | ctx16_id                          | 上下文环境标识符                                   |
-| ctx version        | 4 | 1    | ctx16_version                     | 版本号                                        |
-| excp prev run mode | 5 | 0    | ctx16_excp_prev_run_mode          | 陷入该上下文环境前的运行模式                             |
-| excp prev ctx mask | 5 | 1    | ctx16_excp_prev_ctx_mask          | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发       |
-| excp curr run mode | 5 | 2    | ctx16_excp_curr_run_mode          | 陷入该上下文环境后的运行模式                             |
-| excp curr ctx mask | 5 | 3    | ctx16_excp_curr_ctx_mask          | 陷入该上下文环境后的异常掩码，0表示可触发该ctx的异常，1表示不可触发       |
-| excp vector        | 5 | 8    | ctx16_excp_vector                 | 异常入口                                       |
-| excp cause         | 5 | 9    | ctx16_excp_cause                  | 异常编号/故障原因（硬件写）                             |
-| excp cause mask    | 5 | 10   | ctx16_excp_cause_mask             | 计数器异常掩码，0表示可以触发对应异常，1表示不能触发对应异常            |
-| excp cause ip      | 5 | 11   | ctx16_excp_cause_ip               | 异常发生前的指令指针                                 |
-| excp cause info    | 5 | 12   | ctx16_excp_cause_info             | 发生异常的辅助信息                                  |
-| scratch regs       | 6 | 0-63 | ctx16_scratch_regs                | 暂存寄存器（软件用）；为实现上下文环境的切换，硬件实现至少2个暂存寄存器       |
-| cycle lo           | 7 | 2    | ctx16_cycle_lo                    | 本地周期数低64位，每周期加1                            |
-| cycle hi           | 7 | 3    | ctx16_cycle_hi                    | 本地周期数高64位，每周期加1                            |
-| insn lo            | 7 | 4    | ctx16_insn_lo                     | 取指令计数低64位，每执行一条指令加1                        |
-| insn hi            | 7 | 5    | ctx16_insn_hi                     | 取指令计数高64位，每执行一条指令加1                        |
-| watchdog mask      | 8 | 5    | ctx16_watchdog_mask               | 看门狗掩码，0表示可以触发对应看门狗异常，1表示不能触发对应看门狗异常        |
-| watchdog direction | 8 | 6    | ctx16_watchdog_dir                | 0为递减，1为递增；若结果为0，则触发中断                      |
-| watchdog counters  | 8 | 8-15 | ctx16_watchdog0 - ctx16_watchdog7 | 本地看门狗计数器，每周期递减或递增                          |
-| timer mask         | 9 | 5    | ctx16_timer_mask                  | 定时器掩码，0表示可以触发对应定时器异常，1表示不能触发对应定时器异常        |
-| timer direction    | 9 | 6    | ctx16_timer_dir                   | 0为递减，1为递增；若结果为0，则触发中断                      |
-| timer counters     | 9 | 8-15 | ctx16_timer0 - ctx16_timer7       | 本地定时器计数器，每周期递减或递增                          |
+| U-mode control         | 0 | 1    | ctx16_u_mode_ctrl                 | U-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| U-mode switch run mode | 0 | 2    | ctx16_u_mode_switch_run_mode      | 从U-mode陷入该上下文环境时，会切换为该运行模式，缺省值为S-mode                   |
+| U-mode switch ctx mask | 0 | 3    | ctx16_u_mode_switch_ctx_mask      | 从U-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| B-mode control         | 1 | 1    | ctx16_b_mode_ctrl                 | B-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| B-mode switch run mode | 1 | 2    | ctx16_b_mode_switch_run_mode      | 从B-mode陷入该上下文环境时，会切换为该运行模式，缺省值为S-mode                   |
+| B-mode switch ctx mask | 1 | 3    | ctx16_b_mode_switch_ctx_mask      | 从B-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| S-mode control         | 2 | 1    | ctx16_s_mode_ctrl                 | S-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| S-mode switch run mode | 2 | 2    | ctx16_s_mode_switch_run_mode      | 从S-mode陷入该上下文环境时，会切换为该运行模式，缺省值为S-mode                   |
+| S-mode switch ctx mask | 2 | 3    | ctx16_s_mode_switch_ctx_mask      | 从S-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| H-mode control         | 3 | 1    | ctx16_h_mode_ctrl                 | H-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| H-mode switch run mode | 3 | 2    | ctx16_h_mode_switch_run_mode      | 从H-mode陷入该上下文环境时，会切换为该运行模式，缺省值为H-mode                   |
+| H-mode switch ctx mask | 3 | 3    | ctx16_h_mode_switch_ctx_mask      | 从H-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| ctx id                 | 4 | 0    | ctx16_id                          | 上下文环境标识符                                                |
+| ctx version            | 4 | 1    | ctx16_version                     | 版本号                                                     |
+| excp prev run mode     | 5 | 0    | ctx16_excp_prev_run_mode          | 陷入该上下文环境前的运行模式                                          |
+| excp prev ctx mask     | 5 | 1    | ctx16_excp_prev_ctx_mask          | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发                    |
+| excp vector            | 5 | 8    | ctx16_excp_vector                 | 异常入口                                                    |
+| excp cause             | 5 | 9    | ctx16_excp_cause                  | 异常编号/故障原因（硬件写）                                          |
+| excp cause mask        | 5 | 10   | ctx16_excp_cause_mask             | 计数器异常掩码，0表示可以触发对应异常，1表示不能触发对应异常                         |
+| excp cause ip          | 5 | 11   | ctx16_excp_cause_ip               | 异常发生前的指令指针                                              |
+| excp cause info        | 5 | 12   | ctx16_excp_cause_info             | 发生异常的辅助信息                                               |
+| scratch regs           | 6 | 0-63 | ctx16_scratch_regs                | 暂存寄存器（软件用）；为实现上下文环境的切换，硬件实现至少2个暂存寄存器                    |
+| cycle lo               | 7 | 2    | ctx16_cycle_lo                    | 本地周期数低64位，每周期加1                                         |
+| cycle hi               | 7 | 3    | ctx16_cycle_hi                    | 本地周期数高64位，每周期加1                                         |
+| insn lo                | 7 | 4    | ctx16_insn_lo                     | 取指令计数低64位，每执行一条指令加1                                     |
+| insn hi                | 7 | 5    | ctx16_insn_hi                     | 取指令计数高64位，每执行一条指令加1                                     |
+| watchdog mask          | 8 | 5    | ctx16_watchdog_mask               | 看门狗掩码，0表示可以触发对应看门狗异常，1表示不能触发对应看门狗异常                     |
+| watchdog direction     | 8 | 6    | ctx16_watchdog_dir                | 0为递减，1为递增；若结果为0，则触发中断                                   |
+| watchdog counters      | 8 | 8-15 | ctx16_watchdog0 - ctx16_watchdog7 | 本地看门狗计数器，每周期递减或递增                                       |
+| timer mask             | 9 | 5    | ctx16_timer_mask                  | 定时器掩码，0表示可以触发对应定时器异常，1表示不能触发对应定时器异常                     |
+| timer direction        | 9 | 6    | ctx16_timer_dir                   | 0为递减，1为递增；若结果为0，则触发中断                                   |
+| timer counters         | 9 | 8-15 | ctx16_timer0 - ctx16_timer7       | 本地定时器计数器，每周期递减或递增                                       |
 
 | excp cause | 名称          | 触发条件      |
 | --------   | ------      | --------- |
@@ -229,28 +290,34 @@ NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执�
 
 | desc         | cg     | rc         | name                               | 说明                                                        |
 | -----        | ------ | ---------- | -------------                      | ------                                                    |
-| U-mode control     | 0  | 1    | ctx62_u_mode_ctrl                  | U-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0                |
-| B-mode control     | 1  | 1    | ctx62_b_mode_ctrl                  | B-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0                |
-| S-mode control     | 2  | 1    | ctx62_s_mode_ctrl                  | S-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0                |
-| H-mode control     | 3  | 1    | ctx62_h_mode_ctrl                  | H-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0                |
-| ctx id             | 4  | 0    | ctx62_id                           | 上下文环境标识符                                                  |
-| ctx version        | 4  | 1    | ctx62_version                      | 版本号                                                       |
-| excp prev run mode | 5  | 0    | ctx62_excp_prev_run_mode           | 陷入该上下文环境前的运行模式                                            |
-| excp prev ctx mask | 5  | 1    | ctx62_excp_prev_ctx_mask           | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发                      |
-| excp curr run mode | 5  | 2    | ctx62_excp_curr_run_mode           | 陷入该上下文环境后的运行模式                                            |
-| excp curr ctx mask | 5  | 3    | ctx62_excp_curr_ctx_mask           | 陷入该上下文环境后的异常掩码，0表示可触发该ctx的异常，1表示不可触发                      |
-| excp vector        | 5  | 8    | ctx62_excp_vector                  | 中断入口                                                      |
-| excp cause         | 5  | 9    | ctx62_excp_cause                   | 中断编号（硬件写，对应位的uart发生中断）                                    |
-| excp cause mask    | 5  | 10   | ctx62_excp_cause_mask              | 0表示可以触发对应uart的中断，1表示不能触发对应uart的中断                         |
-| excp cause ip      | 5  | 11   | ctx62_excp_cause_ip                | 异常发生前的指令指针                                                |
-| excp cause info    | 5  | 12   | ctx62_excp_cause_info              | 发生异常的辅助信息                                                 |
-| scratch regs       | 6  | 0-63 | ctx62_scratch_regs                 | 暂存寄存器（软件用）；为实现上下文环境的切换，硬件实现至少2个暂存寄存器                      |
-| uart status        | 7  | 4    | ctx62_uart_status                  | bit[i]=1表示对应uart有效，bit[i]=0表示对应uart无效；最多可支持32个uart（由硬件设置） |
-| uart0 regs         | 32 | 0-63 | ctx62_uart0_r0 - ctx62_uart0_r63   | uart0寄存器（参照硬件协议）                                          |
-| uart1 regs         | 33 | 0-63 | ctx62_uart1_r0 - ctx62_uart1_r63   | uart1寄存器（参照硬件协议）                                          |
-| uart2 regs         | 34 | 0-63 | ctx62_uart2_r0 - ctx62_uart2_r63   | uart2寄存器（参照硬件协议）                                          |
-| uart31 regs        | 63 | 0-63 | ctx62_uart31_r0 - ctx62_uart31_r63 | uart31寄存器（参照硬件协议）                                         |
-| ...                | .. | ...  | ...                                | ...                                                       |
+| U-mode control         | 0  | 1    | ctx62_u_mode_ctrl                  | U-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0                |
+| U-mode switch run mode | 0  | 2    | ctx62_u_mode_switch_run_mode       | 从U-mode陷入该上下文环境时，会切换为该运行模式，缺省值为S-mode                     |
+| U-mode switch ctx mask | 0  | 3    | ctx62_u_mode_switch_ctx_mask       | 从U-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1   |
+| B-mode control         | 1  | 1    | ctx62_b_mode_ctrl                  | B-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0                |
+| B-mode switch run mode | 1  | 2    | ctx62_b_mode_switch_run_mode       | 从B-mode陷入该上下文环境时，会切换为该运行模式，缺省值为S-mode                     |
+| B-mode switch ctx mask | 1  | 3    | ctx62_b_mode_switch_ctx_mask       | 从B-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1   |
+| S-mode control         | 2  | 1    | ctx62_s_mode_ctrl                  | S-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0                |
+| S-mode switch run mode | 2  | 2    | ctx62_s_mode_switch_run_mode       | 从S-mode陷入该上下文环境时，会切换为该运行模式，缺省值为S-mode                     |
+| S-mode switch ctx mask | 2  | 3    | ctx62_s_mode_switch_ctx_mask       | 从S-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1   |
+| H-mode control         | 3  | 1    | ctx62_h_mode_ctrl                  | H-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0                |
+| H-mode switch run mode | 3  | 2    | ctx62_h_mode_switch_run_mode       | 从H-mode陷入该上下文环境时，会切换为该运行模式，缺省值为H-mode                     |
+| H-mode switch ctx mask | 3  | 3    | ctx62_h_mode_switch_ctx_mask       | 从H-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1   |
+| ctx id                 | 4  | 0    | ctx62_id                           | 上下文环境标识符                                                  |
+| ctx version            | 4  | 1    | ctx62_version                      | 版本号                                                       |
+| excp prev run mode     | 5  | 0    | ctx62_excp_prev_run_mode           | 陷入该上下文环境前的运行模式                                            |
+| excp prev ctx mask     | 5  | 1    | ctx62_excp_prev_ctx_mask           | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发                      |
+| excp vector            | 5  | 8    | ctx62_excp_vector                  | 中断入口                                                      |
+| excp cause             | 5  | 9    | ctx62_excp_cause                   | 中断编号（硬件写，对应位的uart发生中断）                                    |
+| excp cause mask        | 5  | 10   | ctx62_excp_cause_mask              | 0表示可以触发对应uart的中断，1表示不能触发对应uart的中断                         |
+| excp cause ip          | 5  | 11   | ctx62_excp_cause_ip                | 异常发生前的指令指针                                                |
+| excp cause info        | 5  | 12   | ctx62_excp_cause_info              | 发生异常的辅助信息                                                 |
+| scratch regs           | 6  | 0-63 | ctx62_scratch_regs                 | 暂存寄存器（软件用）；为实现上下文环境的切换，硬件实现至少2个暂存寄存器                      |
+| uart status            | 7  | 4    | ctx62_uart_status                  | bit[i]=1表示对应uart有效，bit[i]=0表示对应uart无效；最多可支持32个uart（由硬件设置） |
+| uart0 regs             | 32 | 0-63 | ctx62_uart0_r0 - ctx62_uart0_r63   | uart0寄存器（参照硬件协议）                                          |
+| uart1 regs             | 33 | 0-63 | ctx62_uart1_r0 - ctx62_uart1_r63   | uart1寄存器（参照硬件协议）                                          |
+| uart2 regs             | 34 | 0-63 | ctx62_uart2_r0 - ctx62_uart2_r63   | uart2寄存器（参照硬件协议）                                          |
+| uart31 regs            | 63 | 0-63 | ctx62_uart31_r0 - ctx62_uart31_r63 | uart31寄存器（参照硬件协议）                                         |
+| ...                    | .. | ...  | ...                                | ...                                                       |
 
 UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。
 
@@ -258,23 +325,29 @@ UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。
 
 | desc         | cg     | rc         | name                   | 说明                                   |
 | -----        | ------ | ---------- | -------------          | ------                               |
-| U-mode control     | 0 | 1    | ctx63_u_mode_ctrl        | U-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0 |
-| B-mode control     | 1 | 1    | ctx63_b_mode_ctrl        | B-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0 |
-| S-mode control     | 2 | 1    | ctx63_s_mode_ctrl        | S-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0 |
-| H-mode control     | 3 | 1    | ctx63_h_mode_ctrl        | H-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0 |
-| ctx id             | 4 | 0    | ctx63_id                 | 上下文环境标识符                                   |
-| ctx version        | 4 | 1    | ctx63_version            | 版本号                                        |
-| excp prev run mode | 5 | 0    | ctx63_excp_prev_run_mode | 陷入该上下文环境前的运行模式                             |
-| excp prev ctx mask | 5 | 1    | ctx63_excp_prev_ctx_mask | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发       |
-| excp curr run mode | 5 | 2    | ctx63_excp_curr_run_mode | 陷入该上下文环境后的运行模式                             |
-| excp curr ctx mask | 5 | 3    | ctx63_excp_curr_ctx_mask | 陷入该上下文环境后的异常掩码，0表示可触发该ctx的异常，1表示不可触发       |
-| excp vector        | 5 | 8    | ctx63_excp_vector        | 异常入口                                       |
-| excp cause         | 5 | 9    | ctx63_excp_cause         | 异常编号/故障原因（硬件写）                             |
-| excp cause mask    | 5 | 10   | ctx63_excp_cause_mask    | 0表示可以触发中断，1表示不能触发中断                        |
-| excp cause ip      | 5 | 11   | ctx63_excp_cause_ip      | 异常发生前的指令指针                                 |
-| excp cause info    | 5 | 12   | ctx63_excp_cause_info    | 发生异常的辅助信息                                  |
-| scratch regs       | 6 | 0-63 | ctx63_scratch_regs       | 暂存寄存器（软件用）；为实现上下文环境的切换，硬件实现至少2个暂存寄存器       |
-| control            | 7 | 4    | ctx63_ctrl               | 最低位写1，执行halt/poweroff                      |
+| U-mode control         | 0 | 1    | ctx63_u_mode_ctrl            | U-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| U-mode switch run mode | 0 | 2    | ctx63_u_mode_switch_run_mode | 从U-mode陷入该上下文环境时，会切换为该运行模式，缺省值为S-mode                   |
+| U-mode switch ctx mask | 0 | 3    | ctx63_u_mode_switch_ctx_mask | 从U-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| B-mode control         | 1 | 1    | ctx63_b_mode_ctrl            | B-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| B-mode switch run mode | 1 | 2    | ctx63_b_mode_switch_run_mode | 从B-mode陷入该上下文环境时，会切换为该运行模式，缺省值为S-mode                   |
+| B-mode switch ctx mask | 1 | 3    | ctx63_b_mode_switch_ctx_mask | 从B-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| S-mode control         | 2 | 1    | ctx63_s_mode_ctrl            | S-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| S-mode switch run mode | 2 | 2    | ctx63_s_mode_switch_run_mode | 从S-mode陷入该上下文环境时，会切换为该运行模式，缺省值为S-mode                   |
+| S-mode switch ctx mask | 2 | 3    | ctx63_s_mode_switch_ctx_mask | 从S-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| H-mode control         | 3 | 1    | ctx63_h_mode_ctrl            | H-mode下，该上下文环境的控制寄存器，最低位为0不可用，最低位为1可用，缺省为0              |
+| H-mode switch run mode | 3 | 2    | ctx63_h_mode_switch_run_mode | 从H-mode陷入该上下文环境时，会切换为该运行模式，缺省值为H-mode                   |
+| H-mode switch ctx mask | 3 | 3    | ctx63_h_mode_switch_ctx_mask | 从H-mode陷入该上下文环境时，会采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| ctx id                 | 4 | 0    | ctx63_id                     | 上下文环境标识符                                                |
+| ctx version            | 4 | 1    | ctx63_version                | 版本号                                                     |
+| excp prev run mode     | 5 | 0    | ctx63_excp_prev_run_mode     | 陷入该上下文环境前的运行模式                                          |
+| excp prev ctx mask     | 5 | 1    | ctx63_excp_prev_ctx_mask     | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发                    |
+| excp vector            | 5 | 8    | ctx63_excp_vector            | 异常入口                                                    |
+| excp cause             | 5 | 9    | ctx63_excp_cause             | 异常编号/故障原因（硬件写）                                          |
+| excp cause mask        | 5 | 10   | ctx63_excp_cause_mask        | 0表示可以触发中断，1表示不能触发中断                                     |
+| excp cause ip          | 5 | 11   | ctx63_excp_cause_ip          | 异常发生前的指令指针                                              |
+| excp cause info        | 5 | 12   | ctx63_excp_cause_info        | 发生异常的辅助信息                                               |
+| scratch regs           | 6 | 0-63 | ctx63_scratch_regs           | 暂存寄存器（软件用）；为实现上下文环境的切换，硬件实现至少2个暂存寄存器                    |
+| control                | 7 | 4    | ctx63_ctrl                   | 最低位写1，执行halt/poweroff                                   |
 
 ## 4. 超管系统代码示例
 
@@ -283,14 +356,62 @@ UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。
 系统启动后，运行模式是超管模式。超管系统在完成资源分配后，可以利用ctx3的上下文环境进行模式切换。具体流程为：设置ctx3的excp_prev_run_mode为S-mode，excp_cause_ip为目标地址，然后执行 `escape ctx3, 0` 指令。
 
 ```simrisc
-; 设置ctx3的excp_prev_run_mode为S-mode
+; 设置ctx3的excp_prev_run_mode为S-mode (0b10)
 ctx2rc  ctx3, 5, 0, rd_s_mode
 
-; 设置ctx3的excp_cause_ip为目标地址
-ctx2rc  ctx3, 5, 4, rd_target
+; 设置ctx3的excp_cause_ip为监管模式入口地址
+ctx2rc  ctx3, 5, 11, rd_target
 
 ; 执行escape切换到监管模式
 escape  ctx3, 0
+```
+
+### 示例：H-mode初始化
+
+超管模式启动后，需初始化ctx3的异常向量与上下文环境控制：
+
+```simrisc
+; 设置ctx3异常向量地址
+ctx2rc  ctx3, 5, 8, rd_excp_handler
+
+; 配置H-mode下可访问的上下文（允许访问ctx0-ctx3）
+ctx2rc  ctx3, 3, 1, rd_h_mode_ctrl
+
+; 设置excp cause mask，允许SYSCALL和定时器中断
+ctx2rc  ctx3, 5, 10, rd_cause_mask
+
+; 初始化ctx3暂存寄存器，保存系统配置信息
+ctx2rc  ctx3, 6, 0, rd_system_config
+```
+
+### 示例：资源隔离
+
+通过U/B/S/H-mode control寄存器限制不同运行模式的资源访问权限：
+
+```simrisc
+; U-mode下只能访问ctx0（用户监控器）
+ctx2rc  ctx4, 0, 1, rd_u_ctrl    ; 设置ctx4的U-mode control
+
+; B-mode下可访问ctx1（沙盒监控器）
+ctx2rc  ctx4, 1, 1, rd_b_ctrl
+
+; S-mode下可访问ctx2、ctx4、ctx16（监管+地址转换+性能计数）
+ctx2rc  ctx4, 2, 1, rd_s_ctrl
+
+; H-mode下可访问所有上下文
+ctx2rc  ctx4, 3, 1, rd_h_ctrl
+```
+
+### 示例：电源管理
+
+通过配置ctx63的control寄存器实现系统电源管理：
+
+```simrisc
+; 执行halt，暂停当前hart
+ctx2rc  ctx63, 7, 4, rd_halt
+
+; 执行poweroff，关闭系统
+ctx2rc  ctx63, 7, 4, rd_poweroff
 ```
 
 ## 5. 监管系统代码示例
@@ -315,17 +436,17 @@ escape  ctx0, 4     ; 返回到epc+4地址（异步中断）
 以下示例展示通过 `ctx2rd` 与 `ctx2rc` 指令对不同上下文寄存器进行读写操作：
 
 ```simrisc
-; 从ctx0的暂存寄存器ss0中读取值到rd0
-ctx2rd  ctx0, 3, 0, rd0
+; 从ctx0的暂存寄存器scratch_regs[0]中读取值到rd0
+ctx2rd  ctx0, 6, 0, rd0
 
-; 将rd1的值写入到ctx0的暂存寄存器ss1
-ctx2rc  ctx0, 3, 1, rd1
+; 将rd1的值写入到ctx0的暂存寄存器scratch_regs[1]
+ctx2rc  ctx0, 6, 1, rd1
 
 ; 读取ctx4地址转换部件的ptbr寄存器
 ctx2rd  ctx4, 2, ptbr_num, rd2
 
 ; 设置ctx4地址转换部件的页范围起始地址
-ctx2rc  ctx0, 0, 6, rd3
+ctx2rc  ctx4, 7, 7, rd3
 ```
 
 ### 示例：MMU初始化
@@ -337,11 +458,11 @@ MMU的启用需配置地址转换部件（ctx4）的相关寄存器，包括页�
 ctx2rc  ctx4, 2, ptbr_num, rd_ptbr_addr
 
 ; 设置页范围
-ctx2rc  ctx0, 0, 6, rd_range_begin
-ctx2rc  ctx0, 0, 7, rd_range_end
+ctx2rc  ctx4, 7, 7, rd_range_begin
+ctx2rc  ctx4, 7, 8, rd_range_end
 
-; 使能MMU（设置mmu enable寄存器为1）
-ctx2rc  ctx4, 0, 3, rd_enable
+; 使能MMU（设置ptbr enable寄存器为1）
+ctx2rc  ctx4, 7, 4, rd_enable
 ```
 
 ### 示例：TLB无效化
@@ -350,7 +471,67 @@ ctx2rc  ctx4, 0, 3, rd_enable
 
 ```simrisc
 ; 使指定ptbr的所有TLB无效
-ctx2rc  ctx4, 2, ptbr_num, rd_zero    ; 重设PTBR触发TLB刷新
+ctx2rc  ctx4, 2, ptbr_num, rd_zero
+```
+
+### 示例：异常分发
+
+根据excp cause寄存器值将异常分发到对应的处理函数：
+
+```simrisc
+; 异常入口
+excp_handler:
+    ; 读取异常原因
+    ctx2rd  ctx0, 5, 9, rd_cause
+
+    ; 判断异常类型并分发
+    ; SYSCALL (cause=1)
+    beq     rd_cause, 1, syscall_handler
+    ; ILLI (cause=2)
+    beq     rd_cause, 2, illi_handler
+    ; FPEXCP (cause=4)
+    beq     rd_cause, 4, fpexcp_handler
+    ; 默认：未处理异常
+    escape  ctx0, 0
+
+syscall_handler:
+    ; 读取excp cause ip获取返回地址
+    ctx2rd  ctx0, 5, 11, rd_return_addr
+    ; ... 处理系统调用 ...
+    escape  ctx0, 0
+
+illi_handler:
+    ; 处理非法指令异常
+    escape  ctx0, 0
+
+fpexcp_handler:
+    ; 处理浮点异常
+    escape  ctx0, 0
+```
+
+### 示例：进程上下文切换
+
+保存当前进程的寄存器状态，加载新进程的上下文：
+
+```simrisc
+; 保存当前进程的暂存寄存器
+ctx2rd  ctx0, 6, 0, rd_proc_state_0
+ctx2rd  ctx0, 6, 1, rd_proc_state_1
+; ... 保存更多寄存器 ...
+
+; 保存当前进程的PTBR
+ctx2rd  ctx4, 2, ptbr_num, rd_old_ptbr
+
+; 加载新进程的PTBR
+ctx2rc  ctx4, 2, ptbr_num, rd_new_ptbr
+
+; 恢复新进程的暂存寄存器
+ctx2rc  ctx0, 6, 0, rd_new_state_0
+ctx2rc  ctx0, 6, 1, rd_new_state_1
+; ... 恢复更多寄存器 ...
+
+; 返回到新进程
+escape  ctx0, 0
 ```
 
 ### 示例：定时器配置
@@ -364,8 +545,8 @@ ctx2rc  ctx16, 9, 6, rd_dir
 ; 设置定时器初始值
 ctx2rc  ctx16, 9, 8, rd_timer0
 
-; 使能定时器异常掩码
-ctx2rc  ctx16, 1, 1, rd_timer_mask
+; 使能定时器对应的excp cause mask
+ctx2rc  ctx16, 5, 10, rd_timer_mask
 ```
 
 ## 6. 用户模式代码示例
@@ -381,6 +562,50 @@ trap    ctx0, syscall_num   ; syscall_num为系统调用编号
 ```
 
 注意：`trap` 指令在用户模式下 `ctxN` 必须为 `ctx0`，否则触发非法指令异常。
+
+### 示例：系统调用封装
+
+将系统调用封装为库函数，方便应用程序调用：
+
+```simrisc
+; 系统调用封装：read(fd, buf, count)
+; rd0 = fd, rd1 = buf, rd2 = count
+sys_read:
+    ; 设置系统调用参数
+    ctx2rc  ctx0, 6, 0, rd0     ; 保存fd到scratch_regs[0]
+    ctx2rc  ctx0, 6, 1, rd1     ; 保存buf到scratch_regs[1]
+    ctx2rc  ctx0, 6, 2, rd2     ; 保存count到scratch_regs[2]
+    ; 发起系统调用，syscall编号为1
+    trap    ctx0, 1
+    ; 从scratch_regs[3]获取返回值
+    ctx2rd  ctx0, 6, 3, rd_return
+    ret
+
+; 系统调用封装：write(fd, buf, count)
+sys_write:
+    ctx2rc  ctx0, 6, 0, rd0
+    ctx2rc  ctx0, 6, 1, rd1
+    ctx2rc  ctx0, 6, 2, rd2
+    trap    ctx0, 2
+    ctx2rd  ctx0, 6, 3, rd_return
+    ret
+```
+
+### 示例：沙盒模式程序
+
+沙盒模式（B-mode）下运行受限应用程序，资源访问受限：
+
+```simrisc
+; B-mode应用程序入口
+; 该模式下只能访问ctx1，无法访问其他上下文
+; 尝试访问ctx0的异常向量会触发非法指令异常
+
+    ; 发起系统调用（允许）
+    trap    ctx0, 1
+
+    ; 尝试直接访问监管模式寄存器（不允许，触发异常）
+    ctx2rd  ctx2, 5, 8, rd_prohibited   ; 非法！触发ILLI异常
+```
 
 ### 示例：用户主循环
 

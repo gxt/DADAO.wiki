@@ -70,6 +70,8 @@ escape  ctx0, 4     ; 异步中断：返回到epc+4地址，继续执行下一�
 
 处理器资源划分为64个上下文环境，外设资源及IO空间亦通过上下文环境进行统一管理。
 
+每个运行模式的 `X-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
+
 ### ctx0 - user monitor
 
 | desc                   | cg     | rc         | name                        | 说明                                                      |
@@ -264,8 +266,9 @@ NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执�
 | ptbr enable            | 7      | 4          | ctx4_ptbr_enable            | 0表示disable对应的ptbr；1表示enable对应的ptbr；初始值为全0               |
 | tlb enable             | 7      | 5          | ctx4_tlb_enable             | 0表示对应的ptbr没有tlb，1表示对应的ptbr有tlb（由硬件设置初始值）                |
 | cache enable           | 7      | 6          | ctx4_cache_enable           | 0表示对应的ptbr访问memory不需要经过cache，1表示对应的ptbr访问需要经过cache      |
-| page range begin       | 7      | 7          | ctx4_mmu_page_range_begin   | 页面区域起始地址，有效地址：VA[41..16]                                |
-| page range end         | 7      | 8          | ctx4_mmu_page_range_end     | 页面区域结束地址，有效地址：VA[41..16]                                |
+| page range begin       | 7      | 7          | ctx4_page_range_begin   | 页面区域起始地址，有效地址：VA[41..16]                                |
+| page range end         | 7      | 8          | ctx4_page_range_end     | 页面区域结束地址，有效地址：VA[41..16]                                |
+| ptbr regs              | 8      | 0-63       | ctx4_ptbr_regs[0..63]       | 页表基址寄存器                                               |
 
 | excp cause | 名称     | 触发条件      | excp cause info |
 | --------   | ------ | --------- | ---------    |
@@ -277,8 +280,8 @@ NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执�
 
 | ctxg  | iii[17..12] | iii[11..0] | DADAO 内部名                                           | 说明     |
 | ----- | ------      | ---------- | -------------                                       | ------ |
-| 4     | ptbr[0-63]  | 6          | invalid 对应ptbr的page range，即 ctx4-ctxr6 至 ctx4-ctxr7 |        |
-| 5     | ptbr[0-63]  | 6          | invalid 对应ptbr的所有tlb                                |        |
+| 4     | ptbr[0..63]  | 6          | invalid 对应ptbr的page range，即 ctx4-ctxr6 至 ctx4-ctxr7 |        |
+| 5     | ptbr[0..63]  | 6          | invalid 对应ptbr的所有tlb                                |        |
 
 ### ctx16 - performance counter
 
@@ -319,10 +322,10 @@ NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执�
 | insn hi                | 7      | 5          | ctx16_insn_hi                     | 取指令计数高64位，每执行一条指令加1                                     |
 | watchdog mask          | 8      | 5          | ctx16_watchdog_mask               | 看门狗掩码，0表示可以触发对应看门狗异常，1表示不能触发对应看门狗异常                     |
 | watchdog direction     | 8      | 6          | ctx16_watchdog_dir                | 0为递减，1为递增；若结果为0，则触发中断                                   |
-| watchdog counters      | 8      | 8-15       | ctx16_watchdog0 - ctx16_watchdog7 | 本地看门狗计数器，每周期递减或递增                                       |
+| watchdog counters      | 8      | 8-15       | ctx16_watchdog_regs[0..7] | 本地看门狗计数器，每周期递减或递增                                       |
 | timer mask             | 9      | 5          | ctx16_timer_mask                  | 定时器掩码，0表示可以触发对应定时器异常，1表示不能触发对应定时器异常                     |
 | timer direction        | 9      | 6          | ctx16_timer_dir                   | 0为递减，1为递增；若结果为0，则触发中断                                   |
-| timer counters         | 9      | 8-15       | ctx16_timer0 - ctx16_timer7       | 本地定时器计数器，每周期递减或递增                                       |
+| timer counters         | 9      | 8-15       | ctx16_timer_regs[0..7]       | 本地定时器计数器，每周期递减或递增                                       |
 
 | excp cause | 名称          | 触发条件      |
 | --------   | ------      | --------- |
@@ -363,10 +366,10 @@ NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执�
 | excp cause info        | 5      | 12         | ctx62_excp_cause_info              | 发生异常的辅助信息                                                 |
 | scratch regs           | 6      | 0-63       | ctx62_scratch_regs[0..63]          | 暂存寄存器（软件用）                                                |
 | uart status            | 7      | 4          | ctx62_uart_status                  | bit[i]=1表示对应uart有效，bit[i]=0表示对应uart无效；最多可支持32个uart（由硬件设置） |
-| uart0 regs             | 32     | 0-63       | ctx62_uart0_r0 - ctx62_uart0_r63   | uart0寄存器（参照硬件协议）                                          |
-| uart1 regs             | 33     | 0-63       | ctx62_uart1_r0 - ctx62_uart1_r63   | uart1寄存器（参照硬件协议）                                          |
-| uart2 regs             | 34     | 0-63       | ctx62_uart2_r0 - ctx62_uart2_r63   | uart2寄存器（参照硬件协议）                                          |
-| uart31 regs            | 63     | 0-63       | ctx62_uart31_r0 - ctx62_uart31_r63 | uart31寄存器（参照硬件协议）                                         |
+| uart0 regs             | 32     | 0-63       | ctx62_uart0_regs[0..63]   | uart0寄存器（参照硬件协议）                                          |
+| uart1 regs             | 33     | 0-63       | ctx62_uart1_regs[0..63]   | uart1寄存器（参照硬件协议）                                          |
+| uart2 regs             | 34     | 0-63       | ctx62_uart2_regs[0..63]   | uart2寄存器（参照硬件协议）                                          |
+| uart31 regs            | 63     | 0-63       | ctx62_uart31_regs[0..63] | uart31寄存器（参照硬件协议）                                         |
 | ...                    | ..     | ...        | ...                                | ...                                                       |
 
 UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。

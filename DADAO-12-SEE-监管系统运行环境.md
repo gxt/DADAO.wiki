@@ -119,7 +119,7 @@ escape  ctx0, 4     ; 异步中断：返回到epc+4地址，继续执行下一�
 
 非法异常指指令编码正确但因权限不足导致无法正常执行的情况，例如用户模式下执行ESCAPE指令将触发该同步异常。未定义异常指指令编码未定义，译码阶段直接引发的同步异常。
 
-### ctx1 - sandbox monitor（TODO）
+### ctx1 - sandbox monitor
 
 | desc                   | cg     | rc   | name                        | 说明                                                      |
 | -----                  | ------ | ---- | -------------               | ------                                                  |
@@ -146,6 +146,25 @@ escape  ctx0, 4     ; 异步中断：返回到epc+4地址，继续执行下一�
 | ctx id                 | 4      | 0    | ctx1_id                     | 上下文环境标识符                                                |
 | ctx version            | 4      | 1    | ctx1_version                | 版本号                                                     |
 | ctx scratch regs num   | 4      | 6    | ctx1_scratch_regs_num       | 当前上下文环境的暂存寄存器数量，为实现上下文环境的切换，硬件实现至少2个暂存寄存器，最多64个         |
+| excp prev run mode     | 5      | 0    | ctx1_excp_prev_run_mode     | 陷入该上下文环境前的运行模式                                          |
+| excp prev ctx mask     | 5      | 1    | ctx1_excp_prev_ctx_mask     | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发                    |
+| excp cause             | 5      | 9    | ctx1_excp_cause             | 异常编号/故障原因（硬件写）                                          |
+| excp cause ip          | 5      | 11   | ctx1_excp_cause_ip          | 异常发生前的指令指针                                              |
+| excp cause info        | 5      | 12   | ctx1_excp_cause_info        | 发生异常的辅助信息                                               |
+| scratch regs           | 6      | 0-63 | ctx1_scratch_regs[0..63]    | 暂存寄存器（软件用）                                              |
+
+**异常原因表**
+
+| excp cause | 名称      | 触发条件      | excp cause info                |
+| --------   | ------  | --------- | ---------                   |
+| `1 << 0`   | SYSCALL | 系统调用      | 指令编码                        |
+| `1 << 1`   | ILLI    | 非法指令      | 指令编码                        |
+| `1 << 2`   | UNDI    | 未定义指令     | 指令编码                        |
+| `1 << 32`  | FPEXCP  | 浮点异常      | 异常结果（浮点运算部件给出，通常为qNaN或sNaN） |
+| `1 << 33`  | RASOF   | RAS上溢     | 准备压栈的返回地址                   |
+| `1 << 34`  | RASUF   | RAS下溢     | 全零（无效）                      |
+
+非法异常指指令编码正确但因权限不足导致无法正常执行的情况，例如用户模式下执行ESCAPE指令将触发该同步异常。未定义异常指指令编码未定义，译码阶段直接引发的同步异常。
 
 ### ctx2 - supervisor monitor
 

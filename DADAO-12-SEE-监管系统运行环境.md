@@ -295,14 +295,7 @@ NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执�
 | `1 << 16`  | DTRAP  | 数据读写页缺失   | 读写地址         |
 | `1 << 17`  | NRPERM | 读不可读页     | 读写地址         |
 | `1 << 18`  | NWPERM | 写不可写页     | 读写地址         |
-
-| ctxg  | iii[17..12] | iii[11..0] | DADAO 内部名                                           | 说明     |
-| ----- | ------      | ---------- | -------------                                       | ------ |
-| 4     | ptbr[0..63]  | 6          | invalid 对应ptbr的page range，即 ctx4-ctxr6 至 ctx4-ctxr7 |
-|
-| 5     | ptbr[0..63]  | 6          | invalid 对应ptbr的所有tlb                                |
-|
-
+ 
 ### ctx16 - performance counter
 
 | desc                   | cg     | rc         | name                              | 说明                                                      |

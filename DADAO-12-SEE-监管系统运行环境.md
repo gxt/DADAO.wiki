@@ -206,6 +206,7 @@ NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执�
 | excp cause         | 5 | 9    | ctx16_excp_cause                  | 异常编号/故障原因（硬件写）                             |
 | excp cause mask    | 5 | 10   | ctx16_excp_cause_mask             | 计数器异常掩码，0表示可以触发对应异常，1表示不能触发对应异常            |
 | excp cause ip      | 5 | 11   | ctx16_excp_cause_ip               | 异常发生前的指令指针                                 |
+| excp cause info    | 5 | 12   | ctx16_excp_cause_info             | 发生异常的辅助信息                                  |
 | scratch regs       | 6 | 0-63 | ctx16_scratch_regs                | 暂存寄存器（软件用）；为实现上下文环境的切换，硬件实现至少2个暂存寄存器       |
 | cycle lo           | 7 | 2    | ctx16_cycle_lo                    | 本地周期数低64位，每周期加1                            |
 | cycle hi           | 7 | 3    | ctx16_cycle_hi                    | 本地周期数高64位，每周期加1                            |
@@ -242,6 +243,7 @@ NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执�
 | excp cause         | 5  | 9    | ctx62_excp_cause                   | 中断编号（硬件写，对应位的uart发生中断）                                    |
 | excp cause mask    | 5  | 10   | ctx62_excp_cause_mask              | 0表示可以触发对应uart的中断，1表示不能触发对应uart的中断                         |
 | excp cause ip      | 5  | 11   | ctx62_excp_cause_ip                | 异常发生前的指令指针                                                |
+| excp cause info    | 5  | 12   | ctx62_excp_cause_info              | 发生异常的辅助信息                                                 |
 | scratch regs       | 6  | 0-63 | ctx62_scratch_regs                 | 暂存寄存器（软件用）；为实现上下文环境的切换，硬件实现至少2个暂存寄存器                      |
 | uart status        | 7  | 4    | ctx62_uart_status                  | bit[i]=1表示对应uart有效，bit[i]=0表示对应uart无效；最多可支持32个uart（由硬件设置） |
 | uart0 regs         | 32 | 0-63 | ctx62_uart0_r0 - ctx62_uart0_r63   | uart0寄存器（参照硬件协议）                                          |
@@ -270,6 +272,7 @@ UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。
 | excp cause         | 5 | 9    | ctx63_excp_cause         | 异常编号/故障原因（硬件写）                             |
 | excp cause mask    | 5 | 10   | ctx63_excp_cause_mask    | 0表示可以触发中断，1表示不能触发中断                        |
 | excp cause ip      | 5 | 11   | ctx63_excp_cause_ip      | 异常发生前的指令指针                                 |
+| excp cause info    | 5 | 12   | ctx63_excp_cause_info    | 发生异常的辅助信息                                  |
 | scratch regs       | 6 | 0-63 | ctx63_scratch_regs       | 暂存寄存器（软件用）；为实现上下文环境的切换，硬件实现至少2个暂存寄存器       |
 | control            | 7 | 4    | ctx63_ctrl               | 最低位写1，执行halt/poweroff                      |
 

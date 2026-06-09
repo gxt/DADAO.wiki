@@ -158,6 +158,17 @@ escape  ctx0, 4     ; 异步中断：返回到epc+4地址，继续执行下一�
 
 处理器资源划分为64个上下文环境，外设资源及IO空间亦通过上下文环境进行统一管理。
 
+| ctx | 名称 | 说明 |
+|-----|------|------|
+| ctx0 | user monitor | 用户监控器，处理用户模式（U-mode）下发生的异常和系统调用 |
+| ctx1 | sandbox monitor | 沙盒监控器，处理沙盒模式（B-mode）下受限程序的异常 |
+| ctx2 | supervisor monitor | 监管监控器，处理监管模式（S-mode）下的异常 |
+| ctx3 | hypervisor monitor | 超管监控器，处理超管模式（H-mode）下的异常 |
+| ctx4 | address translation | 地址转换部件，管理页表和TLB |
+| ctx16 | performance counter | 性能计数器，提供本地周期/指令计数、看门狗和定时器 |
+| ctx62 | uart | 串口控制器，最多支持32个UART |
+| ctx63 | power management | 电源管理，支持halt/poweroff |
+
 ### ctx0 - user monitor
 
 **异常原因表**

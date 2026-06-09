@@ -164,21 +164,6 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 
 非法异常指指令编码正确但因权限不足导致无法正常执行的情况，例如用户模式下执行ESCAPE指令将触发该同步异常。未定义异常指指令编码未定义，译码阶段直接引发的同步异常。
 
-### ctx1 - sandbox monitor
-
-**异常原因表**
-
-| excp cause | 名称      | 触发条件      | excp cause info                |
-| --------   | ------  | --------- | ---------                   |
-| `1 << 0`   | SYSCALL | 系统调用      | 指令编码                        |
-| `1 << 1`   | ILLI    | 非法指令      | 指令编码                        |
-| `1 << 2`   | UNDI    | 未定义指令     | 指令编码                        |
-| `1 << 32`  | FPEXCP  | 浮点异常      | 异常结果（浮点运算部件给出，通常为qNaN或sNaN） |
-| `1 << 33`  | RASOF   | RAS上溢     | 准备压栈的返回地址                   |
-| `1 << 34`  | RASUF   | RAS下溢     | 全零（无效）                      |
-
-非法异常指指令编码正确但因权限不足导致无法正常执行的情况，例如用户模式下执行ESCAPE指令将触发该同步异常。未定义异常指指令编码未定义，译码阶段直接引发的同步异常。
-
 ### ctx2 - supervisor monitor
 
 NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执行，其行为等价于空操作（no-op），将导致软件逻辑不可预测，需审慎配置异常掩码。
@@ -195,18 +180,16 @@ NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执�
 
 非法异常指指令编码正确但因权限不足导致无法正常执行的情况，例如用户模式下执行ESCAPE指令将触发该同步异常。未定义异常指指令编码未定义，译码阶段直接引发的同步异常。
 
-### ctx3 - hypervisor monitor
-
 ### ctx4 - address translation
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
-| 7 | 4 | ptbr enable | ctx4_ptbr_enable | 0表示disable对应的ptbr；1表示enable对应的ptbr；初始值为全0 |
-| 7 | 5 | tlb enable | ctx4_tlb_enable | 0表示对应的ptbr没有tlb，1表示对应的ptbr有tlb（由硬件设置初始值） |
-| 7 | 6 | cache enable | ctx4_cache_enable | 0表示对应的ptbr访问memory不需要经过cache，1表示对应的ptbr访问需要经过cache |
-| 7 | 7 | page range begin | ctx4_page_range_begin | 页面区域起始地址，有效地址：VA[41..16] |
-| 7 | 8 | page range end | ctx4_page_range_end | 页面区域结束地址，有效地址：VA[41..16] |
-| 8 | 0-63 | ptbr regs | ctx4_ptbr_regs[0..63] | 页表基址寄存器 |
+| 8 | 4 | ptbr enable | ctx4_ptbr_enable | 0表示disable对应的ptbr；1表示enable对应的ptbr；初始值为全0 |
+| 8 | 5 | tlb enable | ctx4_tlb_enable | 0表示对应的ptbr没有tlb，1表示对应的ptbr有tlb（由硬件设置初始值） |
+| 8 | 6 | cache enable | ctx4_cache_enable | 0表示对应的ptbr访问memory不需要经过cache，1表示对应的ptbr访问需要经过cache |
+| 8 | 7 | page range begin | ctx4_page_range_begin | 页面区域起始地址，有效地址：VA[41..16] |
+| 8 | 8 | page range end | ctx4_page_range_end | 页面区域结束地址，有效地址：VA[41..16] |
+| 9 | 0-63 | ptbr regs | ctx4_ptbr_regs[0..63] | 页表基址寄存器 |
 
 | excp cause | 名称     | 触发条件      | excp cause info |
 | --------   | ------ | --------- | ---------    |
@@ -220,27 +203,27 @@ NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执�
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
-| 7 | 2 | cycle lo | ctx16_cycle_lo | 本地周期数低64位，每周期加1 |
-| 7 | 3 | cycle hi | ctx16_cycle_hi | 本地周期数高64位，每周期加1 |
-| 7 | 4 | insn lo | ctx16_insn_lo | 取指令计数低64位，每执行一条指令加1 |
-| 7 | 5 | insn hi | ctx16_insn_hi | 取指令计数高64位，每执行一条指令加1 |
-| 8 | 5 | watchdog mask | ctx16_watchdog_mask | 看门狗掩码，0表示可以触发对应看门狗异常，1表示不能触发对应看门狗异常 |
-| 8 | 6 | watchdog direction | ctx16_watchdog_dir | 0为递减，1为递增；若结果为0，则触发中断 |
-| 8 | 8-15 | watchdog counters | ctx16_watchdog_regs[0..7] | 本地看门狗计数器，每周期递减或递增 |
-| 9 | 5 | timer mask | ctx16_timer_mask | 定时器掩码，0表示可以触发对应定时器异常，1表示不能触发对应定时器异常 |
-| 9 | 6 | timer direction | ctx16_timer_dir | 0为递减，1为递增；若结果为0，则触发中断 |
-| 9 | 8-15 | timer counters | ctx16_timer_regs[0..7] | 本地定时器计数器，每周期递减或递增 |
+| 8 | 2 | cycle lo | ctx16_cycle_lo | 本地周期数低64位，每周期加1 |
+| 8 | 3 | cycle hi | ctx16_cycle_hi | 本地周期数高64位，每周期加1 |
+| 8 | 4 | insn lo | ctx16_insn_lo | 取指令计数低64位，每执行一条指令加1 |
+| 8 | 5 | insn hi | ctx16_insn_hi | 取指令计数高64位，每执行一条指令加1 |
+| 9 | 5 | watchdog mask | ctx16_watchdog_mask | 看门狗掩码，0表示可以触发对应看门狗异常，1表示不能触发对应看门狗异常 |
+| 9 | 6 | watchdog direction | ctx16_watchdog_dir | 0为递减，1为递增；若结果为0，则触发中断 |
+| 9 | 8-15 | watchdog counters | ctx16_watchdog_regs[0..7] | 本地看门狗计数器，每周期递减或递增 |
+| 10 | 5 | timer mask | ctx16_timer_mask | 定时器掩码，0表示可以触发对应定时器异常，1表示不能触发对应定时器异常 |
+| 10 | 6 | timer direction | ctx16_timer_dir | 0为递减，1为递增；若结果为0，则触发中断 |
+| 10 | 8-15 | timer counters | ctx16_timer_regs[0..7] | 本地定时器计数器，每周期递减或递增 |
 
 | excp cause | 名称          | 触发条件      |
 | --------   | ------      | --------- |
-| `1 << 8`   | WATCHDOG    | 本地看门狗     |
-| `1 << 9`   | LOCAL TIMER | 本地定时器     |
+| `1 << 9`   | WATCHDOG    | 本地看门狗     |
+| `1 << 10`  | LOCAL TIMER | 本地定时器     |
 
 ### ctx62 - uart
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
-| 7 | 4 | uart status | ctx62_uart_status | bit[i]=1表示对应uart有效，bit[i]=0表示对应uart无效；最多可支持32个uart（由硬件设置） |
+| 8 | 4 | uart status | ctx62_uart_status | bit[i]=1表示对应uart有效，bit[i]=0表示对应uart无效；最多可支持32个uart（由硬件设置） |
 | 32 | 0-63 | uart0 regs | ctx62_uart0_regs[0..63] | uart0寄存器（参照硬件协议） |
 | 33 | 0-63 | uart1 regs | ctx62_uart1_regs[0..63] | uart1寄存器（参照硬件协议） |
 | 34 | 0-63 | uart2 regs | ctx62_uart2_regs[0..63] | uart2寄存器（参照硬件协议） |
@@ -253,7 +236,7 @@ UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
-| 7 | 4 | power control | ctx63_power_ctrl | 最低位写1，执行halt/poweroff |
+| 8 | 4 | power control | ctx63_power_ctrl | 最低位写1，执行halt/poweroff |
 
 ## 5. 超管系统代码示例
 

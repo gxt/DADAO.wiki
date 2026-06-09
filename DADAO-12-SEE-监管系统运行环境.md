@@ -111,8 +111,6 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 | 3 | 10 | H-mode excp vector | ctxN_h_mode_excp_vector | 从H-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
 | 3 | 11 | H-mode excp cause mask | ctxN_h_mode_excp_cause_mask | 该上下文环境针对H-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
 
-上述寄存器在各上下文环境中存在对应实例，寄存器名为 `ctxN_X_mode_xxx`（如 `ctx0_u_mode_global_ctx_mask`）。
-
 `X-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
 
 ### ctx 通用寄存器

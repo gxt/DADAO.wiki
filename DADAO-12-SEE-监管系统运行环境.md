@@ -270,7 +270,7 @@ UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。
 
 ### 示例：系统启动（超管模式至监管模式切换）
 
-系统启动后，运行模式是超管模式。超管系统在完成资源分配后，可以利用ctx3的上下文环境进行模式切换。具体流程为：设置ctx3的excp_prev_run_mode为S-mode，excp_cause_ip为目标地址，然后执行 `escape ctx3, 0` 指令。
+系统启动后，运行模式是超管模式。超管系统在完成资源分配后，可以利用ctx3的上下文环境进行模式切换。
 
 ```simrisc
 ; 设置ctx3的excp_prev_run_mode为S-mode (0b10)
@@ -281,56 +281,6 @@ ctx2rc  ctx3, 5, 11, rd_target
 
 ; 执行escape切换到监管模式
 escape  ctx3, 0
-```
-
-### 示例：H-mode初始化
-
-超管模式启动后，需初始化ctx3的异常向量与上下文环境控制：
-
-```simrisc
-; 设置ctx3异常向量地址
-; 设置S-mode excp vector（从S-mode陷入时使用）
-ctx2rc  ctx3, 2, 4, rd_excp_handler
-
-; 配置H-mode下可访问的上下文（允许访问ctx0-ctx3）
-ctx2rc  ctx3, 3, 1, rd_h_mode_global_ctx_mask
-
-; 设置excp cause mask，允许SYSCALL和定时器中断
-; 设置S-mode excp cause mask（从S-mode陷入时使用）
-ctx2rc  ctx3, 2, 5, rd_cause_mask
-
-; 初始化ctx3暂存寄存器，保存系统配置信息
-ctx2rc  ctx3, 6, 0, rd_system_config
-```
-
-### 示例：资源隔离
-
-通过U/B/S/H-mode control寄存器限制不同运行模式的资源访问权限：
-
-```simrisc
-; U-mode下只能访问ctx0（用户监控器）
-ctx2rc  ctx4, 0, 1, rd_u_ctrl    ; 设置ctx4的U-mode control
-
-; B-mode下可访问ctx1（沙盒监控器）
-ctx2rc  ctx4, 1, 1, rd_b_ctrl
-
-; S-mode下可访问ctx2、ctx4、ctx16（监管+地址转换+性能计数）
-ctx2rc  ctx4, 2, 1, rd_s_ctrl
-
-; H-mode下可访问所有上下文
-ctx2rc  ctx4, 3, 1, rd_h_ctrl
-```
-
-### 示例：电源管理
-
-通过配置ctx63的control寄存器实现系统电源管理：
-
-```simrisc
-; 执行halt，暂停当前hart
-ctx2rc  ctx63, 7, 4, rd_halt
-
-; 执行poweroff，关闭系统
-ctx2rc  ctx63, 7, 4, rd_poweroff
 ```
 
 ## 6. 监管系统代码示例
@@ -473,6 +423,18 @@ ctx2rc  ctx16, 9, 8, rd_timer0
 
 ; 使能定时器对应的excp cause mask（从S-mode陷入时使用）
 ctx2rc  ctx16, 2, 5, rd_timer_mask
+```
+
+### 示例：电源管理
+
+通过配置ctx63的power control寄存器实现系统电源管理：
+
+```simrisc
+; 执行halt，暂停当前hart
+ctx2rc  ctx63, 7, 4, rd_halt
+
+; 执行poweroff，关闭系统
+ctx2rc  ctx63, 7, 4, rd_poweroff
 ```
 
 ## 7. 用户模式代码示例

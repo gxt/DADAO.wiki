@@ -61,13 +61,13 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 
 每个上下文环境中针对用户模式（U-mode）有以下5个寄存器（cg=0）：
 
-| 寄存器名 | regname | cg | rc | 说明 |
-|---------|---------|----|----|------|
-| U-mode global ctx mask | ctxN_u_mode_global_ctx_mask | 0 | 1 | U-mode全局上下文环境异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
-| U-mode switch run mode | ctxN_u_mode_switch_run_mode | 0 | 8 | 从U-mode陷入该上下文环境时，切换为该运行模式，缺省值为S-mode |
-| U-mode switch ctx mask | ctxN_u_mode_switch_ctx_mask | 0 | 9 | 从U-mode陷入该上下文环境时，采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
-| U-mode excp vector | ctxN_u_mode_excp_vector | 0 | 10 | 从U-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
-| U-mode excp cause mask | ctxN_u_mode_excp_cause_mask | 0 | 11 | 该上下文环境针对U-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
+| cg | rc | 寄存器名 | regname | 说明 |
+|----|----|---------|---------|------|
+| 0 | 1 | U-mode global ctx mask | ctxN_u_mode_global_ctx_mask | U-mode全局上下文环境异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| 0 | 8 | U-mode switch run mode | ctxN_u_mode_switch_run_mode | 从U-mode陷入该上下文环境时，切换为该运行模式，缺省值为S-mode |
+| 0 | 9 | U-mode switch ctx mask | ctxN_u_mode_switch_ctx_mask | 从U-mode陷入该上下文环境时，采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| 0 | 10 | U-mode excp vector | ctxN_u_mode_excp_vector | 从U-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
+| 0 | 11 | U-mode excp cause mask | ctxN_u_mode_excp_cause_mask | 该上下文环境针对U-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
 
 `X-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
 
@@ -75,13 +75,13 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 
 每个上下文环境中针对沙盒模式（B-mode）有以下5个寄存器（cg=1）：
 
-| 寄存器名 | regname | cg | rc | 说明 |
-|---------|---------|----|----|------|
-| B-mode global ctx mask | ctxN_b_mode_global_ctx_mask | 1 | 1 | B-mode全局上下文环境异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
-| B-mode switch run mode | ctxN_b_mode_switch_run_mode | 1 | 8 | 从B-mode陷入该上下文环境时，切换为该运行模式，缺省值为S-mode |
-| B-mode switch ctx mask | ctxN_b_mode_switch_ctx_mask | 1 | 9 | 从B-mode陷入该上下文环境时，采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
-| B-mode excp vector | ctxN_b_mode_excp_vector | 1 | 10 | 从B-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
-| B-mode excp cause mask | ctxN_b_mode_excp_cause_mask | 1 | 11 | 该上下文环境针对B-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
+| cg | rc | 寄存器名 | regname | 说明 |
+|----|----|---------|---------|------|
+| 1 | 1 | B-mode global ctx mask | ctxN_b_mode_global_ctx_mask | B-mode全局上下文环境异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| 1 | 8 | B-mode switch run mode | ctxN_b_mode_switch_run_mode | 从B-mode陷入该上下文环境时，切换为该运行模式，缺省值为S-mode |
+| 1 | 9 | B-mode switch ctx mask | ctxN_b_mode_switch_ctx_mask | 从B-mode陷入该上下文环境时，采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| 1 | 10 | B-mode excp vector | ctxN_b_mode_excp_vector | 从B-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
+| 1 | 11 | B-mode excp cause mask | ctxN_b_mode_excp_cause_mask | 该上下文环境针对B-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
 
 `X-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
 
@@ -89,13 +89,13 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 
 每个上下文环境中针对监管模式（S-mode）有以下5个寄存器（cg=2）：
 
-| 寄存器名 | regname | cg | rc | 说明 |
-|---------|---------|----|----|------|
-| S-mode global ctx mask | ctxN_s_mode_global_ctx_mask | 2 | 1 | S-mode全局上下文环境异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
-| S-mode switch run mode | ctxN_s_mode_switch_run_mode | 2 | 8 | 从S-mode陷入该上下文环境时，切换为该运行模式，缺省值为S-mode |
-| S-mode switch ctx mask | ctxN_s_mode_switch_ctx_mask | 2 | 9 | 从S-mode陷入该上下文环境时，采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
-| S-mode excp vector | ctxN_s_mode_excp_vector | 2 | 10 | 从S-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
-| S-mode excp cause mask | ctxN_s_mode_excp_cause_mask | 2 | 11 | 该上下文环境针对S-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
+| cg | rc | 寄存器名 | regname | 说明 |
+|----|----|---------|---------|------|
+| 2 | 1 | S-mode global ctx mask | ctxN_s_mode_global_ctx_mask | S-mode全局上下文环境异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| 2 | 8 | S-mode switch run mode | ctxN_s_mode_switch_run_mode | 从S-mode陷入该上下文环境时，切换为该运行模式，缺省值为S-mode |
+| 2 | 9 | S-mode switch ctx mask | ctxN_s_mode_switch_ctx_mask | 从S-mode陷入该上下文环境时，采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| 2 | 10 | S-mode excp vector | ctxN_s_mode_excp_vector | 从S-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
+| 2 | 11 | S-mode excp cause mask | ctxN_s_mode_excp_cause_mask | 该上下文环境针对S-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
 
 `X-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
 
@@ -103,13 +103,13 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 
 每个上下文环境中针对超管模式（H-mode）有以下5个寄存器（cg=3）：
 
-| 寄存器名 | regname | cg | rc | 说明 |
-|---------|---------|----|----|------|
-| H-mode global ctx mask | ctxN_h_mode_global_ctx_mask | 3 | 1 | H-mode全局上下文环境异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
-| H-mode switch run mode | ctxN_h_mode_switch_run_mode | 3 | 8 | 从H-mode陷入该上下文环境时，切换为该运行模式，缺省值为H-mode |
-| H-mode switch ctx mask | ctxN_h_mode_switch_ctx_mask | 3 | 9 | 从H-mode陷入该上下文环境时，采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
-| H-mode excp vector | ctxN_h_mode_excp_vector | 3 | 10 | 从H-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
-| H-mode excp cause mask | ctxN_h_mode_excp_cause_mask | 3 | 11 | 该上下文环境针对H-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
+| cg | rc | 寄存器名 | regname | 说明 |
+|----|----|---------|---------|------|
+| 3 | 1 | H-mode global ctx mask | ctxN_h_mode_global_ctx_mask | H-mode全局上下文环境异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| 3 | 8 | H-mode switch run mode | ctxN_h_mode_switch_run_mode | 从H-mode陷入该上下文环境时，切换为该运行模式，缺省值为H-mode |
+| 3 | 9 | H-mode switch ctx mask | ctxN_h_mode_switch_ctx_mask | 从H-mode陷入该上下文环境时，采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
+| 3 | 10 | H-mode excp vector | ctxN_h_mode_excp_vector | 从H-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
+| 3 | 11 | H-mode excp cause mask | ctxN_h_mode_excp_cause_mask | 该上下文环境针对H-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
 
 上述寄存器在各上下文环境中存在对应实例，寄存器名为 `ctxN_X_mode_xxx`（如 `ctx0_u_mode_global_ctx_mask`）。
 
@@ -119,31 +119,31 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 
 每个上下文环境都有以下3个通用寄存器（cg=4）：
 
-| desc | cg | rc | name | 说明 |
-|------|----|----|------|------|
-| ctx id | 4 | 0 | ctxN_id | 上下文环境标识符 |
-| ctx version | 4 | 1 | ctxN_version | 版本号 |
-| ctx scratch regs num | 4 | 6 | ctxN_scratch_regs_num | 当前上下文环境的暂存寄存器数量，为实现上下文环境的切换，硬件实现至少2个暂存寄存器，最多64个 |
+| cg | rc | 寄存器名 | regname | 说明 |
+|----|----|---------|---------|------|
+| 4 | 0 | ctx id | ctxN_id | 上下文环境标识符 |
+| 4 | 1 | ctx version | ctxN_version | 版本号 |
+| 4 | 6 | ctx scratch regs num | ctxN_scratch_regs_num | 当前上下文环境的暂存寄存器数量，为实现上下文环境的切换，硬件实现至少2个暂存寄存器，最多64个 |
 
 ### 异常寄存器
 
 每个上下文环境都有以下5个异常寄存器（cg=5）：
 
-| desc | cg | rc | name | 说明 |
-|------|----|----|------|------|
-| excp prev run mode | 5 | 0 | ctxN_excp_prev_run_mode | 陷入该上下文环境前的运行模式 |
-| excp prev ctx mask | 5 | 1 | ctxN_excp_prev_ctx_mask | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发 |
-| excp cause | 5 | 2 | ctxN_excp_cause | 异常编号/故障原因（硬件写） |
-| excp cause ip | 5 | 3 | ctxN_excp_cause_ip | 异常发生前的指令指针 |
-| excp cause info | 5 | 4 | ctxN_excp_cause_info | 发生异常的辅助信息 |
+| cg | rc | 寄存器名 | regname | 说明 |
+|----|----|---------|---------|------|
+| 5 | 0 | excp prev run mode | ctxN_excp_prev_run_mode | 陷入该上下文环境前的运行模式 |
+| 5 | 1 | excp prev ctx mask | ctxN_excp_prev_ctx_mask | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发 |
+| 5 | 2 | excp cause | ctxN_excp_cause | 异常编号/故障原因（硬件写） |
+| 5 | 3 | excp cause ip | ctxN_excp_cause_ip | 异常发生前的指令指针 |
+| 5 | 4 | excp cause info | ctxN_excp_cause_info | 发生异常的辅助信息 |
 
 ### 暂存寄存器
 
 每个上下文环境都有以下暂存寄存器（cg=6）：
 
-| desc | cg | rc | name | 说明 |
-|------|----|----|------|------|
-| scratch regs | 6 | 0-63 | ctxN_scratch_regs[0..63] | 暂存寄存器（软件用） |
+| cg | rc | 寄存器名 | regname | 说明 |
+|----|----|---------|---------|------|
+| 6 | 0-63 | scratch regs | ctxN_scratch_regs[0..63] | 暂存寄存器（软件用） |
 
 ## 4. 专有寄存器设计规范
 
@@ -199,14 +199,14 @@ NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执�
 
 ### ctx4 - address translation
 
-| desc                   | cg     | rc         | name                        | 说明                                                      |
-| -----                  | ------ | ---------- | -------------               | ------                                                  |
-| ptbr enable            | 7      | 4          | ctx4_ptbr_enable            | 0表示disable对应的ptbr；1表示enable对应的ptbr；初始值为全0               |
-| tlb enable             | 7      | 5          | ctx4_tlb_enable             | 0表示对应的ptbr没有tlb，1表示对应的ptbr有tlb（由硬件设置初始值）                |
-| cache enable           | 7      | 6          | ctx4_cache_enable           | 0表示对应的ptbr访问memory不需要经过cache，1表示对应的ptbr访问需要经过cache      |
-| page range begin       | 7      | 7          | ctx4_page_range_begin   | 页面区域起始地址，有效地址：VA[41..16]                                |
-| page range end         | 7      | 8          | ctx4_page_range_end     | 页面区域结束地址，有效地址：VA[41..16]                                |
-| ptbr regs              | 8      | 0-63       | ctx4_ptbr_regs[0..63]       | 页表基址寄存器                                               |
+| cg | rc | 寄存器名 | regname | 说明 |
+|----|----|---------|---------|------|
+| 7 | 4 | ptbr enable | ctx4_ptbr_enable | 0表示disable对应的ptbr；1表示enable对应的ptbr；初始值为全0 |
+| 7 | 5 | tlb enable | ctx4_tlb_enable | 0表示对应的ptbr没有tlb，1表示对应的ptbr有tlb（由硬件设置初始值） |
+| 7 | 6 | cache enable | ctx4_cache_enable | 0表示对应的ptbr访问memory不需要经过cache，1表示对应的ptbr访问需要经过cache |
+| 7 | 7 | page range begin | ctx4_page_range_begin | 页面区域起始地址，有效地址：VA[41..16] |
+| 7 | 8 | page range end | ctx4_page_range_end | 页面区域结束地址，有效地址：VA[41..16] |
+| 8 | 0-63 | ptbr regs | ctx4_ptbr_regs[0..63] | 页表基址寄存器 |
 
 | excp cause | 名称     | 触发条件      | excp cause info |
 | --------   | ------ | --------- | ---------    |
@@ -218,18 +218,18 @@ NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执�
  
 ### ctx16 - performance counter
 
-| desc                   | cg     | rc         | name                              | 说明                                                      |
-| -----                  | ------ | ---------- | -------------                     | ------                                                  |
-| cycle lo               | 7      | 2          | ctx16_cycle_lo                    | 本地周期数低64位，每周期加1                                         |
-| cycle hi               | 7      | 3          | ctx16_cycle_hi                    | 本地周期数高64位，每周期加1                                         |
-| insn lo                | 7      | 4          | ctx16_insn_lo                     | 取指令计数低64位，每执行一条指令加1                                     |
-| insn hi                | 7      | 5          | ctx16_insn_hi                     | 取指令计数高64位，每执行一条指令加1                                     |
-| watchdog mask          | 8      | 5          | ctx16_watchdog_mask               | 看门狗掩码，0表示可以触发对应看门狗异常，1表示不能触发对应看门狗异常                     |
-| watchdog direction     | 8      | 6          | ctx16_watchdog_dir                | 0为递减，1为递增；若结果为0，则触发中断                                   |
-| watchdog counters      | 8      | 8-15       | ctx16_watchdog_regs[0..7] | 本地看门狗计数器，每周期递减或递增                                       |
-| timer mask             | 9      | 5          | ctx16_timer_mask                  | 定时器掩码，0表示可以触发对应定时器异常，1表示不能触发对应定时器异常                     |
-| timer direction        | 9      | 6          | ctx16_timer_dir                   | 0为递减，1为递增；若结果为0，则触发中断                                   |
-| timer counters         | 9      | 8-15       | ctx16_timer_regs[0..7]       | 本地定时器计数器，每周期递减或递增                                       |
+| cg | rc | 寄存器名 | regname | 说明 |
+|----|----|---------|---------|------|
+| 7 | 2 | cycle lo | ctx16_cycle_lo | 本地周期数低64位，每周期加1 |
+| 7 | 3 | cycle hi | ctx16_cycle_hi | 本地周期数高64位，每周期加1 |
+| 7 | 4 | insn lo | ctx16_insn_lo | 取指令计数低64位，每执行一条指令加1 |
+| 7 | 5 | insn hi | ctx16_insn_hi | 取指令计数高64位，每执行一条指令加1 |
+| 8 | 5 | watchdog mask | ctx16_watchdog_mask | 看门狗掩码，0表示可以触发对应看门狗异常，1表示不能触发对应看门狗异常 |
+| 8 | 6 | watchdog direction | ctx16_watchdog_dir | 0为递减，1为递增；若结果为0，则触发中断 |
+| 8 | 8-15 | watchdog counters | ctx16_watchdog_regs[0..7] | 本地看门狗计数器，每周期递减或递增 |
+| 9 | 5 | timer mask | ctx16_timer_mask | 定时器掩码，0表示可以触发对应定时器异常，1表示不能触发对应定时器异常 |
+| 9 | 6 | timer direction | ctx16_timer_dir | 0为递减，1为递增；若结果为0，则触发中断 |
+| 9 | 8-15 | timer counters | ctx16_timer_regs[0..7] | 本地定时器计数器，每周期递减或递增 |
 
 | excp cause | 名称          | 触发条件      |
 | --------   | ------      | --------- |
@@ -238,22 +238,22 @@ NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执�
 
 ### ctx62 - uart
 
-| desc                   | cg     | rc         | name                               | 说明                                                      |
-| -----                  | ------ | ---------- | -------------                      | ------                                                  |
-| uart status            | 7      | 4          | ctx62_uart_status                  | bit[i]=1表示对应uart有效，bit[i]=0表示对应uart无效；最多可支持32个uart（由硬件设置） |
-| uart0 regs             | 32     | 0-63       | ctx62_uart0_regs[0..63]   | uart0寄存器（参照硬件协议）                                          |
-| uart1 regs             | 33     | 0-63       | ctx62_uart1_regs[0..63]   | uart1寄存器（参照硬件协议）                                          |
-| uart2 regs             | 34     | 0-63       | ctx62_uart2_regs[0..63]   | uart2寄存器（参照硬件协议）                                          |
-| ...                    | ..     | ...        | ...                                | ...                                                       |
-| uart31 regs            | 63     | 0-63       | ctx62_uart31_regs[0..63] | uart31寄存器（参照硬件协议）                                         |
+| cg | rc | 寄存器名 | regname | 说明 |
+|----|----|---------|---------|------|
+| 7 | 4 | uart status | ctx62_uart_status | bit[i]=1表示对应uart有效，bit[i]=0表示对应uart无效；最多可支持32个uart（由硬件设置） |
+| 32 | 0-63 | uart0 regs | ctx62_uart0_regs[0..63] | uart0寄存器（参照硬件协议） |
+| 33 | 0-63 | uart1 regs | ctx62_uart1_regs[0..63] | uart1寄存器（参照硬件协议） |
+| 34 | 0-63 | uart2 regs | ctx62_uart2_regs[0..63] | uart2寄存器（参照硬件协议） |
+| .. | ... | ... | ... | ... |
+| 63 | 0-63 | uart31 regs | ctx62_uart31_regs[0..63] | uart31寄存器（参照硬件协议） |
 
 UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。
 
 ### ctx63 - power management
 
-| desc                   | cg     | rc         | name                         | 说明                                                      |
-| -----                  | ------ | ---------- | -------------                | ------                                                  |
-| power control          | 7      | 4          | ctx63_power_ctrl             | 最低位写1，执行halt/poweroff                                   |
+| cg | rc | 寄存器名 | regname | 说明 |
+|----|----|---------|---------|------|
+| 7 | 4 | power control | ctx63_power_ctrl | 最低位写1，执行halt/poweroff |
 
 ## 5. 超管系统代码示例
 

@@ -69,7 +69,9 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 | 0 | 10 | U-mode excp vector | ctxN_u_mode_excp_vector | 从U-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
 | 0 | 11 | U-mode excp cause mask | ctxN_u_mode_excp_cause_mask | 该上下文环境针对U-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
 
-`X-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
+`U-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
+
+为支持用户程序通过系统调用陷入操作系统内核，硬件应至少支持 `ctx0_u_mode_*` 这一组寄存器或 `ctx2_u_mode_*` 这一组寄存器。
 
 ### B-mode 寄存器
 
@@ -83,7 +85,7 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 | 1 | 10 | B-mode excp vector | ctxN_b_mode_excp_vector | 从B-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
 | 1 | 11 | B-mode excp cause mask | ctxN_b_mode_excp_cause_mask | 该上下文环境针对B-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
 
-`X-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
+`B-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
 
 ### S-mode 寄存器
 
@@ -97,7 +99,7 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 | 2 | 10 | S-mode excp vector | ctxN_s_mode_excp_vector | 从S-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
 | 2 | 11 | S-mode excp cause mask | ctxN_s_mode_excp_cause_mask | 该上下文环境针对S-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
 
-`X-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
+`S-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
 
 ### H-mode 寄存器
 
@@ -111,9 +113,9 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 | 3 | 10 | H-mode excp vector | ctxN_h_mode_excp_vector | 从H-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
 | 3 | 11 | H-mode excp cause mask | ctxN_h_mode_excp_cause_mask | 该上下文环境针对H-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
 
-`X-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
+`H-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
 
-### ctx 通用寄存器
+### 上下文环境配置寄存器
 
 每个上下文环境都有以下3个通用寄存器（cg=4）：
 
@@ -123,7 +125,7 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 | 4 | 1 | ctx version | ctxN_version | 版本号 |
 | 4 | 6 | ctx scratch regs num | ctxN_scratch_regs_num | 当前上下文环境的暂存寄存器数量，为实现上下文环境的切换，硬件实现至少2个暂存寄存器，最多64个 |
 
-### 异常寄存器
+### 异常现场寄存器
 
 每个上下文环境都有以下5个异常寄存器（cg=5）：
 

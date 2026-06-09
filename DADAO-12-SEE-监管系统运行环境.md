@@ -29,7 +29,7 @@ VA[15..0] -> 页内偏移（普通页大小 64KB）
 
 普通页大小为2^16字节（64 KiB），划分为8个小页（PF, Page Fragment），每个小页大小为2^13字节（8 KiB）。超页大小为2^29字节（512 MiB），划分为8个小页，每个小页大小为2^26字节（64 MiB）。PF字段的每一位对应一个小页是否在内存中。物理页分配由操作系统负责预留对应的物理地址空间；物理页从外存加载时，由操作系统决定具体加载的小页位置与数量。
 
-## 2. 异常与运行模式
+## 2. 上下文环境与运行模式
 
 运行模式有以下四种，用两位编码：
 
@@ -40,31 +40,20 @@ VA[15..0] -> 页内偏移（普通页大小 64KB）
 | 0b10   | 监管模式   | S-mode | 特权态    | 监管系统运行模式   |
 | 0b11   | 超管模式   | H-mode | 特权态    | 超管系统运行模式   |
 
-### 异常进入与退出
+处理器资源划分为64个上下文环境，外设资源及IO空间亦通过上下文环境进行统一管理。
 
-异常发生时，硬件根据当前运行模式自动执行以下操作序列：
+| ctx | 名称 | 说明 |
+|-----|------|------|
+| ctx0 | user monitor | 用户监控器，处理用户模式（U-mode）下发生的异常和系统调用 |
+| ctx1 | sandbox monitor | 沙盒监控器，处理沙盒模式（B-mode）下受限程序的异常 |
+| ctx2 | supervisor monitor | 监管监控器，处理监管模式（S-mode）下的异常 |
+| ctx3 | hypervisor monitor | 超管监控器，处理超管模式（H-mode）下的异常 |
+| ctx4 | address translation | 地址转换部件，管理页表和TLB |
+| ctx16 | performance counter | 性能计数器，提供本地周期/指令计数、看门狗和定时器 |
+| ctx62 | uart | 串口控制器，最多支持32个UART |
+| ctx63 | power management | 电源管理，支持halt/poweroff |
 
-1. **保存现场**：`excp_prev_run_mode` 记录当前运行模式，`excp_prev_ctx_mask` 保存当前上下文环境掩码
-2. **模式切换**：根据当前运行模式查询对应的 `switch run mode` 寄存器，确定目标运行模式；同时查询对应的 `switch ctx mask` 寄存器，确定目标上下文掩码
-   - U-mode 下发生异常 → 查询 `U-mode switch run mode` 和 `U-mode switch ctx mask`
-   - B-mode 下发生异常 → 查询 `B-mode switch run mode` 和 `B-mode switch ctx mask`
-   - S-mode 下发生异常 → 查询 `S-mode switch run mode` 和 `S-mode switch ctx mask`
-   - H-mode 下发生异常 → 查询 `H-mode switch run mode` 和 `H-mode switch ctx mask`
-3. **保存异常信息**：`excp_cause_ip` 记录发生异常的指令地址，`excp_cause` 记录异常编号，`excp_cause_info` 保存辅助信息
-4. **更新异常掩码**：当前运行模式的 `excp cause mask` 更新为对应的 `switch ctx mask` 值
-6. **跳转至异常向量**：根据当前运行模式对应的 `excp vector` 寄存器指示的地址跳转到异常处理程序
-
-异常退出时，通过 `escape` 指令完成以下操作：
-
-1. **恢复上下文环境掩码**：异常前的 `excp cause mask` 值自动恢复
-2. **计算返回地址**：根据 `imms18` 计算出返回地址（epc + offset）
-3. **恢复运行模式**：依据 `excp_prev_run_mode` 还原运行模式
-5. **跳转返回**：跳转到计算出的返回地址继续执行
-
-```simrisc
-escape  ctx0, 0     ; 同步异常：返回到epc地址，重新执行触发指令
-escape  ctx0, 4     ; 异步中断：返回到epc+4地址，继续执行下一条
-```
+## 3. 寄存器规范
 
 ### U-mode 寄存器
 
@@ -154,20 +143,7 @@ escape  ctx0, 4     ; 异步中断：返回到epc+4地址，继续执行下一�
 |------|----|----|------|------|
 | scratch regs | 6 | 0-63 | ctxN_scratch_regs[0..63] | 暂存寄存器（软件用） |
 
-## 3. 上下文环境设计规范
-
-处理器资源划分为64个上下文环境，外设资源及IO空间亦通过上下文环境进行统一管理。
-
-| ctx | 名称 | 说明 |
-|-----|------|------|
-| ctx0 | user monitor | 用户监控器，处理用户模式（U-mode）下发生的异常和系统调用 |
-| ctx1 | sandbox monitor | 沙盒监控器，处理沙盒模式（B-mode）下受限程序的异常 |
-| ctx2 | supervisor monitor | 监管监控器，处理监管模式（S-mode）下的异常 |
-| ctx3 | hypervisor monitor | 超管监控器，处理超管模式（H-mode）下的异常 |
-| ctx4 | address translation | 地址转换部件，管理页表和TLB |
-| ctx16 | performance counter | 性能计数器，提供本地周期/指令计数、看门狗和定时器 |
-| ctx62 | uart | 串口控制器，最多支持32个UART |
-| ctx63 | power management | 电源管理，支持halt/poweroff |
+## 4. 上下文环境设计规范
 
 ### ctx0 - user monitor
 
@@ -275,7 +251,7 @@ UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。
 | -----                  | ------ | ---------- | -------------                | ------                                                  |
 | power control          | 7      | 4          | ctx63_power_ctrl             | 最低位写1，执行halt/poweroff                                   |
 
-## 4. 超管系统代码示例
+## 5. 超管系统代码示例
 
 ### 示例：系统启动（超管模式至监管模式切换）
 
@@ -342,21 +318,28 @@ ctx2rc  ctx63, 7, 4, rd_halt
 ctx2rc  ctx63, 7, 4, rd_poweroff
 ```
 
-## 5. 监管系统代码示例
+## 6. 监管系统代码示例
 
-### 示例：异常处理流程
+### 示例：S-mode异常进入与退出
 
-异常发生时，硬件自动执行以下操作序列：
-- 将当前运行模式的 `excp cause mask` 的值设为全1，屏蔽所有异常
-- `ctx0_see_context` 左移8位，新的上下文环境写入低8位
-- 设置对应的 `cause` 寄存器、`epc` 寄存器及 `auxinfo` 寄存器
-- 跳转至对应的 `vec` 寄存器所指示的地址
+S-mode（监管模式）下发生异常时，硬件自动执行以下操作序列：
 
-异常处理程序执行完毕后，通过 `escape` 指令返回：
+1. **保存现场**：`excp_prev_run_mode` 记录当前运行模式（S-mode），`excp_prev_ctx_mask` 保存当前上下文环境掩码
+2. **模式切换**：查询 `S-mode switch run mode` 和 `S-mode switch ctx mask` 寄存器，确定目标运行模式和上下文掩码
+3. **保存异常信息**：`excp_cause_ip` 记录发生异常的指令地址，`excp_cause` 记录异常编号，`excp_cause_info` 保存辅助信息
+4. **更新异常掩码**：将 `S-mode excp cause mask` 更新为对应的 `switch ctx mask` 值
+5. **跳转至异常向量**：根据 `S-mode excp vector` 寄存器指示的地址跳转到异常处理程序
+
+异常退出时，通过 `escape` 指令完成以下操作：
+
+1. **恢复上下文环境掩码**：异常前的 `excp cause mask` 值自动恢复
+2. **计算返回地址**：根据 `imms18` 计算出返回地址（epc + offset）
+3. **恢复运行模式**：依据 `excp_prev_run_mode` 还原为 S-mode
+4. **跳转返回**：跳转到计算出的返回地址继续执行
 
 ```simrisc
-escape  ctx0, 0     ; 返回到当前上下文环境的epc地址（同步异常）
-escape  ctx0, 4     ; 返回到epc+4地址（异步中断）
+escape  ctx0, 0     ; 返回到epc地址，重新执行触发指令（同步异常）
+escape  ctx0, 4     ; 返回到epc+4地址，继续执行下一条（异步中断）
 ```
 
 ### 示例：寄存器读写
@@ -477,7 +460,24 @@ ctx2rc  ctx16, 9, 8, rd_timer0
 ctx2rc  ctx16, 2, 5, rd_timer_mask
 ```
 
-## 6. 用户模式代码示例
+## 7. 用户模式代码示例
+
+### 示例：U-mode异常进入与退出
+
+用户模式（U-mode）下发生异常时，硬件自动执行以下操作序列：
+
+1. **保存现场**：`excp_prev_run_mode` 记录当前运行模式（U-mode），`excp_prev_ctx_mask` 保存当前上下文环境掩码
+2. **模式切换**：查询 `U-mode switch run mode` 寄存器切换为目标运行模式（缺省为S-mode），查询 `U-mode switch ctx mask` 确定目标上下文掩码
+3. **保存异常信息**：`excp_cause_ip` 记录发生异常的指令地址，`excp_cause` 记录异常编号，`excp_cause_info` 保存辅助信息
+4. **更新异常掩码**：将 `U-mode excp cause mask` 更新为对应的 `switch ctx mask` 值
+5. **跳转至异常向量**：根据 `U-mode excp vector` 寄存器指示的地址跳转到异常处理程序
+
+异常退出时，通过 `escape` 指令返回用户模式：
+
+```simrisc
+escape  ctx0, 0     ; 返回到U-mode，重新执行触发指令（同步异常）
+escape  ctx0, 4     ; 返回到U-mode，继续执行下一条（异步中断）
+```
 
 ### 示例：系统调用发起
 

@@ -273,13 +273,21 @@ UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。
 系统启动后，运行模式是超管模式。超管系统在完成资源分配后，可以利用ctx3的上下文环境进行模式切换。
 
 ```simrisc
-; 设置ctx3的excp_prev_run_mode为S-mode (0b10)
-ctx2rc  ctx3, 5, 0, rd_s_mode
+; 将S-mode值（2）加载到rd2
+setrd   rd2, 2
+; 设置ctx3的excp_prev_run_mode为S-mode
+ctx2rc  ctx3, 5, 0, rd2
 
+; 设置excp_prev_ctx_mask为全1（不允许任何上下文发生异常）
+setrd   rd2, -1
+ctx2rc  ctx3, 5, 1, rd2
+
+; 将监管模式入口地址加载到rd2，因尚未开启ptbr，应为物理地址
+setrd   rd2, target_addr
 ; 设置ctx3的excp_cause_ip为监管模式入口地址
-ctx2rc  ctx3, 5, 11, rd_target
+ctx2rc  ctx3, 5, 3, rd2
 
-; 执行escape切换到监管模式
+; 执行 escape 跳转到监管模式入口地址，并切换到监管模式，同时，不允许任何上下文环境发生异常
 escape  ctx3, 0
 ```
 

@@ -313,24 +313,6 @@ ctx2rc  ctx3, 5, 3, rd2
 escape  ctx3, 0
 ```
 
-### 示例：寄存器读写
-
-以下示例展示通过 `ctx2rd` 与 `ctx2rc` 指令对不同上下文寄存器进行读写操作：
-
-```simrisc
-; 从ctx0的暂存寄存器scratch_regs[0]中读取值到rd0
-ctx2rd  ctx0, 6, 0, rd0
-
-; 将rd1的值写入到ctx0的暂存寄存器scratch_regs[1]
-ctx2rc  ctx0, 6, 1, rd1
-
-; 读取ctx4地址转换部件的ptbr寄存器
-ctx2rd  ctx4, 2, ptbr_num, rd2
-
-; 设置ctx4地址转换部件的页范围起始地址
-ctx2rc  ctx4, 7, 7, rd3
-```
-
 ### 示例：MMU初始化
 
 MMU的启用需配置地址转换部件（ctx4）的相关寄存器，包括页表基址寄存器、页范围寄存器及MMU使能寄存器：
@@ -356,9 +338,9 @@ ctx2rc  ctx4, 7, 4, rd_enable
 ctx2rc  ctx4, 2, ptbr_num, rd_zero
 ```
 
-### 示例：异常分发
+### 示例：主管系统异常向量
 
-根据excp cause寄存器值将异常分发到对应的处理函数：
+根据 `X-mode global ctx mask` 值，不同上下文环境应具有多个异常向量入口；发生异常，进入异常向量入口后，再根据 `ctxN_excp_cause` 寄存器中的异常原因，选择对应的处理函数进行处理。
 
 ```simrisc
 ; 异常入口

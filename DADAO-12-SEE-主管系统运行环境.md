@@ -172,6 +172,7 @@ NOTE：同步异常若被屏蔽，则引发该异常的指令无法被正确执�
 
 | excp cause | 名称      | 触发条件      | excp cause info                |
 | --------   | ------  | --------- | ---------                   |
+| `1 << 0`   | SYSCALL | 系统调用      | 指令编码                        |
 | `1 << 1`   | ILLI    | 非法指令      | 指令编码                        |
 | `1 << 2`   | UNDI    | 未定义指令     | 指令编码                        |
 | `1 << 3`   | FPEXCP  | 浮点异常      | 异常结果（浮点运算部件给出，通常为qNaN或sNaN） |
@@ -266,7 +267,25 @@ UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。
 | `1 << 1`   | HARD RESET  | 硬件重启      |
 | `1 << 2`   | SOFT RESET  | 软件重启      |
 
-## 5. 超管系统代码示例
+## 5. 异常进入与异常退出
+
+X-mode（任意运行模式）下发生异常时，硬件自动执行以下操作序列：
+
+1. **判断上下文环境**：如果是同步异常，则根据发生异常前的运行模式（U-mode/B-mode/S-mode/H-mode）分别判断进入ctx0/ctx1/ctx2/ctx3上下文环境；如果是异步中断，则根据中断源判断进入对应的上下文环境
+2. **判断异常原因**：是否进入对应的上下文环境，需要判断对应上下文环境中的 `ctxN_x_mode_excp_cause_mask` 是否屏蔽了触发异常的异常原因。如果异常原因被屏蔽，则忽略此次异常，同步异常行为等价于空操作（no-op），异步中断则处于待处理状态（pending）
+3. **保存现场**：`ctxN_excp_prev_run_mode` 记录异常前的运行模式，`ctxN_excp_prev_ctx_mask` 保存异常前的上下文环境掩码
+4. **模式切换**：将运行模式和上下文环境掩码改为 `ctxN_x_mode_switch_run_mode` 和 `ctxN_x_mode_switch_ctx_mask` 寄存器的值
+5. **保存异常信息**：`ctxN_excp_cause_ip` 记录发生异常的指令地址，`ctxN_excp_cause` 记录异常编号，`ctxN_excp_cause_info` 保存辅助信息
+6. **跳转至异常向量**：跳转到 `ctxN_x_mode_excp_vector` 寄存器指示的异常处理程序地址
+
+异常退出时，通过 `escape` 指令完成以下操作。`escape` 指令编码中指定了上下文环境编号 `ctxN`：
+
+1. **恢复上下文环境掩码**：根据 `ctxN_excp_prev_ctx_mask` 寄存器的值恢复上下文环境掩码
+2. **恢复运行模式**：依据 `ctxN_excp_prev_run_mode` 还原为异常发生前的运行模式
+3. **计算返回地址**：根据 `ctxN_excp_cause_ip` 寄存器的地址和 `escape` 指令的 `imms18` 作为偏移值，计算出返回地址
+4. **跳转返回**：跳转到计算出的返回地址继续执行
+
+## 6. 代码示例
 
 ### 示例：系统启动（超管模式至主管模式切换）
 
@@ -289,30 +308,6 @@ ctx2rc  ctx3, 5, 3, rd2
 
 ; 执行 escape 跳转到主管模式入口地址，并切换到主管模式，同时，不允许任何上下文环境发生异常
 escape  ctx3, 0
-```
-
-## 6. 主管系统代码示例
-
-### 示例：S-mode异常进入与退出
-
-S-mode（主管模式）下发生异常时，硬件自动执行以下操作序列：
-
-1. **保存现场**：`excp_prev_run_mode` 记录当前运行模式（S-mode），`excp_prev_ctx_mask` 保存当前上下文环境掩码
-2. **模式切换**：查询 `S-mode switch run mode` 和 `S-mode switch ctx mask` 寄存器，确定目标运行模式和上下文掩码
-3. **保存异常信息**：`excp_cause_ip` 记录发生异常的指令地址，`excp_cause` 记录异常编号，`excp_cause_info` 保存辅助信息
-4. **更新异常掩码**：将 `S-mode excp cause mask` 更新为对应的 `switch ctx mask` 值
-5. **跳转至异常向量**：根据 `S-mode excp vector` 寄存器指示的地址跳转到异常处理程序
-
-异常退出时，通过 `escape` 指令完成以下操作：
-
-1. **恢复上下文环境掩码**：异常前的 `excp cause mask` 值自动恢复
-2. **计算返回地址**：根据 `imms18` 计算出返回地址（epc + offset）
-3. **恢复运行模式**：依据 `excp_prev_run_mode` 还原为 S-mode
-4. **跳转返回**：跳转到计算出的返回地址继续执行
-
-```simrisc
-escape  ctx0, 0     ; 返回到epc地址，重新执行触发指令（同步异常）
-escape  ctx0, 4     ; 返回到epc+4地址，继续执行下一条（异步中断）
 ```
 
 ### 示例：寄存器读写
@@ -444,8 +439,6 @@ ctx2rc  ctx63, 7, 4, rd_halt
 ; 执行poweroff，关闭系统
 ctx2rc  ctx63, 7, 4, rd_poweroff
 ```
-
-## 7. 用户模式代码示例
 
 ### 示例：U-mode异常进入与退出
 

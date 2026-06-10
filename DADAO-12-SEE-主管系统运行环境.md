@@ -313,6 +313,85 @@ ctx2rc  ctx3, 5, 3, rd2
 escape  ctx3, 0
 ```
 
+### 示例：主管系统异常向量
+
+根据 `X-mode global ctx mask` 值，不同上下文环境应具有多个异常向量入口；发生异常，进入异常向量入口后，再根据 `ctxN_excp_cause` 寄存器中的异常原因，选择对应的处理函数进行处理。
+
+```simrisc
+; ===== 系统初始化 =====
+os_init:
+    ; 设置ctx2的U-mode异常向量（从U-mode陷入时跳转到ctx2_excp_handler）
+    setrd   rd0, ctx2_excp_handler
+    ctx2rc  ctx2, 0, 10, rd0
+
+    ; 设置ctx16的U-mode和S-mode异常向量
+    setrd   rd0, ctx16_excp_handler
+    ctx2rc  ctx16, 0, 10, rd0
+    ctx2rc  ctx16, 2, 10, rd0
+
+    ; 设置ctx62的U-mode和S-mode异常向量
+    setrd   rd0, ctx62_excp_handler
+    ctx2rc  ctx62, 0, 10, rd0
+    ctx2rc  ctx62, 2, 10, rd0
+
+    ; 开启各上下文的全局异常掩码，允许U-mode和S-mode异常
+    setrd   rd0, 1
+    ctx2rc  ctx2, 0, 1, rd0        ; ctx2 U-mode global ctx mask
+    ctx2rc  ctx2, 2, 1, rd0        ; ctx2 S-mode global ctx mask
+    ctx2rc  ctx16, 0, 1, rd0       ; ctx16 U-mode global ctx mask
+    ctx2rc  ctx16, 2, 1, rd0       ; ctx16 S-mode global ctx mask
+    ctx2rc  ctx62, 0, 1, rd0       ; ctx62 U-mode global ctx mask
+    ctx2rc  ctx62, 2, 1, rd0       ; ctx62 S-mode global ctx mask
+
+; ===== ctx2异常向量入口 =====
+ctx2_excp_handler:
+    ; 读取异常原因
+    ctx2rd  ctx2, 5, 2, rd_cause
+
+    ; 判断异常类型并分发
+    beq     rd_cause, 1, syscall_handler    ; SYSCALL
+    beq     rd_cause, 2, illi_handler        ; ILLI
+    beq     rd_cause, 4, fpexcp_handler      ; FPEXCP
+    ; 默认：未处理异常
+    escape  ctx0, 0
+
+; ===== ctx16异常向量入口 =====
+ctx16_excp_handler:
+    ctx2rd  ctx16, 5, 2, rd_cause
+    beq     rd_cause, 8, watchdog_handler    ; WATCHDOG
+    beq     rd_cause, 9, timer_handler        ; LOCAL TIMER
+    escape  ctx0, 0
+
+; ===== ctx62异常向量入口 =====
+ctx62_excp_handler:
+    ctx2rd  ctx62, 5, 2, rd_cause
+    ; UART中断根据中断源分发
+    ; bit 32-63 对应 UART0-UART31
+    escape  ctx0, 0
+
+; ===== 异常处理函数 =====
+syscall_handler:
+    ctx2rd  ctx2, 5, 3, rd_return_addr      ; 读取返回地址
+    ; ... 处理系统调用 ...
+    escape  ctx0, 0
+
+illi_handler:
+    ; 处理非法指令异常
+    escape  ctx0, 0
+
+fpexcp_handler:
+    ; 处理浮点异常
+    escape  ctx0, 0
+
+watchdog_handler:
+    ; 处理看门狗中断
+    escape  ctx0, 0
+
+timer_handler:
+    ; 处理定时器中断
+    escape  ctx0, 0
+```
+
 ### 示例：MMU初始化
 
 MMU的启用需配置地址转换部件（ctx4）的相关寄存器，包括页表基址寄存器、页范围寄存器及MMU使能寄存器：
@@ -336,41 +415,6 @@ ctx2rc  ctx4, 7, 4, rd_enable
 ```simrisc
 ; 使指定ptbr的所有TLB无效
 ctx2rc  ctx4, 2, ptbr_num, rd_zero
-```
-
-### 示例：主管系统异常向量
-
-根据 `X-mode global ctx mask` 值，不同上下文环境应具有多个异常向量入口；发生异常，进入异常向量入口后，再根据 `ctxN_excp_cause` 寄存器中的异常原因，选择对应的处理函数进行处理。
-
-```simrisc
-; 异常入口
-excp_handler:
-    ; 读取异常原因
-    ctx2rd  ctx0, 5, 9, rd_cause
-
-    ; 判断异常类型并分发
-    ; SYSCALL (cause=1)
-    beq     rd_cause, 1, syscall_handler
-    ; ILLI (cause=2)
-    beq     rd_cause, 2, illi_handler
-    ; FPEXCP (cause=4)
-    beq     rd_cause, 4, fpexcp_handler
-    ; 默认：未处理异常
-    escape  ctx0, 0
-
-syscall_handler:
-    ; 读取excp cause ip获取返回地址
-    ctx2rd  ctx0, 5, 11, rd_return_addr
-    ; ... 处理系统调用 ...
-    escape  ctx0, 0
-
-illi_handler:
-    ; 处理非法指令异常
-    escape  ctx0, 0
-
-fpexcp_handler:
-    ; 处理浮点异常
-    escape  ctx0, 0
 ```
 
 ### 示例：进程上下文切换

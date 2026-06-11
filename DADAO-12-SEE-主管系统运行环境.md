@@ -364,15 +364,15 @@ ctx0_u_mode_excp_handler:
 ; ===== ctx16异常向量入口（U-mode） =====
 ctx16_u_mode_excp_handler:
     ctx2rd  ctx16_excp_cause_id, rd2
-    beq     rd2, 9, watchdog_handler    ; WATCHDOG
-    beq     rd2, 10, timer_handler       ; LOCAL TIMER
+    beq     rd2, 512, watchdog_handler    ; WATCHDOG
+    beq     rd2, 1024, timer_handler       ; TIMER
     escape  ctx16, 0
 
 ; ===== ctx16异常向量入口（S-mode） =====
 ctx16_s_mode_excp_handler:
     ctx2rd  ctx16_excp_cause_id, rd2
-    beq     rd2, 9, watchdog_handler    ; WATCHDOG
-    beq     rd2, 10, timer_handler       ; LOCAL TIMER
+    beq     rd2, 512, watchdog_handler    ; WATCHDOG
+    beq     rd2, 1024, timer_handler       ; TIMER
     escape  ctx16, 0
 
 ; ===== ctx62异常向量入口（U-mode） =====

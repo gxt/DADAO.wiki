@@ -357,7 +357,7 @@ ctx0_u_mode_excp_handler:
     ; 判断异常类型并分发
     beq     rd2, 1, syscall_handler    ; TRAP
     beq     rd2, 2, illi_handler        ; ILLI
-    beq     rd2, 4, fpexcp_handler      ; FPEXCP
+    beq     rd2, 8, fpexcp_handler      ; FPEXCP
     ; 默认：未处理异常
     escape  ctx0, 4
 

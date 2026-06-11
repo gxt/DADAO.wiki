@@ -390,7 +390,6 @@ ctx62_s_mode_excp_handler:
 
 ; ===== 异常处理函数 =====
 syscall_handler:
-    ctx2rd  ctx0_excp_cause_ip, rd_return_addr      ; 读取返回地址
     ; ... 处理系统调用 ...
     escape  ctx0, 4
 

@@ -358,7 +358,7 @@ ctx0_u_mode_excp_handler:
     beq     rd2, 2, illi_handler        ; ILLI
     beq     rd2, 4, fpexcp_handler      ; FPEXCP
     ; 默认：未处理异常
-    escape  ctx0, 0
+    escape  ctx0, 4
 
 ; ===== ctx16异常向量入口（U-mode） =====
 ctx16_u_mode_excp_handler:
@@ -392,15 +392,15 @@ ctx62_s_mode_excp_handler:
 syscall_handler:
     ctx2rd  ctx0_excp_cause_ip, rd_return_addr      ; 读取返回地址
     ; ... 处理系统调用 ...
-    escape  ctx0, 0
+    escape  ctx0, 4
 
 illi_handler:
-    ; 处理非法指令异常
-    escape  ctx0, 0
+    ; 处理非法指令异常（跳过非法指令）
+    escape  ctx0, 4
 
 fpexcp_handler:
     ; 处理浮点异常
-    escape  ctx0, 0
+    escape  ctx0, 4
 
 watchdog_handler:
     ; 处理看门狗中断

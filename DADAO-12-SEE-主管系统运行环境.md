@@ -436,7 +436,7 @@ or      rd2, rd2, rd3
 ctx2rc  ctx16_timer_dir, rd2
 
 ; 设置定时器0的初始值（rc=8对应定时器0）
-ctx2rc  ctx16_timer_regs[0], rd2
+ctx2rc  ctx16_timer_regs[0], rd_timer0_counter
 
 ; 读出timer_mask当前值，将第0位清零（允许触发），再写回
 ctx2rd  ctx16_timer_mask, rd2

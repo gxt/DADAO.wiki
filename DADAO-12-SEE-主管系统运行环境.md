@@ -429,13 +429,13 @@ ctx2rc  ctx4_tlb_invalid_addr, rd_addr
 
 ```simrisc
 ; 设置定时器计数方向为递减
-ctx2rc  ctx16_timer_dir, rd_dir
+ctx2rc  ctx16_timer_dir, rd2
 
 ; 设置定时器初始值
-ctx2rc  ctx16_timer_regs, rd_timer0
+ctx2rc  ctx16_timer_regs[0], rd2
 
-; 使能定时器对应的excp cause mask（从S-mode陷入时使用）
-ctx2rc  ctx16_s_mode_excp_cause_mask, rd_timer_mask
+; 使能定时器对应的异常掩码
+ctx2rc  ctx16_s_mode_excp_cause_mask, rd2
 ```
 
 ### 示例：电源管理

@@ -133,7 +133,7 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 |----|----|---------|---------|------|
 | 5 | 0 | excp prev run mode | ctxN_excp_prev_run_mode | 陷入该上下文环境前的运行模式 |
 | 5 | 1 | excp prev ctx mask | ctxN_excp_prev_ctx_mask | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发 |
-| 5 | 2 | excp cause | ctxN_excp_cause | 异常编号/故障原因（硬件写） |
+| 5 | 2 | excp cause id | ctxN_excp_cause | 异常编号/故障原因（硬件写） |
 | 5 | 3 | excp cause ip | ctxN_excp_cause_ip | 异常发生前的指令指针 |
 | 5 | 4 | excp cause info | ctxN_excp_cause_info | 发生异常的辅助信息 |
 
@@ -278,7 +278,10 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
     - 异步中断若被屏蔽，则处于待处理状态（pending），并记录到 `ctxN_intr_pending` 寄存器中
 3. **保存现场**：`ctxN_excp_prev_run_mode` 记录异常前的运行模式，`ctxN_excp_prev_ctx_mask` 保存异常前的上下文环境掩码
 4. **模式切换**：将运行模式和上下文环境掩码改为 `ctxN_x_mode_switch_run_mode` 和 `ctxN_x_mode_switch_ctx_mask` 寄存器的值
-5. **保存异常信息**：`ctxN_excp_cause_ip` 记录发生异常的指令地址，`ctxN_excp_cause` 记录异常编号，`ctxN_excp_cause_info` 保存辅助信息
+5. **保存异常信息**：
+    - `ctxN_excp_cause_ip`：发生异常的指令地址（同步异常为触发异常的指令地址，异步中断为下一条指令地址）
+    - `ctxN_excp_cause`：异常编号
+    - `ctxN_excp_cause_info`：异常辅助信息
 6. **跳转至异常向量**：跳转到 `ctxN_x_mode_excp_vector` 寄存器指示的异常处理程序地址
 
 异常退出时，通过 `escape` 指令完成以下操作。`escape` 指令编码中指定了上下文环境编号 `ctxN`：
@@ -361,28 +364,28 @@ ctx16_u_mode_excp_handler:
     ctx2rd  ctx16_excp_cause, rd_cause
     beq     rd_cause, 9, watchdog_handler    ; WATCHDOG
     beq     rd_cause, 10, timer_handler       ; LOCAL TIMER
-    escape  ctx0, 0
+    escape  ctx16, 0
 
 ; ===== ctx16异常向量入口（S-mode） =====
 ctx16_s_mode_excp_handler:
     ctx2rd  ctx16_excp_cause, rd_cause
     beq     rd_cause, 9, watchdog_handler    ; WATCHDOG
     beq     rd_cause, 10, timer_handler       ; LOCAL TIMER
-    escape  ctx0, 0
+    escape  ctx16, 0
 
 ; ===== ctx62异常向量入口（U-mode） =====
 ctx62_u_mode_excp_handler:
     ctx2rd  ctx62_excp_cause, rd_cause
     ; UART中断根据中断源分发
     ; bit 32-63 对应 UART0-UART31
-    escape  ctx0, 0
+    escape  ctx62, 0
 
 ; ===== ctx62异常向量入口（S-mode） =====
 ctx62_s_mode_excp_handler:
     ctx2rd  ctx62_excp_cause, rd_cause
     ; UART中断根据中断源分发
     ; bit 32-63 对应 UART0-UART31
-    escape  ctx0, 0
+    escape  ctx62, 0
 
 ; ===== 异常处理函数 =====
 syscall_handler:
@@ -400,11 +403,11 @@ fpexcp_handler:
 
 watchdog_handler:
     ; 处理看门狗中断
-    escape  ctx0, 0
+    escape  ctx16, 0
 
 timer_handler:
     ; 处理定时器中断
-    escape  ctx0, 0
+    escape  ctx16, 0
 ```
 
 ### 示例：MMU初始化

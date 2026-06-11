@@ -210,11 +210,11 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 | 8 | 4 | insn lo | ctx16_insn_lo | 取指令计数低64位，每执行一条指令加1 |
 | 8 | 5 | insn hi | ctx16_insn_hi | 取指令计数高64位，每执行一条指令加1 |
 | 9 | 1 | watchdog mask | ctx16_watchdog_mask | 看门狗掩码，0表示可以触发对应看门狗异常，1表示不能触发对应看门狗异常 |
-| 9 | 2 | watchdog direction | ctx16_watchdog_dir | 0为递减，1为递增；若结果为0，则触发中断 |
-| 9 | 8-15 | watchdog counters | ctx16_watchdog_regs[0..7] | 本地看门狗计数器，每周期递减或递增 |
+| 9 | 2 | watchdog dir | ctx16_watchdog_dir | 0为递减，1为递增；若结果为0，则触发中断 |
+| 9 | 8-15 | watchdog regs | ctx16_watchdog_regs[0..7] | 本地看门狗计数器，每周期递减或递增 |
 | 10 | 1 | timer mask | ctx16_timer_mask | 定时器掩码，0表示可以触发对应定时器异常，1表示不能触发对应定时器异常 |
-| 10 | 2 | timer direction | ctx16_timer_dir | 0为递减，1为递增；若结果为0，则触发中断 |
-| 10 | 8-15 | timer counters | ctx16_timer_regs[0..7] | 本地定时器计数器，每周期递减或递增 |
+| 10 | 2 | timer dir | ctx16_timer_dir | 0为递减，1为递增；若结果为0，则触发中断 |
+| 10 | 8-15 | timer regs | ctx16_timer_regs[0..7] | 本地定时器计数器，每周期递减或递增 |
 
 **异常原因表**
 
@@ -231,11 +231,13 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 |----|----|---------|---------|------|
 | 8 | 0 | intr pending | ctx62_intr_pending | 记录待处理的异步中断源，0表示无需处理，1表示待处理，缺省值为0 |
 | 8 | 1 | uart status | ctx62_uart_status | bit[i]=1表示对应uart有效，bit[i]=0表示对应uart无效；最多可支持32个uart（由硬件设置） |
-| 32 | 0-63 | uart0 regs | ctx62_uart0_regs[0..63] | uart0寄存器（参照硬件协议），其读写操作可通过 `ctx2rd`/`ctx2rc` 指令完成，若寄存器的读写宽度为8位或16位，则单独分配一个64位寄存器号 |
-| 33 | 0-63 | uart1 regs | ctx62_uart1_regs[0..63] | uart1寄存器（参照硬件协议），其读写操作可通过 `ctx2rd`/`ctx2rc` 指令完成，若寄存器的读写宽度为8位或16位，则单独分配一个64位寄存器号 |
-| 34 | 0-63 | uart2 regs | ctx62_uart2_regs[0..63] | uart2寄存器（参照硬件协议），其读写操作可通过 `ctx2rd`/`ctx2rc` 指令完成，若寄存器的读写宽度为8位或16位，则单独分配一个64位寄存器号 |
+| 32 | 0-63 | uart0 regs | ctx62_uart0_regs[0..63] | 参照硬件协议 |
+| 33 | 0-63 | uart1 regs | ctx62_uart1_regs[0..63] | 参照硬件协议 |
+| 34 | 0-63 | uart2 regs | ctx62_uart2_regs[0..63] | 参照硬件协议 |
 | .. | ... | ... | ... | ... |
-| 63 | 0-63 | uart31 regs | ctx62_uart31_regs[0..63] | uart31寄存器（参照硬件协议），其读写操作可通过 `ctx2rd`/`ctx2rc` 指令完成，若寄存器的读写宽度为8位或16位，则单独分配一个64位寄存器号 |
+| 63 | 0-63 | uart31 regs | ctx62_uart31_regs[0..63] | 参照硬件协议 |
+
+UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。若寄存器的读写宽度为8位或16位，则单独分配一个64位寄存器号。
 
 **异常原因表**
 
@@ -254,7 +256,7 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
 | 8 | 0 | intr pending | ctx63_intr_pending | 记录待处理的异步中断源，0表示无需处理，1表示待处理，缺省值为0 |
-| 8 | 1 | power control | ctx63_power_ctrl | 最低位写1，执行halt/poweroff |
+| 8 | 1 | power ctrl | ctx63_power_ctrl | 最低位写1，执行halt/poweroff |
 
 **异常原因表**
 

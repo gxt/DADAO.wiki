@@ -320,9 +320,9 @@ escape  ctx3, 0
 ```simrisc
 ; ===== 系统初始化 =====
 os_init:
-    ; 设置ctx2的U-mode异常向量（从U-mode陷入时跳转到ctx2_u_mode_excp_handler）
-    setrd   rd2, ctx2_u_mode_excp_handler
-    ctx2rc  ctx2_u_mode_excp_vector, rd2
+    ; 设置ctx0的U-mode异常向量（从U-mode陷入时跳转到ctx0_u_mode_excp_handler）
+    setrd   rd2, ctx0_u_mode_excp_handler
+    ctx2rc  ctx0_u_mode_excp_vector, rd2
 
     ; 设置ctx16的U-mode和S-mode异常向量
     setrd   rd2, ctx16_u_mode_excp_handler
@@ -338,17 +338,16 @@ os_init:
 
     ; 开启各上下文的全局异常掩码，允许U-mode和S-mode异常
     setrd   rd2, 1
-    ctx2rc  ctx2_u_mode_global_ctx_mask, rd2
-    ctx2rc  ctx2_s_mode_global_ctx_mask, rd2
+    ctx2rc  ctx0_u_mode_global_ctx_mask, rd2
     ctx2rc  ctx16_u_mode_global_ctx_mask, rd2
     ctx2rc  ctx16_s_mode_global_ctx_mask, rd2
     ctx2rc  ctx62_u_mode_global_ctx_mask, rd2
     ctx2rc  ctx62_s_mode_global_ctx_mask, rd2
 
-; ===== ctx2异常向量入口（U-mode） =====
-ctx2_u_mode_excp_handler:
+; ===== ctx0异常向量入口（U-mode） =====
+ctx0_u_mode_excp_handler:
     ; 读取异常原因
-    ctx2rd  ctx2_excp_cause, rd_cause
+    ctx2rd  ctx0_excp_cause, rd_cause
 
     ; 判断异常类型并分发
     beq     rd_cause, 1, syscall_handler    ; SYSCALL
@@ -387,7 +386,7 @@ ctx62_s_mode_excp_handler:
 
 ; ===== 异常处理函数 =====
 syscall_handler:
-    ctx2rd  ctx2_excp_cause_ip, rd_return_addr      ; 读取返回地址
+    ctx2rd  ctx0_excp_cause_ip, rd_return_addr      ; 读取返回地址
     ; ... 处理系统调用 ...
     escape  ctx0, 0
 

@@ -438,11 +438,11 @@ ctx2rc  ctx16_timer_dir, rd2
 ; 设置定时器0的初始值（rc=8对应定时器0）
 ctx2rc  ctx16_timer_regs[0], rd2
 
-; 读出s_mode_excp_cause_mask当前值，将第0位清零（允许触发），再写回
-ctx2rd  ctx16_s_mode_excp_cause_mask, rd2
+; 读出timer_mask当前值，将第0位清零（允许触发），再写回
+ctx2rd  ctx16_timer_mask, rd2
 setrd   rd3, ~(1<<0)
 and     rd2, rd2, rd3
-ctx2rc  ctx16_s_mode_excp_cause_mask, rd2
+ctx2rc  ctx16_timer_mask, rd2
 ```
 
 ### 示例：电源管理

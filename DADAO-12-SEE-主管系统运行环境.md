@@ -181,8 +181,12 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
-| 8 | 1 | ptbr enable | ctx4_ptbr_enable | 0表示disable对应的ptbr；1表示enable对应的ptbr；初始值为全0 |
-| 8 | 3 | cache enable | ctx4_cache_enable | 0表示对应的ptbr访问memory不需要经过cache，1表示对应的ptbr访问需要经过cache |
+| 8 | 0 | ptbr u-mode perm | ctx4_ptbr_u_mode_perm | 0表示U-mode不能访问该ptbr对应的虚存地址，1表示可以访问 |
+| 8 | 1 | ptbr b-mode perm | ctx4_ptbr_b_mode_perm | 0表示B-mode不能访问该ptbr对应的虚存地址，1表示可以访问 |
+| 8 | 2 | ptbr s-mode perm | ctx4_ptbr_s_mode_perm | 0表示S-mode不能访问该ptbr对应的虚存地址，1表示可以访问 |
+| 8 | 3 | ptbr h-mode perm | ctx4_ptbr_h_mode_perm | 0表示H-mode不能访问该ptbr对应的虚存地址，1表示可以访问 |
+| 8 | 8 | ptbr enable | ctx4_ptbr_enable | 0表示disable对应的ptbr；1表示enable对应的ptbr；初始值为全0 |
+| 8 | 9 | cache enable | ctx4_cache_enable | 0表示对应的ptbr访问memory不需要经过cache，1表示对应的ptbr访问需要经过cache |
 | 9 | 0-63 | ptbr regs | ctx4_ptbr_regs[0..63] | 页表基址寄存器 |
 | 10 | 1 | tlb enable | ctx4_tlb_enable | 0表示对应的ptbr没有tlb，1表示对应的ptbr有tlb（由硬件设置初始值） |
 | 10 | 2 | tlb invalid addr | ctx4_tlb_invalid_addr | 使对应虚拟地址的tlb表项无效；低15位固定为0，写入无效 |

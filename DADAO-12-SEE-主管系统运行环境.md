@@ -412,11 +412,15 @@ timer_handler:
 
 ### 示例：TLB无效化
 
-通过 `ctx2rc` 指令向地址转换部件写入特定控制值可实现TLB无效化：
+通过向 `ctx4_tlb_invalid_addr` 写入虚拟地址使对应TLB表项无效。缺省失效区域为普通页大小（64K），可通过 `ctx4_tlb_invalid_size` 指定区域大小。
 
 ```simrisc
-; 使指定ptbr的所有TLB无效
-ctx2rc  ctx4_ptbr_regs[ptbr_num], rd_zero
+; 使虚拟地址 addr 对应的单个普通页TLB表项无效
+ctx2rc  ctx4_tlb_invalid_addr, rd_addr
+
+; 使虚拟地址 addr 对应的扩展区域TLB表项无效
+ctx2rc  ctx4_tlb_invalid_size, rd_size
+ctx2rc  ctx4_tlb_invalid_addr, rd_addr
 ```
 
 ### 示例：进程上下文切换

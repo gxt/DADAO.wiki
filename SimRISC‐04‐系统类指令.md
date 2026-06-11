@@ -75,6 +75,20 @@ ctx2rc    ctxN, cghb, rchc, rdhd
 ctx2rc 是将 rdhd 的值设置到 ctxN-cghb-rchc 中。
 ctx2rd 是将 ctxN-cghb-rchc 的值设置到 rdhd 中。
 
+为简化汇编代码的编写，寄存器传输指令支持一种简化的操作数写法，将 `ctxN, cghb, rchc` 三个参数合并为 `ctxN_regname` 的形式，其中 `regname` 为寄存器名称（即 SEE 文档 regname 列中的名称）。汇编器会根据寄存器名称自动查找对应的 cg 和 rc 编号，展开为标准的三个操作数格式。
+
+```simrisc
+; 简化写法（推荐）
+ctx2rd  ctx0_excp_cause_ip, rd2    ; 读取ctx0的excp_cause_ip到rd2
+ctx2rc  ctx63_power_ctrl, rd2      ; 将rd2写入ctx63的power control寄存器
+
+; 等价的标准写法
+ctx2rd  ctx0, 5, 3, rd2
+ctx2rc  ctx63, 8, 1, rd2
+```
+
+这种简化写法使代码更具可读性，程序员无需记忆每个寄存器的cg和rc编号，直接通过寄存器名称即可定位目标寄存器。
+
 ### SRAM块传输指令
 
 这类指令用于上下文的内部存储与内存之间的块传输，要求64字节对齐，并且是64字节的倍数。

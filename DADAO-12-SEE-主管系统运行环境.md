@@ -447,16 +447,16 @@ and     rd2, rd2, rd3
 ctx2rc  ctx16_timer_mask, rd2
 ```
 
-### 示例：电源管理
+### 示例：电源关闭
 
-通过配置ctx63的power control寄存器实现系统电源管理：
+通过向 `ctx63_power_ctrl` 写入1关闭系统电源：
 
 ```simrisc
-; 执行halt，暂停当前hart
-ctx2rc  ctx63_power_ctrl, rd_halt
+; 将1赋值给rd2
+setrd   rd2, 1
 
-; 执行poweroff，关闭系统
-ctx2rc  ctx63_power_ctrl, rd_poweroff
+; 写入power control寄存器，关闭系统电源
+ctx2rc  ctx63_power_ctrl, rd2
 ```
 
 ### 示例：U-mode异常进入与退出

@@ -22,6 +22,7 @@ VA[15..0] -> 页内偏移（普通页大小 64KB）
 | bit7        | READ        | R      | 0不可读，1可读           |
 | bit6        | WRITE       | W      | 0不可写，1可写           |
 | bit5        | EXEC        | X      | 0不可执行，1可执行         |
+| bit4        | Global       | G      | 0表示非全局的tlb invalid，会将该页表项从tlb中无效，1表示不会 |
 | bit3        | Access      | A      | 0未被访问，1有访问         |
 | bit2        | Dirty       | D      | 0未被修改，1有修改         |
 | bit1        | Superpage   | SP     | 0不是超页，1是超页（仅L1时有效） |
@@ -36,6 +37,7 @@ VA[15..0] -> 页内偏移（普通页大小 64KB）
 | bit7        | READ        | R      | 0不可读，1可读           |
 | bit6        | WRITE       | W      | 0不可写，1可写           |
 | bit5        | EXEC        | X      | 0不可执行，1可执行         |
+| bit4        | Global       | G      | 0表示非全局的tlb invalid，会将该页表项从tlb中无效，1表示不会 |
 | bit3        | Access      | A      | 0未被访问，1有访问         |
 | bit2        | Dirty       | D      | 0未被修改，1有修改         |
 | bit0        | Present     | P      | 0无效，1有效            |

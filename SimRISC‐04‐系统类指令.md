@@ -123,10 +123,10 @@ LR 指令是 Load Reserved 的缩写，读取保留；SC 指令是 Store Conditi
 操作数类型为：`orrr`
 
 ```simrisc
-lro_nn   rd0, rdhc, rbhd
-lro_an   rd0, rdhc, rbhd
-lro_nr   rd0, rdhc, rbhd
-lro_ar   rd0, rdhc, rbhd
+lro_nn   rd2, rdhc, rbhd
+lro_an   rd2, rdhc, rbhd
+lro_nr   rd2, rdhc, rbhd
+lro_ar   rd2, rdhc, rbhd
 
 sco_nn   rdhb, rdhc, rbhd
 sco_an   rdhb, rdhc, rbhd

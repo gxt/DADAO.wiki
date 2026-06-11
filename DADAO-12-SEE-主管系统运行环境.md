@@ -321,26 +321,26 @@ escape  ctx3, 0
 ; ===== 系统初始化 =====
 os_init:
     ; 设置ctx2的U-mode异常向量（从U-mode陷入时跳转到ctx2_excp_handler）
-    setrd   rd0, ctx2_excp_handler
-    ctx2rc  ctx2_u_mode_excp_vector, rd0
+    setrd   rd2, ctx2_excp_handler
+    ctx2rc  ctx2_u_mode_excp_vector, rd2
 
     ; 设置ctx16的U-mode和S-mode异常向量
-    setrd   rd0, ctx16_excp_handler
-    ctx2rc  ctx16_u_mode_excp_vector, rd0
-    ctx2rc  ctx16_s_mode_excp_vector, rd0
+    setrd   rd2, ctx16_excp_handler
+    ctx2rc  ctx16_u_mode_excp_vector, rd2
+    ctx2rc  ctx16_s_mode_excp_vector, rd2
 
     ; 设置ctx62的U-mode和S-mode异常向量
-    setrd   rd0, ctx62_excp_handler
-    ctx2rc  ctx62_u_mode_excp_vector, rd0
-    ctx2rc  ctx62_s_mode_excp_vector, rd0
+    setrd   rd2, ctx62_excp_handler
+    ctx2rc  ctx62_u_mode_excp_vector, rd2
+    ctx2rc  ctx62_s_mode_excp_vector, rd2
 
     ; 开启各上下文的全局异常掩码，允许U-mode和S-mode异常
-    setrd   rd0, 1
-    ctx2rc  ctx2_u_mode_global_ctx_mask, rd0
-    ctx2rc  ctx2_s_mode_global_ctx_mask, rd0
-    ctx2rc  ctx16_u_mode_global_ctx_mask, rd0
-    ctx2rc  ctx16_s_mode_global_ctx_mask, rd0
-    ctx2rc  ctx62_u_mode_global_ctx_mask, rd0
+    setrd   rd2, 1
+    ctx2rc  ctx2_u_mode_global_ctx_mask, rd2
+    ctx2rc  ctx2_s_mode_global_ctx_mask, rd2
+    ctx2rc  ctx16_u_mode_global_ctx_mask, rd2
+    ctx2rc  ctx16_s_mode_global_ctx_mask, rd2
+    ctx2rc  ctx62_u_mode_global_ctx_mask, rd2
     ctx2rc  ctx62_s_mode_global_ctx_mask, rd0
 
 ; ===== ctx2异常向量入口 =====
@@ -504,12 +504,12 @@ trap    ctx0, syscall_num   ; syscall_num为系统调用编号
 
 ```simrisc
 ; 系统调用封装：read(fd, buf, count)
-; rd0 = fd, rd1 = buf, rd2 = count
+; rd2 = fd, rd3 = buf, rd4 = count
 sys_read:
     ; 设置系统调用参数
-    ctx2rc  ctx0_scratch_regs[0], rd0     ; 保存fd
-    ctx2rc  ctx0_scratch_regs[1], rd1     ; 保存buf
-    ctx2rc  ctx0_scratch_regs[2], rd2     ; 保存count
+    ctx2rc  ctx0_scratch_regs[0], rd2     ; 保存fd
+    ctx2rc  ctx0_scratch_regs[1], rd3     ; 保存buf
+    ctx2rc  ctx0_scratch_regs[2], rd4     ; 保存count
     ; 发起系统调用，syscall编号为1
     trap    ctx0, 1
     ; 从scratch_regs[3]获取返回值
@@ -518,9 +518,9 @@ sys_read:
 
 ; 系统调用封装：write(fd, buf, count)
 sys_write:
-    ctx2rc  ctx0_scratch_regs[0], rd0
-    ctx2rc  ctx0_scratch_regs[1], rd1
-    ctx2rc  ctx0_scratch_regs[2], rd2
+    ctx2rc  ctx0_scratch_regs[0], rd2
+    ctx2rc  ctx0_scratch_regs[1], rd3
+    ctx2rc  ctx0_scratch_regs[2], rd4
     trap    ctx0, 2
     ctx2rd  ctx0_scratch_regs[3], rd_return
     ret
@@ -550,7 +550,7 @@ sys_write:
 ; 应用程序主循环
 loop:
     ; 执行计算任务
-    add     rd0, rd1, rd2
+    add     rd3, rd1, rd2
 
     ; 发起系统调用
     trap    ctx0, 1             ; syscall编号1

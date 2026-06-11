@@ -410,22 +410,6 @@ timer_handler:
     escape  ctx16, 0
 ```
 
-### 示例：MMU初始化
-
-MMU的启用需配置地址转换部件（ctx4）的相关寄存器，包括页表基址寄存器、页范围寄存器及MMU使能寄存器：
-
-```simrisc
-; 设置页表基址（PTBR）
-ctx2rc  ctx4_ptbr_regs[ptbr_num], rd_ptbr_addr
-
-; 设置页范围
-ctx2rc  ctx4_page_range_begin, rd_range_begin
-ctx2rc  ctx4_page_range_end, rd_range_end
-
-; 使能MMU（设置ptbr enable寄存器为1）
-ctx2rc  ctx4_ptbr_enable, rd_enable
-```
-
 ### 示例：TLB无效化
 
 通过 `ctx2rc` 指令向地址转换部件写入特定控制值可实现TLB无效化：

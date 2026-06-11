@@ -423,31 +423,6 @@ ctx2rc  ctx4_tlb_invalid_size, rd_size
 ctx2rc  ctx4_tlb_invalid_addr, rd_addr
 ```
 
-### 示例：进程上下文切换
-
-保存当前进程的寄存器状态，加载新进程的上下文：
-
-```simrisc
-; 保存当前进程的暂存寄存器
-ctx2rd  ctx0_scratch_regs[0], rd_proc_state_0
-ctx2rd  ctx0_scratch_regs[1], rd_proc_state_1
-; ... 保存更多寄存器 ...
-
-; 保存当前进程的PTBR
-ctx2rd  ctx4_ptbr_regs[ptbr_num], rd_old_ptbr
-
-; 加载新进程的PTBR
-ctx2rc  ctx4_ptbr_regs[ptbr_num], rd_new_ptbr
-
-; 恢复新进程的暂存寄存器
-ctx2rc  ctx0_scratch_regs[0], rd_new_state_0
-ctx2rc  ctx0_scratch_regs[1], rd_new_state_1
-; ... 恢复更多寄存器 ...
-
-; 返回到新进程
-escape  ctx0, 0
-```
-
 ### 示例：定时器配置
 
 通过配置ctx16（性能计数部件）的相关寄存器实现定时器功能：

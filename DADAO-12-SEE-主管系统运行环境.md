@@ -447,7 +447,6 @@ and     rd2, rd2, rd3
 ctx2rc  ctx16_timer_mask, rd2
 ```
 
-### 示例：电源关闭
 
 通过向 `ctx63_power_ctrl` 写入1关闭系统电源：
 
@@ -459,105 +458,4 @@ setrd   rd2, 1
 ctx2rc  ctx63_power_ctrl, rd2
 ```
 
-### 示例：U-mode异常进入与退出
-
-用户模式（U-mode）下发生异常时，硬件自动执行以下操作序列：
-
-1. **保存现场**：`excp_prev_run_mode` 记录当前运行模式（U-mode），`excp_prev_ctx_mask` 保存当前上下文环境掩码
-2. **模式切换**：查询 `U-mode switch run mode` 寄存器切换为目标运行模式（缺省为S-mode），查询 `U-mode switch ctx mask` 确定目标上下文掩码
-3. **保存异常信息**：`excp_cause_ip` 记录发生异常的指令地址，`excp_cause_id` 记录异常编号，`excp_cause_info` 保存辅助信息
-4. **更新异常掩码**：将 `U-mode excp cause mask` 更新为对应的 `switch ctx mask` 值
-5. **跳转至异常向量**：根据 `U-mode excp vector` 寄存器指示的地址跳转到异常处理程序
-
-异常退出时，通过 `escape` 指令返回用户模式：
-
-```simrisc
-escape  ctx0, 0     ; 返回到U-mode，重新执行触发指令（同步异常）
-escape  ctx0, 4     ; 返回到U-mode，继续执行下一条（异步中断）
-```
-
-### 示例：系统调用发起
-
-用户程序通过 `trap` 指令向操作系统请求服务：
-
-```simrisc
-; 发起系统调用
-trap    ctx0, syscall_num   ; syscall_num为系统调用编号
-; 返回后继续执行
-```
-
-注意：`trap` 指令在用户模式下 `ctxN` 必须为 `ctx0`，否则触发非法指令异常。
-
-### 示例：系统调用封装
-
-将系统调用封装为库函数，方便应用程序调用：
-
-```simrisc
-; 系统调用封装：read(fd, buf, count)
-; rd2 = fd, rd3 = buf, rd4 = count
-sys_read:
-    ; 设置系统调用参数
-    ctx2rc  ctx0_scratch_regs[0], rd2     ; 保存fd
-    ctx2rc  ctx0_scratch_regs[1], rd3     ; 保存buf
-    ctx2rc  ctx0_scratch_regs[2], rd4     ; 保存count
-    ; 发起系统调用，syscall编号为1
-    trap    ctx0, 1
-    ; 从scratch_regs[3]获取返回值
-    ctx2rd  ctx0_scratch_regs[3], rd_return
-    ret
-
-; 系统调用封装：write(fd, buf, count)
-sys_write:
-    ctx2rc  ctx0_scratch_regs[0], rd2
-    ctx2rc  ctx0_scratch_regs[1], rd3
-    ctx2rc  ctx0_scratch_regs[2], rd4
-    trap    ctx0, 2
-    ctx2rd  ctx0_scratch_regs[3], rd_return
-    ret
-```
-
-### 示例：沙盒模式程序
-
-沙盒模式（B-mode）下运行受限应用程序，资源访问受限：
-
-```simrisc
-; B-mode应用程序入口
-; 该模式下只能访问ctx1，无法访问其他上下文
-; 尝试访问ctx0的异常向量会触发非法指令异常
-
-    ; 发起系统调用（允许）
-    trap    ctx0, 1
-
-    ; 尝试直接访问主管模式寄存器（不允许，触发异常）
-    ctx2rd  ctx2_b_mode_global_ctx_mask, rd_prohibited   ; B-mode无权访问！触发ILLI异常
-```
-
-### 示例：用户主循环
-
-应用程序主循环结构，包含系统调用和定时器中断处理：
-
-```simrisc
-; 应用程序主循环
-loop:
-    ; 执行计算任务
-    add     rd3, rd1, rd2
-
-    ; 发起系统调用
-    trap    ctx0, 1             ; syscall编号1
-
-    ; 定时器中断到来时，硬件自动保存上下文并跳转到异常向量，
-    ; 中断处理完成后自动返回此处继续执行
-
-    brnz    rd_continue, loop   ; 继续循环
-```
-
-### 示例：上下文切换机制
-
-异常发生时，硬件自动保存当前运行模式到 `excp_prev_run_mode`，并根据 `switch run mode` 寄存器切换运行模式。系统调用场景下切换到S-mode；定时器中断场景下切换到S-mode。
-
-异常退出时，执行 `escape` 指令，依据 `imms18` 计算出目标地址（epc + offset），同时恢复当前运行模式的 `excp cause mask` 和运行模式：
-
-```simrisc
-escape  ctx0, 0     ; 返回到当前上下文环境的epc地址（同步异常）
-escape  ctx0, 4     ; 返回到epc+4地址（异步中断）
-```
+### 示例：电源关闭

@@ -298,16 +298,16 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
 ; 将S-mode值（2）加载到rd2
 setrd   rd2, 2
 ; 设置ctx3的excp_prev_run_mode为S-mode
-ctx2rc  ctx3, 5, 0, rd2
+ctx2rc  ctx3_excp_prev_run_mode, rd2
 
 ; 设置excp_prev_ctx_mask为全1（不允许任何上下文发生异常）
 setrd   rd2, -1
-ctx2rc  ctx3, 5, 1, rd2
+ctx2rc  ctx3_excp_prev_ctx_mask, rd2
 
 ; 将主管模式入口地址加载到rd2，因尚未开启ptbr，应为物理地址
 setrd   rd2, target_addr
 ; 设置ctx3的excp_cause_ip为主管模式入口地址
-ctx2rc  ctx3, 5, 3, rd2
+ctx2rc  ctx3_excp_cause_ip, rd2
 
 ; 执行 escape 跳转到主管模式入口地址，并切换到主管模式，同时，不允许任何上下文环境发生异常
 escape  ctx3, 0
@@ -322,31 +322,31 @@ escape  ctx3, 0
 os_init:
     ; 设置ctx2的U-mode异常向量（从U-mode陷入时跳转到ctx2_excp_handler）
     setrd   rd0, ctx2_excp_handler
-    ctx2rc  ctx2, 0, 10, rd0
+    ctx2rc  ctx2_u_mode_excp_vector, rd0
 
     ; 设置ctx16的U-mode和S-mode异常向量
     setrd   rd0, ctx16_excp_handler
-    ctx2rc  ctx16, 0, 10, rd0
-    ctx2rc  ctx16, 2, 10, rd0
+    ctx2rc  ctx16_u_mode_excp_vector, rd0
+    ctx2rc  ctx16_s_mode_excp_vector, rd0
 
     ; 设置ctx62的U-mode和S-mode异常向量
     setrd   rd0, ctx62_excp_handler
-    ctx2rc  ctx62, 0, 10, rd0
-    ctx2rc  ctx62, 2, 10, rd0
+    ctx2rc  ctx62_u_mode_excp_vector, rd0
+    ctx2rc  ctx62_s_mode_excp_vector, rd0
 
     ; 开启各上下文的全局异常掩码，允许U-mode和S-mode异常
     setrd   rd0, 1
-    ctx2rc  ctx2, 0, 1, rd0        ; ctx2 U-mode global ctx mask
-    ctx2rc  ctx2, 2, 1, rd0        ; ctx2 S-mode global ctx mask
-    ctx2rc  ctx16, 0, 1, rd0       ; ctx16 U-mode global ctx mask
-    ctx2rc  ctx16, 2, 1, rd0       ; ctx16 S-mode global ctx mask
-    ctx2rc  ctx62, 0, 1, rd0       ; ctx62 U-mode global ctx mask
-    ctx2rc  ctx62, 2, 1, rd0       ; ctx62 S-mode global ctx mask
+    ctx2rc  ctx2_u_mode_global_ctx_mask, rd0
+    ctx2rc  ctx2_s_mode_global_ctx_mask, rd0
+    ctx2rc  ctx16_u_mode_global_ctx_mask, rd0
+    ctx2rc  ctx16_s_mode_global_ctx_mask, rd0
+    ctx2rc  ctx62_u_mode_global_ctx_mask, rd0
+    ctx2rc  ctx62_s_mode_global_ctx_mask, rd0
 
 ; ===== ctx2异常向量入口 =====
 ctx2_excp_handler:
     ; 读取异常原因
-    ctx2rd  ctx2, 5, 2, rd_cause
+    ctx2rd  ctx2_excp_cause, rd_cause
 
     ; 判断异常类型并分发
     beq     rd_cause, 1, syscall_handler    ; SYSCALL
@@ -357,21 +357,21 @@ ctx2_excp_handler:
 
 ; ===== ctx16异常向量入口 =====
 ctx16_excp_handler:
-    ctx2rd  ctx16, 5, 2, rd_cause
+    ctx2rd  ctx16_excp_cause, rd_cause
     beq     rd_cause, 8, watchdog_handler    ; WATCHDOG
     beq     rd_cause, 9, timer_handler        ; LOCAL TIMER
     escape  ctx0, 0
 
 ; ===== ctx62异常向量入口 =====
 ctx62_excp_handler:
-    ctx2rd  ctx62, 5, 2, rd_cause
+    ctx2rd  ctx62_excp_cause, rd_cause
     ; UART中断根据中断源分发
     ; bit 32-63 对应 UART0-UART31
     escape  ctx0, 0
 
 ; ===== 异常处理函数 =====
 syscall_handler:
-    ctx2rd  ctx2, 5, 3, rd_return_addr      ; 读取返回地址
+    ctx2rd  ctx2_excp_cause_ip, rd_return_addr      ; 读取返回地址
     ; ... 处理系统调用 ...
     escape  ctx0, 0
 
@@ -398,14 +398,14 @@ MMU的启用需配置地址转换部件（ctx4）的相关寄存器，包括页�
 
 ```simrisc
 ; 设置页表基址（PTBR）
-ctx2rc  ctx4, 2, ptbr_num, rd_ptbr_addr
+ctx2rc  ctx4_ptbr_regs[ptbr_num], rd_ptbr_addr
 
 ; 设置页范围
-ctx2rc  ctx4, 7, 7, rd_range_begin
-ctx2rc  ctx4, 7, 8, rd_range_end
+ctx2rc  ctx4_page_range_begin, rd_range_begin
+ctx2rc  ctx4_page_range_end, rd_range_end
 
 ; 使能MMU（设置ptbr enable寄存器为1）
-ctx2rc  ctx4, 7, 4, rd_enable
+ctx2rc  ctx4_ptbr_enable, rd_enable
 ```
 
 ### 示例：TLB无效化
@@ -414,7 +414,7 @@ ctx2rc  ctx4, 7, 4, rd_enable
 
 ```simrisc
 ; 使指定ptbr的所有TLB无效
-ctx2rc  ctx4, 2, ptbr_num, rd_zero
+ctx2rc  ctx4_ptbr_regs[ptbr_num], rd_zero
 ```
 
 ### 示例：进程上下文切换
@@ -423,19 +423,19 @@ ctx2rc  ctx4, 2, ptbr_num, rd_zero
 
 ```simrisc
 ; 保存当前进程的暂存寄存器
-ctx2rd  ctx0, 6, 0, rd_proc_state_0
-ctx2rd  ctx0, 6, 1, rd_proc_state_1
+ctx2rd  ctx0_scratch_regs[0], rd_proc_state_0
+ctx2rd  ctx0_scratch_regs[1], rd_proc_state_1
 ; ... 保存更多寄存器 ...
 
 ; 保存当前进程的PTBR
-ctx2rd  ctx4, 2, ptbr_num, rd_old_ptbr
+ctx2rd  ctx4_ptbr_regs[ptbr_num], rd_old_ptbr
 
 ; 加载新进程的PTBR
-ctx2rc  ctx4, 2, ptbr_num, rd_new_ptbr
+ctx2rc  ctx4_ptbr_regs[ptbr_num], rd_new_ptbr
 
 ; 恢复新进程的暂存寄存器
-ctx2rc  ctx0, 6, 0, rd_new_state_0
-ctx2rc  ctx0, 6, 1, rd_new_state_1
+ctx2rc  ctx0_scratch_regs[0], rd_new_state_0
+ctx2rc  ctx0_scratch_regs[1], rd_new_state_1
 ; ... 恢复更多寄存器 ...
 
 ; 返回到新进程
@@ -448,13 +448,13 @@ escape  ctx0, 0
 
 ```simrisc
 ; 设置定时器计数方向为递减
-ctx2rc  ctx16, 9, 6, rd_dir
+ctx2rc  ctx16_timer_dir, rd_dir
 
 ; 设置定时器初始值
-ctx2rc  ctx16, 9, 8, rd_timer0
+ctx2rc  ctx16_timer_regs, rd_timer0
 
 ; 使能定时器对应的excp cause mask（从S-mode陷入时使用）
-ctx2rc  ctx16, 2, 5, rd_timer_mask
+ctx2rc  ctx16_s_mode_excp_cause_mask, rd_timer_mask
 ```
 
 ### 示例：电源管理
@@ -463,10 +463,10 @@ ctx2rc  ctx16, 2, 5, rd_timer_mask
 
 ```simrisc
 ; 执行halt，暂停当前hart
-ctx2rc  ctx63, 7, 4, rd_halt
+ctx2rc  ctx63_power_ctrl, rd_halt
 
 ; 执行poweroff，关闭系统
-ctx2rc  ctx63, 7, 4, rd_poweroff
+ctx2rc  ctx63_power_ctrl, rd_poweroff
 ```
 
 ### 示例：U-mode异常进入与退出
@@ -507,22 +507,22 @@ trap    ctx0, syscall_num   ; syscall_num为系统调用编号
 ; rd0 = fd, rd1 = buf, rd2 = count
 sys_read:
     ; 设置系统调用参数
-    ctx2rc  ctx0, 6, 0, rd0     ; 保存fd到scratch_regs[0]
-    ctx2rc  ctx0, 6, 1, rd1     ; 保存buf到scratch_regs[1]
-    ctx2rc  ctx0, 6, 2, rd2     ; 保存count到scratch_regs[2]
+    ctx2rc  ctx0_scratch_regs[0], rd0     ; 保存fd
+    ctx2rc  ctx0_scratch_regs[1], rd1     ; 保存buf
+    ctx2rc  ctx0_scratch_regs[2], rd2     ; 保存count
     ; 发起系统调用，syscall编号为1
     trap    ctx0, 1
     ; 从scratch_regs[3]获取返回值
-    ctx2rd  ctx0, 6, 3, rd_return
+    ctx2rd  ctx0_scratch_regs[3], rd_return
     ret
 
 ; 系统调用封装：write(fd, buf, count)
 sys_write:
-    ctx2rc  ctx0, 6, 0, rd0
-    ctx2rc  ctx0, 6, 1, rd1
-    ctx2rc  ctx0, 6, 2, rd2
+    ctx2rc  ctx0_scratch_regs[0], rd0
+    ctx2rc  ctx0_scratch_regs[1], rd1
+    ctx2rc  ctx0_scratch_regs[2], rd2
     trap    ctx0, 2
-    ctx2rd  ctx0, 6, 3, rd_return
+    ctx2rd  ctx0_scratch_regs[3], rd_return
     ret
 ```
 
@@ -539,7 +539,7 @@ sys_write:
     trap    ctx0, 1
 
     ; 尝试直接访问主管模式寄存器（不允许，触发异常）
-    ctx2rd  ctx2, 1, 1, rd_prohibited   ; B-mode无权访问ctx2的B-mode control！触发ILLI异常
+    ctx2rd  ctx2_b_mode_global_ctx_mask, rd_prohibited   ; B-mode无权访问！触发ILLI异常
 ```
 
 ### 示例：用户主循环

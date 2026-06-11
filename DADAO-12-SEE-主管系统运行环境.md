@@ -133,7 +133,7 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 |----|----|---------|---------|------|
 | 5 | 0 | excp prev run mode | ctxN_excp_prev_run_mode | 陷入该上下文环境前的运行模式 |
 | 5 | 1 | excp prev ctx mask | ctxN_excp_prev_ctx_mask | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发 |
-| 5 | 2 | excp cause id | ctxN_excp_cause | 异常编号/故障原因（硬件写） |
+| 5 | 2 | excp cause id | ctxN_excp_cause_id | 异常编号/故障原因（硬件写） |
 | 5 | 3 | excp cause ip | ctxN_excp_cause_ip | 异常发生前的指令指针 |
 | 5 | 4 | excp cause info | ctxN_excp_cause_info | 发生异常的辅助信息 |
 
@@ -280,7 +280,7 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
 4. **模式切换**：将运行模式和上下文环境掩码改为 `ctxN_x_mode_switch_run_mode` 和 `ctxN_x_mode_switch_ctx_mask` 寄存器的值
 5. **保存异常信息**：
     - `ctxN_excp_cause_ip`：发生异常的指令地址（同步异常为触发异常的指令地址，异步中断为下一条指令地址）
-    - `ctxN_excp_cause`：异常编号
+    - `ctxN_excp_cause_id`：异常编号
     - `ctxN_excp_cause_info`：异常辅助信息
 6. **跳转至异常向量**：跳转到 `ctxN_x_mode_excp_vector` 寄存器指示的异常处理程序地址
 
@@ -318,7 +318,7 @@ escape  ctx3, 0
 
 ### 示例：主管系统异常向量
 
-根据 `X-mode global ctx mask` 值，不同上下文环境应具有多个异常向量入口；发生异常，进入异常向量入口后，再根据 `ctxN_excp_cause` 寄存器中的异常原因，选择对应的处理函数进行处理。
+根据 `X-mode global ctx mask` 值，不同上下文环境应具有多个异常向量入口；发生异常，进入异常向量入口后，再根据 `ctxN_excp_cause_id` 寄存器中的异常原因，选择对应的处理函数进行处理。
 
 ```simrisc
 ; ===== 系统初始化 =====
@@ -350,7 +350,7 @@ os_init:
 ; ===== ctx0异常向量入口（U-mode） =====
 ctx0_u_mode_excp_handler:
     ; 读取异常原因
-    ctx2rd  ctx0_excp_cause, rd_cause
+    ctx2rd  ctx0_excp_cause_id, rd_cause
 
     ; 判断异常类型并分发
     beq     rd_cause, 1, syscall_handler    ; SYSCALL
@@ -361,28 +361,28 @@ ctx0_u_mode_excp_handler:
 
 ; ===== ctx16异常向量入口（U-mode） =====
 ctx16_u_mode_excp_handler:
-    ctx2rd  ctx16_excp_cause, rd_cause
+    ctx2rd  ctx16_excp_cause_id, rd_cause
     beq     rd_cause, 9, watchdog_handler    ; WATCHDOG
     beq     rd_cause, 10, timer_handler       ; LOCAL TIMER
     escape  ctx16, 0
 
 ; ===== ctx16异常向量入口（S-mode） =====
 ctx16_s_mode_excp_handler:
-    ctx2rd  ctx16_excp_cause, rd_cause
+    ctx2rd  ctx16_excp_cause_id, rd_cause
     beq     rd_cause, 9, watchdog_handler    ; WATCHDOG
     beq     rd_cause, 10, timer_handler       ; LOCAL TIMER
     escape  ctx16, 0
 
 ; ===== ctx62异常向量入口（U-mode） =====
 ctx62_u_mode_excp_handler:
-    ctx2rd  ctx62_excp_cause, rd_cause
+    ctx2rd  ctx62_excp_cause_id, rd_cause
     ; UART中断根据中断源分发
     ; bit 32-63 对应 UART0-UART31
     escape  ctx62, 0
 
 ; ===== ctx62异常向量入口（S-mode） =====
 ctx62_s_mode_excp_handler:
-    ctx2rd  ctx62_excp_cause, rd_cause
+    ctx2rd  ctx62_excp_cause_id, rd_cause
     ; UART中断根据中断源分发
     ; bit 32-63 对应 UART0-UART31
     escape  ctx62, 0
@@ -493,7 +493,7 @@ ctx2rc  ctx63_power_ctrl, rd_poweroff
 
 1. **保存现场**：`excp_prev_run_mode` 记录当前运行模式（U-mode），`excp_prev_ctx_mask` 保存当前上下文环境掩码
 2. **模式切换**：查询 `U-mode switch run mode` 寄存器切换为目标运行模式（缺省为S-mode），查询 `U-mode switch ctx mask` 确定目标上下文掩码
-3. **保存异常信息**：`excp_cause_ip` 记录发生异常的指令地址，`excp_cause` 记录异常编号，`excp_cause_info` 保存辅助信息
+3. **保存异常信息**：`excp_cause_ip` 记录发生异常的指令地址，`excp_cause_id` 记录异常编号，`excp_cause_info` 保存辅助信息
 4. **更新异常掩码**：将 `U-mode excp cause mask` 更新为对应的 `switch ctx mask` 值
 5. **跳转至异常向量**：根据 `U-mode excp vector` 寄存器指示的地址跳转到异常处理程序
 

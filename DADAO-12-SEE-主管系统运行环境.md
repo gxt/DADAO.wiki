@@ -447,6 +447,7 @@ and     rd2, rd2, rd3
 ctx2rc  ctx16_timer_mask, rd2
 ```
 
+### 示例：电源关闭
 
 通过向 `ctx63_power_ctrl` 写入1关闭系统电源：
 
@@ -457,5 +458,3 @@ setrd   rd2, 1
 ; 写入power control寄存器，关闭系统电源
 ctx2rc  ctx63_power_ctrl, rd2
 ```
-
-### 示例：电源关闭

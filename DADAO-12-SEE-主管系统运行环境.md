@@ -204,10 +204,10 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
-| 8 | 2 | cycle lo | ctx16_cycle_lo | 本地周期数低64位，每周期加1 |
-| 8 | 3 | cycle hi | ctx16_cycle_hi | 本地周期数高64位，每周期加1 |
-| 8 | 4 | insn lo | ctx16_insn_lo | 取指令计数低64位，每执行一条指令加1 |
-| 8 | 5 | insn hi | ctx16_insn_hi | 取指令计数高64位，每执行一条指令加1 |
+| 8 | 2 | cycle lo | ctx16_cycle_lo | 本地周期数低64位，每周期加1，溢出时高位（cycle hi）加1 |
+| 8 | 3 | cycle hi | ctx16_cycle_hi | 本地周期数高64位，低64位（cycle lo）溢出时加1 |
+| 8 | 4 | insn lo | ctx16_insn_lo | 取指令计数低64位，每执行一条指令加1，溢出时高位（insn hi）加1 |
+| 8 | 5 | insn hi | ctx16_insn_hi | 取指令计数高64位，低64位（insn lo）溢出时加1 |
 | 9 | 0 | watchdog pending | ctx16_watchdog_pending | 记录待处理的看门狗中断源，0表示无需处理，1表示待处理，缺省值为0 |
 | 9 | 1 | watchdog mask | ctx16_watchdog_mask | 看门狗掩码，0表示可以触发对应看门狗异常，1表示不能触发对应看门狗异常 |
 | 9 | 2 | watchdog dir | ctx16_watchdog_dir | 0为递减，1为递增；若结果为0，则触发中断 |

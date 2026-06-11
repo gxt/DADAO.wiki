@@ -463,12 +463,12 @@ ctx2rc  ctx4_tlb_invalid_addr, rd_addr
 ctx2rc  ctx4_tlb_invalid_size, rd_size
 ctx2rc  ctx4_tlb_invalid_addr, rd_addr
 
-; 使对应ptbr的所有TLB表项无效（包括global位）
+; 使对应ptbr的所有TLB表项无效（包括global位为1的TLB表项）
 setrd   rd_size, 2^42
 ctx2rc  ctx4_tlb_invalid_size, rd_size
 ctx2rc  ctx4_tlb_invalid_addr, rd_addr
 
-; 使所有ptbr的所有TLB表项无效（包括global位）
+; 使所有ptbr的所有TLB表项无效（包括global位为1的TLB表项）
 setrd   rd_size, 2^48
 ctx2rc  ctx4_tlb_invalid_size, rd_size
 ctx2rc  ctx4_tlb_invalid_addr, rd_addr

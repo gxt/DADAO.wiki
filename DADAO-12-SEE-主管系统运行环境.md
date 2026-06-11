@@ -462,6 +462,16 @@ ctx2rc  ctx4_tlb_invalid_addr, rd_addr
 ; 使虚拟地址 addr 对应的扩展区域TLB表项无效
 ctx2rc  ctx4_tlb_invalid_size, rd_size
 ctx2rc  ctx4_tlb_invalid_addr, rd_addr
+
+; 使对应ptbr的所有TLB表项无效（包括global位）
+setrd   rd_size, 2^42
+ctx2rc  ctx4_tlb_invalid_size, rd_size
+ctx2rc  ctx4_tlb_invalid_addr, rd_addr
+
+; 使所有ptbr的所有TLB表项无效（包括global位）
+setrd   rd_size, 2^48
+ctx2rc  ctx4_tlb_invalid_size, rd_size
+ctx2rc  ctx4_tlb_invalid_addr, rd_addr
 ```
 
 ### 示例：定时器配置

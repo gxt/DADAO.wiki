@@ -426,7 +426,7 @@ ctx2rc  ctx4_tlb_invalid_addr, rd_addr
 
 ### 示例：定时器配置
 
-通过配置ctx16（性能计数部件）的相关寄存器实现定时器功能。`ctx16_timer_dir` 和 `ctx16_timer_mask` 均为按位掩码寄存器，每位对应一个定时器。
+通过配置ctx16（性能计数部件）的相关寄存器实现定时器功能。`ctx16_timer_dir` 和 `ctx16_timer_mask` 均为按位掩码寄存器，每位对应一个定时器。下面的示例是对0号定时器的配置。
 
 ```simrisc
 ; 读出timer_dir当前值，将第0位置1（递减），再写回

@@ -204,7 +204,6 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
-| 8 | 0 | intr pending | ctx16_intr_pending | 记录待处理的异步中断源，0表示无需处理，1表示待处理，缺省值为0 |
 | 8 | 2 | cycle lo | ctx16_cycle_lo | 本地周期数低64位，每周期加1 |
 | 8 | 3 | cycle hi | ctx16_cycle_hi | 本地周期数高64位，每周期加1 |
 | 8 | 4 | insn lo | ctx16_insn_lo | 取指令计数低64位，每执行一条指令加1 |
@@ -231,7 +230,7 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
-| 8 | 0 | intr pending | ctx62_intr_pending | 记录待处理的异步中断源，0表示无需处理，1表示待处理，缺省值为0 |
+| 8 | 0 | uart pending | ctx62_uart_pending | 记录待处理的异步中断源，0表示无需处理，1表示待处理，缺省值为0 |
 | 8 | 1 | uart status | ctx62_uart_status | bit[i]=1表示对应uart有效，bit[i]=0表示对应uart无效；最多可支持32个uart（由硬件设置） |
 | 32 | 0-63 | uart0 regs | ctx62_uart0_regs[0..63] | 参照硬件协议 |
 | 33 | 0-63 | uart1 regs | ctx62_uart1_regs[0..63] | 参照硬件协议 |
@@ -257,7 +256,7 @@ UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。若寄存器
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
-| 8 | 0 | intr pending | ctx63_intr_pending | 记录待处理的异步中断源，0表示无需处理，1表示待处理，缺省值为0 |
+| 8 | 0 | pm pending | ctx63_pm_pending | 记录待处理的异步中断源，0表示无需处理，1表示待处理，缺省值为0 |
 | 8 | 1 | power ctrl | ctx63_power_ctrl | 最低位写1，执行halt/poweroff |
 
 **异常原因表**
@@ -279,7 +278,7 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
 2. **判断异常原因**：是否进入对应的上下文环境，需要判断对应上下文环境中的 `ctxN_x_mode_excp_cause_mask` 是否屏蔽了触发异常的异常原因
     - 如果异常原因被屏蔽，则忽略此次异常
     - 同步异常若被屏蔽，则引发该异常的指令无法被正确执行，其行为等价于空操作（no-op），将导致软件逻辑不可预测，需审慎配置异常掩码
-    - 异步中断若被屏蔽，则处于待处理状态（pending），并记录到 `ctxN_intr_pending` 寄存器中
+    - 异步中断若被屏蔽，则处于待处理状态（pending），并记录到 `ctxN_xxxx_pending` 寄存器中
 3. **保存现场**：`ctxN_excp_prev_run_mode` 记录异常前的运行模式，`ctxN_excp_prev_ctx_mask` 保存异常前的上下文环境掩码
 4. **模式切换**：将运行模式和上下文环境掩码改为 `ctxN_x_mode_switch_run_mode` 和 `ctxN_x_mode_switch_ctx_mask` 寄存器的值
 5. **保存异常信息**：

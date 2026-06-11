@@ -351,39 +351,39 @@ os_init:
 ; ===== ctx0异常向量入口（U-mode） =====
 ctx0_u_mode_excp_handler:
     ; 读取异常原因
-    ctx2rd  ctx0_excp_cause_id, rd_cause
+    ctx2rd  ctx0_excp_cause_id, rd2
 
     ; 判断异常类型并分发
-    beq     rd_cause, 1, syscall_handler    ; SYSCALL
-    beq     rd_cause, 2, illi_handler        ; ILLI
-    beq     rd_cause, 4, fpexcp_handler      ; FPEXCP
+    beq     rd2, 1, syscall_handler    ; SYSCALL
+    beq     rd2, 2, illi_handler        ; ILLI
+    beq     rd2, 4, fpexcp_handler      ; FPEXCP
     ; 默认：未处理异常
     escape  ctx0, 0
 
 ; ===== ctx16异常向量入口（U-mode） =====
 ctx16_u_mode_excp_handler:
-    ctx2rd  ctx16_excp_cause_id, rd_cause
-    beq     rd_cause, 9, watchdog_handler    ; WATCHDOG
-    beq     rd_cause, 10, timer_handler       ; LOCAL TIMER
+    ctx2rd  ctx16_excp_cause_id, rd2
+    beq     rd2, 9, watchdog_handler    ; WATCHDOG
+    beq     rd2, 10, timer_handler       ; LOCAL TIMER
     escape  ctx16, 0
 
 ; ===== ctx16异常向量入口（S-mode） =====
 ctx16_s_mode_excp_handler:
-    ctx2rd  ctx16_excp_cause_id, rd_cause
-    beq     rd_cause, 9, watchdog_handler    ; WATCHDOG
-    beq     rd_cause, 10, timer_handler       ; LOCAL TIMER
+    ctx2rd  ctx16_excp_cause_id, rd2
+    beq     rd2, 9, watchdog_handler    ; WATCHDOG
+    beq     rd2, 10, timer_handler       ; LOCAL TIMER
     escape  ctx16, 0
 
 ; ===== ctx62异常向量入口（U-mode） =====
 ctx62_u_mode_excp_handler:
-    ctx2rd  ctx62_excp_cause_id, rd_cause
+    ctx2rd  ctx62_excp_cause_id, rd2
     ; UART中断根据中断源分发
     ; bit 32-63 对应 UART0-UART31
     escape  ctx62, 0
 
 ; ===== ctx62异常向量入口（S-mode） =====
 ctx62_s_mode_excp_handler:
-    ctx2rd  ctx62_excp_cause_id, rd_cause
+    ctx2rd  ctx62_excp_cause_id, rd2
     ; UART中断根据中断源分发
     ; bit 32-63 对应 UART0-UART31
     escape  ctx62, 0

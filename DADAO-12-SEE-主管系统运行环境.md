@@ -23,8 +23,8 @@ VA[15..0] -> 页内偏移（普通页大小 64KB）
 | bit6        | WRITE       | W      | 0不可写，1可写           |
 | bit5        | EXEC        | X      | 0不可执行，1可执行         |
 | bit4        | Global       | G      | 0表示非全局的tlb invalid，会将该页表项从tlb中无效，1表示不会 |
-| bit3        | Access      | A      | 0未被访问，1有访问         |
-| bit2        | Dirty       | D      | 0未被修改，1有修改         |
+| bit3        | Access      | A      | 硬件置位；0未被访问，1有访问         |
+| bit2        | Dirty       | D      | 硬件置位；0未被修改，1有修改         |
 | bit1        | Superpage   | SP     | 0不是超页，1是超页（仅L1时有效） |
 | bit0        | Present     | P      | 0无效，1有效            |
 
@@ -40,8 +40,8 @@ VA[15..0] -> 页内偏移（普通页大小 64KB）
 | bit6        | WRITE       | W      | 0不可写，1可写           |
 | bit5        | EXEC        | X      | 0不可执行，1可执行         |
 | bit4        | Global       | G      | 0表示非全局的tlb invalid，会将该页表项从tlb中无效，1表示不会 |
-| bit3        | Access      | A      | 0未被访问，1有访问         |
-| bit2        | Dirty       | D      | 0未被修改，1有修改         |
+| bit3        | Access      | A      | 硬件置位；0未被访问，1有访问         |
+| bit2        | Dirty       | D      | 硬件置位；0未被修改，1有修改         |
 | bit0        | Present     | P      | 0无效，1有效            |
 
 普通页大小为2^16字节（64 KiB），划分为8个小页（SPF, Page Fragment），每个小页大小为2^13字节（8 KiB）。普通页的虚拟地址和物理地址需要 64 KiB 对齐，其内部小页 8 KiB 对齐。

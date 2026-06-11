@@ -155,7 +155,7 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 
 | excp cause | 名称      | 触发条件      | excp cause info                |
 | --------   | ------  | --------- | ---------                   |
-| `1 << 0`   | SYSCALL | 系统调用      | 指令编码                        |
+| `1 << 0`   | TRAP | 系统调用      | 指令编码                        |
 | `1 << 1`   | ILLI    | 非法指令      | 指令编码                        |
 | `1 << 2`   | UNDI    | 未定义指令     | 指令编码                        |
 | `1 << 3`   | FPEXCP  | 浮点异常      | 异常结果（浮点运算部件给出，通常为qNaN或sNaN） |
@@ -168,7 +168,7 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 
 | excp cause | 名称      | 触发条件      | excp cause info                |
 | --------   | ------  | --------- | ---------                   |
-| `1 << 0`   | SYSCALL | 系统调用      | 指令编码                        |
+| `1 << 0`   | TRAP | 系统调用      | 指令编码                        |
 | `1 << 1`   | ILLI    | 非法指令      | 指令编码                        |
 | `1 << 2`   | UNDI    | 未定义指令     | 指令编码                        |
 | `1 << 3`   | FPEXCP  | 浮点异常      | 异常结果（浮点运算部件给出，通常为qNaN或sNaN） |
@@ -355,7 +355,7 @@ ctx0_u_mode_excp_handler:
     ctx2rd  ctx0_excp_cause_id, rd2
 
     ; 判断异常类型并分发
-    beq     rd2, 1, syscall_handler    ; SYSCALL
+    beq     rd2, 1, syscall_handler    ; TRAP
     beq     rd2, 2, illi_handler        ; ILLI
     beq     rd2, 4, fpexcp_handler      ; FPEXCP
     ; 默认：未处理异常

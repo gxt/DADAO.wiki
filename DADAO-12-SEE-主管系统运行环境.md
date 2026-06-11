@@ -320,18 +320,20 @@ escape  ctx3, 0
 ```simrisc
 ; ===== 系统初始化 =====
 os_init:
-    ; 设置ctx2的U-mode异常向量（从U-mode陷入时跳转到ctx2_excp_handler）
-    setrd   rd2, ctx2_excp_handler
+    ; 设置ctx2的U-mode异常向量（从U-mode陷入时跳转到ctx2_u_mode_excp_handler）
+    setrd   rd2, ctx2_u_mode_excp_handler
     ctx2rc  ctx2_u_mode_excp_vector, rd2
 
     ; 设置ctx16的U-mode和S-mode异常向量
-    setrd   rd2, ctx16_excp_handler
+    setrd   rd2, ctx16_u_mode_excp_handler
     ctx2rc  ctx16_u_mode_excp_vector, rd2
+    setrd   rd2, ctx16_s_mode_excp_handler
     ctx2rc  ctx16_s_mode_excp_vector, rd2
 
     ; 设置ctx62的U-mode和S-mode异常向量
-    setrd   rd2, ctx62_excp_handler
+    setrd   rd2, ctx62_u_mode_excp_handler
     ctx2rc  ctx62_u_mode_excp_vector, rd2
+    setrd   rd2, ctx62_s_mode_excp_handler
     ctx2rc  ctx62_s_mode_excp_vector, rd2
 
     ; 开启各上下文的全局异常掩码，允许U-mode和S-mode异常
@@ -341,10 +343,10 @@ os_init:
     ctx2rc  ctx16_u_mode_global_ctx_mask, rd2
     ctx2rc  ctx16_s_mode_global_ctx_mask, rd2
     ctx2rc  ctx62_u_mode_global_ctx_mask, rd2
-    ctx2rc  ctx62_s_mode_global_ctx_mask, rd0
+    ctx2rc  ctx62_s_mode_global_ctx_mask, rd2
 
-; ===== ctx2异常向量入口 =====
-ctx2_excp_handler:
+; ===== ctx2异常向量入口（U-mode） =====
+ctx2_u_mode_excp_handler:
     ; 读取异常原因
     ctx2rd  ctx2_excp_cause, rd_cause
 
@@ -355,15 +357,29 @@ ctx2_excp_handler:
     ; 默认：未处理异常
     escape  ctx0, 0
 
-; ===== ctx16异常向量入口 =====
-ctx16_excp_handler:
+; ===== ctx16异常向量入口（U-mode） =====
+ctx16_u_mode_excp_handler:
     ctx2rd  ctx16_excp_cause, rd_cause
-    beq     rd_cause, 8, watchdog_handler    ; WATCHDOG
-    beq     rd_cause, 9, timer_handler        ; LOCAL TIMER
+    beq     rd_cause, 9, watchdog_handler    ; WATCHDOG
+    beq     rd_cause, 10, timer_handler       ; LOCAL TIMER
     escape  ctx0, 0
 
-; ===== ctx62异常向量入口 =====
-ctx62_excp_handler:
+; ===== ctx16异常向量入口（S-mode） =====
+ctx16_s_mode_excp_handler:
+    ctx2rd  ctx16_excp_cause, rd_cause
+    beq     rd_cause, 9, watchdog_handler    ; WATCHDOG
+    beq     rd_cause, 10, timer_handler       ; LOCAL TIMER
+    escape  ctx0, 0
+
+; ===== ctx62异常向量入口（U-mode） =====
+ctx62_u_mode_excp_handler:
+    ctx2rd  ctx62_excp_cause, rd_cause
+    ; UART中断根据中断源分发
+    ; bit 32-63 对应 UART0-UART31
+    escape  ctx0, 0
+
+; ===== ctx62异常向量入口（S-mode） =====
+ctx62_s_mode_excp_handler:
     ctx2rd  ctx62_excp_cause, rd_cause
     ; UART中断根据中断源分发
     ; bit 32-63 对应 UART0-UART31

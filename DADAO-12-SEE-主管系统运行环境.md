@@ -355,24 +355,31 @@ ctx0_u_mode_excp_handler:
     ctx2rd  ctx0_excp_cause_id, rd2
 
     ; 判断异常类型并分发
-    beq     rd2, 1, syscall_handler    ; TRAP
-    beq     rd2, 2, illi_handler        ; ILLI
-    beq     rd2, 8, fpexcp_handler      ; FPEXCP
+    setrd   rd3, 1
+    breq    rd2, rd3, syscall_handler    ; TRAP
+    setrd   rd3, 2
+    breq    rd2, rd3, illi_handler        ; ILLI
+    setrd   rd3, 8
+    breq    rd2, rd3, fpexcp_handler      ; FPEXCP
     ; 默认：未处理异常
     escape  ctx0, 4
 
 ; ===== ctx16异常向量入口（U-mode） =====
 ctx16_u_mode_excp_handler:
     ctx2rd  ctx16_excp_cause_id, rd2
-    beq     rd2, 512, watchdog_handler    ; WATCHDOG
-    beq     rd2, 1024, timer_handler       ; TIMER
+    setrd   rd3, 512
+    breq    rd2, rd3, watchdog_handler    ; WATCHDOG
+    setrd   rd3, 1024
+    breq    rd2, rd3, timer_handler       ; TIMER
     escape  ctx16, 0
 
 ; ===== ctx16异常向量入口（S-mode） =====
 ctx16_s_mode_excp_handler:
     ctx2rd  ctx16_excp_cause_id, rd2
-    beq     rd2, 512, watchdog_handler    ; WATCHDOG
-    beq     rd2, 1024, timer_handler       ; TIMER
+    setrd   rd3, 512
+    breq    rd2, rd3, watchdog_handler    ; WATCHDOG
+    setrd   rd3, 1024
+    breq    rd2, rd3, timer_handler       ; TIMER
     escape  ctx16, 0
 
 ; ===== ctx62异常向量入口（U-mode） =====

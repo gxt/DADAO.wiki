@@ -314,7 +314,7 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
    - 执行触发的同步异常：根据发生异常前的运行模式（U-mode/B-mode/S-mode/H-mode）分别判断进入 ctx0/ctx1/ctx2/ctx3 上下文环境
    - 访存触发的同步异常：判断应进入 ctx4 上下文环境
    - 异步中断：根据中断源判断进入对应的上下文环境
-2. **判断异常原因**：是否进入对应的上下文环境，需要判断对应上下文环境中的 `ctxN_x_mode_excp_cause_mask` 是否屏蔽了触发异常的异常原因
+2. **判断是否屏蔽**：检查该上下文环境中当前运行模式的 `excp_cause_mask` 是否屏蔽了该异常原因
     - 如果异常原因被屏蔽，则忽略此次异常
     - 同步异常若被屏蔽，则引发该异常的指令无法被正确执行，其行为等价于空操作（no-op），将导致软件逻辑不可预测，需审慎配置异常掩码
     - 异步中断若被屏蔽，则处于待处理状态（pending），并记录到 `ctxN_xxxx_pending` 寄存器中
@@ -326,12 +326,37 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
     - `ctxN_excp_cause_info`：异常辅助信息
 6. **跳转至异常向量**：跳转到 `ctxN_x_mode_excp_vector` 寄存器指示的异常处理程序地址
 
+```
+exception_entry(mode, cause, ctx):
+    if global_ctx_mask[ctx][mode] == 1:
+        return sync ? noop : pending
+
+    if excp_cause_mask[cause] == 1:
+        return sync ? noop : pending
+
+    excp_prev_run_mode  = mode
+    excp_prev_ctx_mask  = excp_cause_mask
+    excp_cause_mask     = switch_ctx_mask
+    excp_cause_ip       = fault_addr
+    excp_cause_id       = cause
+    excp_cause_info     = aux_info
+    jump                excp_vector
+```
+
 异常退出时，通过 `escape` 指令完成以下操作。`escape` 指令编码中指定了上下文环境编号 `ctxN`：
 
 1. **恢复上下文环境掩码**：根据 `ctxN_excp_prev_ctx_mask` 寄存器的值恢复上下文环境掩码
 2. **恢复运行模式**：依据 `ctxN_excp_prev_run_mode` 还原为异常发生前的运行模式
 3. **计算返回地址**：根据 `ctxN_excp_cause_ip` 寄存器的地址和 `escape` 指令的 `imms18` 作为偏移值，计算出返回地址
 4. **跳转返回**：跳转到计算出的返回地址继续执行
+
+```
+exception_exit(ctx):
+    excp_cause_mask  = excp_prev_ctx_mask
+    run_mode         = excp_prev_run_mode
+    pc               = excp_cause_ip + imms18
+    jump             pc
+```
 
 ## 6. 代码示例
 

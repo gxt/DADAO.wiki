@@ -314,7 +314,7 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
    - 执行触发的同步异常：根据发生异常前的运行模式（U-mode/B-mode/S-mode/H-mode）分别判断进入 ctx0/ctx1/ctx2/ctx3 上下文环境
    - 访存触发的同步异常：判断应进入 ctx4 上下文环境
    - 异步中断：根据中断源判断进入对应的上下文环境
-2. **判断是否屏蔽**：检查该上下文环境中当前运行模式的 `excp_cause_mask` 是否屏蔽了该异常原因
+2. **判断是否屏蔽**：检查该上下文环境中当前运行模式的 `ctxN_x_mode_excp_cause_mask` 是否屏蔽了该异常原因
     - 如果异常原因被屏蔽，则忽略此次异常
     - 同步异常若被屏蔽，则引发该异常的指令无法被正确执行，其行为等价于空操作（no-op），将导致软件逻辑不可预测，需审慎配置异常掩码
     - 异步中断若被屏蔽，则处于待处理状态（pending），并记录到 `ctxN_xxxx_pending` 寄存器中
@@ -327,24 +327,33 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
 6. **跳转至异常向量**：跳转到 `ctxN_x_mode_excp_vector` 寄存器指示的异常处理程序地址
 
 ```
-// 异常进入
-if global_ctx_mask[ctx][mode] == 1:
-    if sync:  instruction ← nop
-    else:     intr_pending[ctx] ← 1
+// 1. 判断上下文环境（异常固定隶属于某个上下文环境）
+if (ctxN_x_mode_global_ctx_mask & (1 << ctxN)) != 0:
+    if sync:  instruction ← nop               // 同步异常被屏蔽 → no-op
+    else:     ctxN_xxxx_pending ← (1 << cause) // 异步中断被屏蔽 → pending
     return
 
-if excp_cause_mask[cause] == 1:
+// 2. 判断是否屏蔽
+if (ctxN_x_mode_excp_cause_mask & (1 << cause)) != 0:
     if sync:  instruction ← nop
-    else:     intr_pending[ctx] ← 1
+    else:     ctxN_xxxx_pending ← (1 << cause)
     return
 
-excp_prev_run_mode  <= mode
-excp_prev_ctx_mask  <= excp_cause_mask
-excp_cause_mask     <= switch_ctx_mask
-excp_cause_ip       <= fault_addr
-excp_cause_id       <= cause
-excp_cause_info     <= aux_info
-pc                  <= excp_vector
+// 3. 保存现场
+ctxN_excp_prev_run_mode  <= inner_run_mode
+ctxN_excp_prev_ctx_mask  <= inner_ctx_mask
+
+// 4. 模式切换
+inner_run_mode           <= ctxN_x_mode_switch_run_mode
+inner_ctx_mask           <= ctxN_x_mode_switch_ctx_mask
+
+// 5. 保存异常信息
+ctxN_excp_cause_ip       <= inner_excp_cause_ip     // 同步异常为触发指令地址，异步中断为下一条指令地址
+ctxN_excp_cause_id       <= inner_excp_cause_id     // 异常编号
+ctxN_excp_cause_info     <= inner_excp_cause_info   // 异常辅助信息
+
+// 6. 跳转至异常向量
+inner_inst_pointer           <= ctxN_x_mode_excp_vector
 ```
 
 异常退出时，通过 `escape` 指令完成以下操作。`escape` 指令编码中指定了上下文环境编号 `ctxN`：
@@ -355,10 +364,12 @@ pc                  <= excp_vector
 4. **跳转返回**：跳转到计算出的返回地址继续执行
 
 ```
-// 异常退出
-excp_cause_mask  <= excp_prev_ctx_mask
-run_mode         <= excp_prev_run_mode
-pc               <= excp_cause_ip + (imms18 << 2)   // 指令4字节对齐
+// 1. 恢复上下文环境掩码
+inner_ctx_mask               <= ctxN_excp_prev_ctx_mask
+// 2. 恢复运行模式
+inner_run_mode               <= ctxN_excp_prev_run_mode
+// 3. 计算返回地址并跳转
+inner_inst_pointer           <= ctxN_excp_cause_ip + (imms18 << 2)
 ```
 
 ## 6. 代码示例

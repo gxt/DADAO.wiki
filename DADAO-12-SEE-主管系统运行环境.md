@@ -139,12 +139,15 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 
 ### 上下文环境配置寄存器
 
-每个上下文环境都有以下3个通用寄存器（cg=4）：
+每个上下文环境都有以下6个通用寄存器（cg=4）：
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
 | 4 | 0 | ctx id | ctxN_id | 上下文环境标识符 |
 | 4 | 1 | ctx version | ctxN_version | 版本号 |
+| 4 | 2 | ctx trap num | ctxN_trap_num | trap指令陷入该上下文环境的次数（硬件维护） |
+| 4 | 3 | ctx excp num | ctxN_excp_num | 非trap指令陷入该上下文环境的次数（硬件维护） |
+| 4 | 4 | ctx escape num | ctxN_escape_num | 通过escape退出该上下文环境的次数（硬件维护） |
 | 4 | 6 | ctx scratch regs num | ctxN_scratch_regs_num | 当前上下文环境的暂存寄存器数量，为实现上下文环境的切换，硬件实现至少2个暂存寄存器，最多64个 |
 
 ### 异常现场寄存器
@@ -306,13 +309,14 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
     - 如果异常原因被屏蔽，则忽略此次异常
     - 同步异常若被屏蔽，则引发该异常的指令无法被正确执行，其行为等价于空操作（no-op），将导致软件逻辑不可预测，需审慎配置异常掩码
     - 异步中断若被屏蔽，则处于待处理状态（pending），并记录到 `ctxN_xxxx_pending` 寄存器中
-5. **保存现场**：`ctxN_excp_prev_run_mode` 记录异常前的运行模式，`ctxN_excp_prev_ctx_mask` 保存异常前的上下文环境掩码
-6. **模式切换**：将运行模式和上下文环境掩码改为 `ctxN_x_mode_switch_run_mode` 和 `ctxN_x_mode_switch_ctx_mask` 寄存器的值
-7. **保存异常信息**：
+5. **更新陷入计数**：根据异常类型递增 `ctxN_trap_num`（trap 指令）或 `ctxN_excp_num`（其他异常）
+6. **保存现场**：`ctxN_excp_prev_run_mode` 记录异常前的运行模式，`ctxN_excp_prev_ctx_mask` 保存异常前的上下文环境掩码
+7. **模式切换**：将运行模式和上下文环境掩码改为 `ctxN_x_mode_switch_run_mode` 和 `ctxN_x_mode_switch_ctx_mask` 寄存器的值
+8. **保存异常信息**：
     - `ctxN_excp_cause_ip`：发生异常的指令地址（同步异常为触发异常的指令地址，异步中断为下一条指令地址）
     - `ctxN_excp_cause_id`：异常编号
     - `ctxN_excp_cause_info`：异常辅助信息
-8. **跳转至异常向量**：跳转到 `ctxN_x_mode_excp_vector` 寄存器指示的异常处理程序地址
+9. **跳转至异常向量**：跳转到 `ctxN_x_mode_excp_vector` 寄存器指示的异常处理程序地址
 
 ```
 // 1. 确定上下文环境（trap指令由参数ctxN指定目标ctx，其它同步异常按模式固定路由）
@@ -332,20 +336,26 @@ if (ctxN_excp_cause_nonmaskable & (1 << cause)) == 0:
         else:     ctxN_xxxx_pending ← (1 << cause)
         return
 
-// 5. 保存现场
+// 5. 更新陷入计数
+if cause == TRAP:
+    ctxN_trap_num      <= ctxN_trap_num + 1
+else:
+    ctxN_excp_num      <= ctxN_excp_num + 1
+
+// 6. 保存现场
 ctxN_excp_prev_run_mode  <= inner_run_mode
 ctxN_excp_prev_ctx_mask  <= inner_ctx_mask
 
-// 6. 模式切换
+// 7. 模式切换
 inner_run_mode           <= ctxN_x_mode_switch_run_mode
 inner_ctx_mask           <= ctxN_x_mode_switch_ctx_mask
 
-// 7. 保存异常信息
+// 8. 保存异常信息
 ctxN_excp_cause_ip       <= inner_excp_cause_ip     // 同步异常为触发指令地址，异步中断为下一条指令地址
 ctxN_excp_cause_id       <= inner_excp_cause_id     // 异常编号
 ctxN_excp_cause_info     <= inner_excp_cause_info   // 异常辅助信息
 
-// 8. 跳转至异常向量
+// 9. 跳转至异常向量
 inner_inst_pointer           <= ctxN_x_mode_excp_vector
 ```
 
@@ -353,14 +363,17 @@ inner_inst_pointer           <= ctxN_x_mode_excp_vector
 
 1. **恢复上下文环境掩码**：根据 `ctxN_excp_prev_ctx_mask` 寄存器的值恢复上下文环境掩码
 2. **恢复运行模式**：依据 `ctxN_excp_prev_run_mode` 还原为异常发生前的运行模式
-3. **计算返回地址并跳转**：根据 `ctxN_excp_cause_ip` 寄存器的地址和 `escape` 指令的 `imms18` 作为偏移值，计算出返回地址并跳转
+3. **更新退出计数**：`ctxN_escape_num` 递增 1
+4. **计算返回地址并跳转**：根据 `ctxN_excp_cause_ip` 寄存器的地址和 `escape` 指令的 `imms18` 作为偏移值，计算出返回地址并跳转
 
 ```
 // 1. 恢复上下文环境掩码
 inner_ctx_mask               <= ctxN_excp_prev_ctx_mask
 // 2. 恢复运行模式
 inner_run_mode               <= ctxN_excp_prev_run_mode
-// 3. 计算返回地址并跳转
+// 3. 更新退出计数
+ctxN_escape_num             <= ctxN_escape_num + 1
+// 4. 计算返回地址并跳转
 inner_inst_pointer           <= ctxN_excp_cause_ip + (imms18 << 2)
 ```
 

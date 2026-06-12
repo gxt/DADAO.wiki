@@ -81,7 +81,7 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 
 ### U-mode 寄存器
 
-每个上下文环境中针对用户模式（U-mode）有以下6个寄存器（cg=0）：
+每个上下文环境中针对用户模式（U-mode）有以下5个寄存器（cg=0）：
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
@@ -90,7 +90,6 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 | 0 | 9 | U-mode switch ctx mask | ctxN_u_mode_switch_ctx_mask | 从U-mode陷入该上下文环境时，采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
 | 0 | 10 | U-mode excp vector | ctxN_u_mode_excp_vector | 从U-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
 | 0 | 11 | U-mode excp cause mask | ctxN_u_mode_excp_cause_mask | 该上下文环境针对U-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
-| 0 | 12 | U-mode excp cause nonmaskable | ctxN_u_mode_excp_cause_nonmaskable | U-mode下不可屏蔽的异常原因掩码，置1对应异常原因不可屏蔽，缺省值为硬件实现确定 |
 
 `U-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
 
@@ -98,7 +97,7 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 
 ### B-mode 寄存器
 
-每个上下文环境中针对沙盒模式（B-mode）有以下6个寄存器（cg=1）：
+每个上下文环境中针对沙盒模式（B-mode）有以下5个寄存器（cg=1）：
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
@@ -107,13 +106,12 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 | 1 | 9 | B-mode switch ctx mask | ctxN_b_mode_switch_ctx_mask | 从B-mode陷入该上下文环境时，采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
 | 1 | 10 | B-mode excp vector | ctxN_b_mode_excp_vector | 从B-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
 | 1 | 11 | B-mode excp cause mask | ctxN_b_mode_excp_cause_mask | 该上下文环境针对B-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
-| 1 | 12 | B-mode excp cause nonmaskable | ctxN_b_mode_excp_cause_nonmaskable | B-mode下不可屏蔽的异常原因掩码，置1对应异常原因不可屏蔽，缺省值为硬件实现确定 |
 
 `B-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
 
 ### S-mode 寄存器
 
-每个上下文环境中针对主管模式（S-mode）有以下6个寄存器（cg=2）：
+每个上下文环境中针对主管模式（S-mode）有以下5个寄存器（cg=2）：
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
@@ -122,13 +120,12 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 | 2 | 9 | S-mode switch ctx mask | ctxN_s_mode_switch_ctx_mask | 从S-mode陷入该上下文环境时，采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
 | 2 | 10 | S-mode excp vector | ctxN_s_mode_excp_vector | 从S-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
 | 2 | 11 | S-mode excp cause mask | ctxN_s_mode_excp_cause_mask | 该上下文环境针对S-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
-| 2 | 12 | S-mode excp cause nonmaskable | ctxN_s_mode_excp_cause_nonmaskable | S-mode下不可屏蔽的异常原因掩码，置1对应异常原因不可屏蔽，缺省值为硬件实现确定 |
 
 `S-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
 
 ### H-mode 寄存器
 
-每个上下文环境中针对超管模式（H-mode）有以下6个寄存器（cg=3）：
+每个上下文环境中针对超管模式（H-mode）有以下5个寄存器（cg=3）：
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
@@ -137,7 +134,6 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 | 3 | 9 | H-mode switch ctx mask | ctxN_h_mode_switch_ctx_mask | 从H-mode陷入该上下文环境时，采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
 | 3 | 10 | H-mode excp vector | ctxN_h_mode_excp_vector | 从H-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
 | 3 | 11 | H-mode excp cause mask | ctxN_h_mode_excp_cause_mask | 该上下文环境针对H-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
-| 3 | 12 | H-mode excp cause nonmaskable | ctxN_h_mode_excp_cause_nonmaskable | H-mode下不可屏蔽的异常原因掩码，置1对应异常原因不可屏蔽，缺省值为硬件实现确定 |
 
 `H-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
 
@@ -153,7 +149,7 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 
 ### 异常现场寄存器
 
-每个上下文环境都有以下5个异常寄存器（cg=5）：
+每个上下文环境都有以下6个异常寄存器（cg=5）：
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
@@ -162,6 +158,7 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 | 5 | 2 | excp cause id | ctxN_excp_cause_id | 异常编号/故障原因（硬件写） |
 | 5 | 3 | excp cause ip | ctxN_excp_cause_ip | 异常发生前的指令指针 |
 | 5 | 4 | excp cause info | ctxN_excp_cause_info | 发生异常的辅助信息 |
+| 5 | 63 | excp cause nonmaskable | ctxN_excp_cause_nonmaskable | 不可屏蔽的异常原因掩码，置1对应异常原因不可屏蔽，缺省值为硬件实现确定 |
 
 ### 暂存寄存器
 
@@ -298,50 +295,57 @@ UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。若寄存器
 
 X-mode（任意运行模式）下发生异常时，硬件自动执行以下操作序列：
 
-1. **判断上下文环境**：
+1. **确定上下文环境**：
    - Trap指令触发的同步异常：根据trap指令的第一个参数 ctxN 作为陷入的上下文环境
    - 其它指令执行触发的同步异常：根据发生异常前的运行模式（U-mode/B-mode/S-mode/H-mode）分别判断进入 ctx0/ctx1/ctx2/ctx3 上下文环境
    - 访存触发的同步异常：判断应进入 ctx4 上下文环境
    - 异步中断：根据中断源判断进入对应的上下文环境
-2. **判断是否屏蔽**：检查该上下文环境中当前运行模式的 `ctxN_x_mode_excp_cause_mask` 是否屏蔽了该异常原因
+2. **判断是否为不可屏蔽异常**：检查 `ctxN_excp_cause_nonmaskable` 对应位，若置1则该异常不可屏蔽，跳过步骤3直接进入步骤4
+3. **判断上下文环境是否被屏蔽**：检查 `ctxN_x_mode_global_ctx_mask` 第 ctxN 位，若为1则该上下文环境被屏蔽
+4. **判断异常原因是否被屏蔽**：检查 `ctxN_x_mode_excp_cause_mask` 对应位，若为1则该异常原因被屏蔽
     - 如果异常原因被屏蔽，则忽略此次异常
     - 同步异常若被屏蔽，则引发该异常的指令无法被正确执行，其行为等价于空操作（no-op），将导致软件逻辑不可预测，需审慎配置异常掩码
     - 异步中断若被屏蔽，则处于待处理状态（pending），并记录到 `ctxN_xxxx_pending` 寄存器中
-3. **保存现场**：`ctxN_excp_prev_run_mode` 记录异常前的运行模式，`ctxN_excp_prev_ctx_mask` 保存异常前的上下文环境掩码
-4. **模式切换**：将运行模式和上下文环境掩码改为 `ctxN_x_mode_switch_run_mode` 和 `ctxN_x_mode_switch_ctx_mask` 寄存器的值
-5. **保存异常信息**：
+5. **保存现场**：`ctxN_excp_prev_run_mode` 记录异常前的运行模式，`ctxN_excp_prev_ctx_mask` 保存异常前的上下文环境掩码
+6. **模式切换**：将运行模式和上下文环境掩码改为 `ctxN_x_mode_switch_run_mode` 和 `ctxN_x_mode_switch_ctx_mask` 寄存器的值
+7. **保存异常信息**：
     - `ctxN_excp_cause_ip`：发生异常的指令地址（同步异常为触发异常的指令地址，异步中断为下一条指令地址）
     - `ctxN_excp_cause_id`：异常编号
     - `ctxN_excp_cause_info`：异常辅助信息
-6. **跳转至异常向量**：跳转到 `ctxN_x_mode_excp_vector` 寄存器指示的异常处理程序地址
+8. **跳转至异常向量**：跳转到 `ctxN_x_mode_excp_vector` 寄存器指示的异常处理程序地址
 
 ```
-// 1. 判断上下文环境（trap指令由参数ctxN指定目标ctx，其它同步异常按模式固定路由）
-if (ctxN_x_mode_global_ctx_mask & (1 << ctxN)) != 0:
-    if sync:  instruction ← nop               // 同步异常被屏蔽 → no-op
-    else:     ctxN_xxxx_pending ← (1 << cause) // 异步中断被屏蔽 → pending
-    return
+// 1. 确定上下文环境（trap指令由参数ctxN指定目标ctx，其它同步异常按模式固定路由）
 
-// 2. 判断是否屏蔽
-if (ctxN_x_mode_excp_cause_mask & (1 << cause)) != 0:
-    if sync:  instruction ← nop
-    else:     ctxN_xxxx_pending ← (1 << cause)
-    return
+// 2. 判断是否为不可屏蔽异常
+if (ctxN_excp_cause_nonmaskable & (1 << cause)) == 0:
 
-// 3. 保存现场
+    // 3. 判断上下文环境是否被屏蔽
+    if (ctxN_x_mode_global_ctx_mask & (1 << ctxN)) != 0:
+        if sync:  instruction ← nop               // 同步异常被屏蔽 → no-op
+        else:     ctxN_xxxx_pending ← (1 << cause) // 异步中断被屏蔽 → pending
+        return
+
+    // 4. 判断异常原因是否被屏蔽
+    if (ctxN_x_mode_excp_cause_mask & (1 << cause)) != 0:
+        if sync:  instruction ← nop
+        else:     ctxN_xxxx_pending ← (1 << cause)
+        return
+
+// 5. 保存现场
 ctxN_excp_prev_run_mode  <= inner_run_mode
 ctxN_excp_prev_ctx_mask  <= inner_ctx_mask
 
-// 4. 模式切换
+// 6. 模式切换
 inner_run_mode           <= ctxN_x_mode_switch_run_mode
 inner_ctx_mask           <= ctxN_x_mode_switch_ctx_mask
 
-// 5. 保存异常信息
+// 7. 保存异常信息
 ctxN_excp_cause_ip       <= inner_excp_cause_ip     // 同步异常为触发指令地址，异步中断为下一条指令地址
 ctxN_excp_cause_id       <= inner_excp_cause_id     // 异常编号
 ctxN_excp_cause_info     <= inner_excp_cause_info   // 异常辅助信息
 
-// 6. 跳转至异常向量
+// 8. 跳转至异常向量
 inner_inst_pointer           <= ctxN_x_mode_excp_vector
 ```
 

@@ -349,12 +349,11 @@ ctxN_excp_cause_info     <= inner_excp_cause_info   // 异常辅助信息
 inner_inst_pointer           <= ctxN_x_mode_excp_vector
 ```
 
-异常退出时，通过 `escape` 指令完成以下操作。`escape` 指令编码中指定了上下文环境编号 `ctxN`：
+通过 `escape` 指令完成异常退出。`escape` 指令编码中指定了上下文环境编号 `ctxN`。下面的步骤和伪代码描述 `escape` 指令的硬件语义：
 
 1. **恢复上下文环境掩码**：根据 `ctxN_excp_prev_ctx_mask` 寄存器的值恢复上下文环境掩码
 2. **恢复运行模式**：依据 `ctxN_excp_prev_run_mode` 还原为异常发生前的运行模式
-3. **计算返回地址**：根据 `ctxN_excp_cause_ip` 寄存器的地址和 `escape` 指令的 `imms18` 作为偏移值，计算出返回地址
-4. **跳转返回**：跳转到计算出的返回地址继续执行
+3. **计算返回地址并跳转**：根据 `ctxN_excp_cause_ip` 寄存器的地址和 `escape` 指令的 `imms18` 作为偏移值，计算出返回地址并跳转
 
 ```
 // 1. 恢复上下文环境掩码
@@ -364,6 +363,10 @@ inner_run_mode               <= ctxN_excp_prev_run_mode
 // 3. 计算返回地址并跳转
 inner_inst_pointer           <= ctxN_excp_cause_ip + (imms18 << 2)
 ```
+
+**关于异常嵌套**：
+
+- 异常嵌套由软件解决：各上下文环境如可能发生同 ctx 嵌套异常，应在进入功能处理函数前保存当前异常现场（`excp_prev_*`、`excp_cause_*`），退出时恢复。硬件不阻止同 ctx 嵌套，但若软件未保存现场，再次进入会覆盖上一次的现场数据。
 
 ## 6. 代码示例
 

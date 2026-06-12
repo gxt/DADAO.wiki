@@ -531,10 +531,10 @@ ctx2rc  ctx4_tlb_invalid_addr, rd_addr
 下面的示例是对0号定时器的配置。
 
 ```simrisc
-; 读出timer_dir当前值，将第0位置1（递减），再写回
+; 读出timer_dir当前值，将第0位置0（递减），再写回
 ctx2rd  ctx16_timer_dir, rd2
-setrd   rd3, 1<<0
-or      rd2, rd2, rd3
+setrd   rd3, ~(1<<0)
+and     rd2, rd2, rd3
 ctx2rc  ctx16_timer_dir, rd2
 
 ; 设置定时器0的初始值（rc=8对应定时器0）

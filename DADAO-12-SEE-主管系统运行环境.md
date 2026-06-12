@@ -163,7 +163,7 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 | 5 | 2 | excp cause id  | ctxN_excp_cause_id | 异常原因编号（硬件写） |
 | 5 | 3 | excp cause ip | ctxN_excp_cause_ip | 异常发生前的指令指针 |
 | 5 | 4 | excp cause info | ctxN_excp_cause_info | 发生异常的辅助信息 |
-| 5 | 63 | excp cause nonmaskable | ctxN_excp_cause_nonmaskable | 不可屏蔽的异常原因掩码，置1对应异常原因不可屏蔽，缺省值为硬件实现确定 |
+| 5 | 63 | excp cause nonmaskable | ctxN_excp_cause_nonmaskable | 不可屏蔽的异常原因掩码，由硬件根据异常原因表自动设置，只读（RO）。对应位置1表示该异常原因不可屏蔽 |
 
 ### 暂存寄存器
 

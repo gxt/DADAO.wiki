@@ -327,20 +327,24 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
 6. **跳转至异常向量**：跳转到 `ctxN_x_mode_excp_vector` 寄存器指示的异常处理程序地址
 
 ```
-exception_entry(mode, cause, ctx):
-    if global_ctx_mask[ctx][mode] == 1:
-        return sync ? noop : pending
+// 异常进入
+if global_ctx_mask[ctx][mode] == 1:
+    if sync:  instruction ← nop
+    else:     intr_pending[ctx] ← 1
+    return
 
-    if excp_cause_mask[cause] == 1:
-        return sync ? noop : pending
+if excp_cause_mask[cause] == 1:
+    if sync:  instruction ← nop
+    else:     intr_pending[ctx] ← 1
+    return
 
-    excp_prev_run_mode  = mode
-    excp_prev_ctx_mask  = excp_cause_mask
-    excp_cause_mask     = switch_ctx_mask
-    excp_cause_ip       = fault_addr
-    excp_cause_id       = cause
-    excp_cause_info     = aux_info
-    jump                excp_vector
+excp_prev_run_mode  <= mode
+excp_prev_ctx_mask  <= excp_cause_mask
+excp_cause_mask     <= switch_ctx_mask
+excp_cause_ip       <= fault_addr
+excp_cause_id       <= cause
+excp_cause_info     <= aux_info
+pc                  <= excp_vector
 ```
 
 异常退出时，通过 `escape` 指令完成以下操作。`escape` 指令编码中指定了上下文环境编号 `ctxN`：
@@ -351,11 +355,10 @@ exception_entry(mode, cause, ctx):
 4. **跳转返回**：跳转到计算出的返回地址继续执行
 
 ```
-exception_exit(ctx):
-    excp_cause_mask  = excp_prev_ctx_mask
-    run_mode         = excp_prev_run_mode
-    pc               = excp_cause_ip + imms18
-    jump             pc
+// 异常退出
+excp_cause_mask  <= excp_prev_ctx_mask
+run_mode         <= excp_prev_run_mode
+pc               <= excp_cause_ip + (imms18 << 2)   // 指令4字节对齐
 ```
 
 ## 6. 代码示例

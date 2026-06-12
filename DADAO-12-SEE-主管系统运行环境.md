@@ -373,7 +373,7 @@ inner_inst_pointer           <= ctxN_x_mode_excp_vector
 1. **恢复上下文环境掩码**：根据 `ctxN_excp_prev_ctx_mask` 寄存器的值恢复上下文环境掩码
 2. **恢复运行模式**：依据 `ctxN_excp_prev_run_mode` 还原为异常发生前的运行模式
 3. **更新退出计数**：`ctxN_escape_num` 递增 1
-4. **计算返回地址并跳转**：根据 `ctxN_excp_cause_ip` 寄存器的地址和 `escape` 指令的 `imms18` 作为偏移值，计算出返回地址并跳转
+4. **计算返回地址并跳转**：根据 `ctxN_excp_cause_ip` 寄存器的地址和 `escape` 指令的 `imms18`（指令字偏移）作为偏移值，计算出返回地址并跳转
 
 ```
 // 1. 恢复上下文环境掩码
@@ -463,7 +463,7 @@ ctx0_u_mode_excp_handler:
     setrd   rd3, 8
     breq    rd2, rd3, fpexcp_handler      ; FPEXCP
     ; 默认：未处理异常
-    escape  ctx0, 4
+    escape  ctx0, 1
 
 ; ===== ctx16异常向量入口（U-mode） =====
 ctx16_u_mode_excp_handler:
@@ -500,15 +500,15 @@ ctx62_s_mode_excp_handler:
 ; ===== 异常处理函数 =====
 syscall_handler:
     ; ... 处理系统调用 ...
-    escape  ctx0, 4
+    escape  ctx0, 1
 
 illi_handler:
     ; 处理非法指令异常（跳过非法指令）
-    escape  ctx0, 4
+    escape  ctx0, 1
 
 fpexcp_handler:
     ; 处理浮点异常
-    escape  ctx0, 4
+    escape  ctx0, 1
 
 watchdog_handler:
     ; 处理看门狗中断

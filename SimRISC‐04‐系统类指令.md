@@ -58,7 +58,7 @@ trap    ctxN, immu18
 escape  ctxN, imms18
 ```
 
-其中，ctxN指定上下文编号；imms18指定目标地址偏移。
+其中，ctxN指定上下文编号；imms18指定目标地址偏移（指令字偏移，实际地址 = excp_cause_ip + (imms18 << 2)）。
 
 ### 寄存器传输指令
 

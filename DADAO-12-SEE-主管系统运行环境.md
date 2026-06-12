@@ -81,7 +81,7 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 
 ### U-mode 寄存器
 
-每个上下文环境中针对用户模式（U-mode）有以下5个寄存器（cg=0）：
+每个上下文环境中针对用户模式（U-mode）有以下6个寄存器（cg=0）：
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
@@ -90,6 +90,7 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 | 0 | 9 | U-mode switch ctx mask | ctxN_u_mode_switch_ctx_mask | 从U-mode陷入该上下文环境时，采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
 | 0 | 10 | U-mode excp vector | ctxN_u_mode_excp_vector | 从U-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
 | 0 | 11 | U-mode excp cause mask | ctxN_u_mode_excp_cause_mask | 该上下文环境针对U-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
+| 0 | 12 | U-mode excp cause nonmaskable | ctxN_u_mode_excp_cause_nonmaskable | U-mode下不可屏蔽的异常原因掩码，置1对应异常原因不可屏蔽，缺省值为硬件实现确定 |
 
 `U-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
 
@@ -97,7 +98,7 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 
 ### B-mode 寄存器
 
-每个上下文环境中针对沙盒模式（B-mode）有以下5个寄存器（cg=1）：
+每个上下文环境中针对沙盒模式（B-mode）有以下6个寄存器（cg=1）：
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
@@ -106,12 +107,13 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 | 1 | 9 | B-mode switch ctx mask | ctxN_b_mode_switch_ctx_mask | 从B-mode陷入该上下文环境时，采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
 | 1 | 10 | B-mode excp vector | ctxN_b_mode_excp_vector | 从B-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
 | 1 | 11 | B-mode excp cause mask | ctxN_b_mode_excp_cause_mask | 该上下文环境针对B-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
+| 1 | 12 | B-mode excp cause nonmaskable | ctxN_b_mode_excp_cause_nonmaskable | B-mode下不可屏蔽的异常原因掩码，置1对应异常原因不可屏蔽，缺省值为硬件实现确定 |
 
 `B-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
 
 ### S-mode 寄存器
 
-每个上下文环境中针对主管模式（S-mode）有以下5个寄存器（cg=2）：
+每个上下文环境中针对主管模式（S-mode）有以下6个寄存器（cg=2）：
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
@@ -120,12 +122,13 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 | 2 | 9 | S-mode switch ctx mask | ctxN_s_mode_switch_ctx_mask | 从S-mode陷入该上下文环境时，采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
 | 2 | 10 | S-mode excp vector | ctxN_s_mode_excp_vector | 从S-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
 | 2 | 11 | S-mode excp cause mask | ctxN_s_mode_excp_cause_mask | 该上下文环境针对S-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
+| 2 | 12 | S-mode excp cause nonmaskable | ctxN_s_mode_excp_cause_nonmaskable | S-mode下不可屏蔽的异常原因掩码，置1对应异常原因不可屏蔽，缺省值为硬件实现确定 |
 
 `S-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
 
 ### H-mode 寄存器
 
-每个上下文环境中针对超管模式（H-mode）有以下5个寄存器（cg=3）：
+每个上下文环境中针对超管模式（H-mode）有以下6个寄存器（cg=3）：
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
@@ -134,6 +137,7 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 | 3 | 9 | H-mode switch ctx mask | ctxN_h_mode_switch_ctx_mask | 从H-mode陷入该上下文环境时，采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
 | 3 | 10 | H-mode excp vector | ctxN_h_mode_excp_vector | 从H-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
 | 3 | 11 | H-mode excp cause mask | ctxN_h_mode_excp_cause_mask | 该上下文环境针对H-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
+| 3 | 12 | H-mode excp cause nonmaskable | ctxN_h_mode_excp_cause_nonmaskable | H-mode下不可屏蔽的异常原因掩码，置1对应异常原因不可屏蔽，缺省值为硬件实现确定 |
 
 `H-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
 
@@ -175,14 +179,14 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 
 **异常原因表**
 
-| excp cause | 名称      | 触发条件      | excp cause info                |
-| --------   | ------  | --------- | ---------                   |
-| `1 << 0`   | TRAP | 系统调用      | 指令编码                        |
-| `1 << 1`   | ILLI    | 非法指令      | 指令编码                        |
-| `1 << 2`   | UNDI    | 未定义指令     | 指令编码                        |
-| `1 << 3`   | FPEXCP  | 浮点异常      | 异常结果（浮点运算部件给出，通常为qNaN或sNaN） |
-| `1 << 4`   | RASOF   | RAS上溢     | 准备压栈的返回地址                   |
-| `1 << 5`   | RASUF   | RAS下溢     | 全零（无效）                      |
+| excp cause | 名称      | 触发条件      | 是否可屏蔽 | excp cause info                |
+| --------   | ------  | --------- | ---------- | ---------                   |
+| `1 << 0`   | TRAP | 系统调用      | 可 | 指令编码                        |
+| `1 << 1`   | ILLI    | 非法指令      | 否 | 指令编码                        |
+| `1 << 2`   | UNDI    | 未定义指令     | 否 | 指令编码                        |
+| `1 << 3`   | FPEXCP  | 浮点异常      | 可 | 异常结果（浮点运算部件给出，通常为qNaN或sNaN） |
+| `1 << 4`   | RASOF   | RAS上溢     | 否 | 准备压栈的返回地址                   |
+| `1 << 5`   | RASUF   | RAS下溢     | 否 | 全零（无效）                      |
 
 ### ctx4 - address translation
 
@@ -203,23 +207,23 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 
 **异常原因表**
 
-| excp cause | 名称     | 触发条件      | excp cause info |
-| --------   | ------ | --------- | ---------    |
-| `1 << 0`   | NUPERM   | U-mode无权访问  | 访存地址         |
-| `1 << 1`   | NBPERM   | B-mode无权访问  | 访存地址         |
-| `1 << 2`   | NSPERM   | S-mode无权访问  | 访存地址         |
-| `1 << 3`   | NHPERM   | H-mode无权访问  | 访存地址         |
-| `1 << 5`   | NXPERM   | 执行不可执行页   | 取指地址         |
-| `1 << 6`   | NWPERM   | 写不可写页     | 读写地址         |
-| `1 << 7`   | NRPERM   | 读不可读页     | 读写地址         |
-| `1 << 16`  | IGPTRAP  | 取指普通页缺失  | 取指地址         |
-| `1 << 17`  | ISPTRAP  | 取指超页缺失    | 取指地址         |
-| `1 << 18`  | IGSPFTRAP | 取指普通页小页缺失 | 取指地址         |
-| `1 << 19`  | ISSPFTRAP | 取指超页小页缺失  | 取指地址         |
-| `1 << 20`  | DGPTRAP  | 数据读写普通页缺失 | 读写地址         |
-| `1 << 21`  | DSPTRAP  | 数据读写超页缺失  | 读写地址         |
-| `1 << 22`  | DGSPFTRAP | 数据读写普通页小页缺失 | 读写地址         |
-| `1 << 23`  | DSSPFTRAP | 数据读写超页小页缺失 | 读写地址         |
+| excp cause | 名称     | 触发条件      | 是否可屏蔽 | excp cause info |
+| --------   | ------ | --------- | ---------- | ---------    |
+| `1 << 0`   | NUPERM   | U-mode无权访问  | 否 | 访存地址         |
+| `1 << 1`   | NBPERM   | B-mode无权访问  | 否 | 访存地址         |
+| `1 << 2`   | NSPERM   | S-mode无权访问  | 否 | 访存地址         |
+| `1 << 3`   | NHPERM   | H-mode无权访问  | 否 | 访存地址         |
+| `1 << 5`   | NXPERM   | 执行不可执行页   | 否 | 取指地址         |
+| `1 << 6`   | NWPERM   | 写不可写页     | 否 | 读写地址         |
+| `1 << 7`   | NRPERM   | 读不可读页     | 否 | 读写地址         |
+| `1 << 16`  | IGPTRAP  | 取指普通页缺失  | 否 | 取指地址         |
+| `1 << 17`  | ISPTRAP  | 取指超页缺失    | 否 | 取指地址         |
+| `1 << 18`  | IGSPFTRAP | 取指普通页小页缺失 | 否 | 取指地址         |
+| `1 << 19`  | ISSPFTRAP | 取指超页小页缺失  | 否 | 取指地址         |
+| `1 << 20`  | DGPTRAP  | 数据读写普通页缺失 | 否 | 读写地址         |
+| `1 << 21`  | DSPTRAP  | 数据读写超页缺失  | 否 | 读写地址         |
+| `1 << 22`  | DGSPFTRAP | 数据读写普通页小页缺失 | 否 | 读写地址         |
+| `1 << 23`  | DSSPFTRAP | 数据读写超页小页缺失 | 否 | 读写地址         |
  
 ### ctx16 - performance counter
 
@@ -242,10 +246,10 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 
 **异常原因表**
 
-| excp cause | 名称          | 触发条件      |
-| --------   | ------      | --------- |
-| `1 << 9`   | WATCHDOG    | 本地看门狗     |
-| `1 << 10`  | TIMER       | 本地定时器     |
+| excp cause | 名称          | 触发条件      | 是否可屏蔽 |
+| --------   | ------      | --------- | ---------- |
+| `1 << 9`   | WATCHDOG    | 本地看门狗     | 可 |
+| `1 << 10`  | TIMER       | 本地定时器     | 可 |
 
 ### ctx62 - uart
 
@@ -265,13 +269,13 @@ UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。若寄存器
 
 **异常原因表**
 
-| excp cause | 名称      | 触发条件      | excp cause info |
-| --------   | ------  | --------- | ---------       |
-| `1 << 32`  | UART0   | UART0中断    |                  |
-| `1 << 33`  | UART1   | UART1中断    |                  |
-| `1 << 34`  | UART2   | UART2中断    |                  |
-| ...        | ...     | ...        |                  |
-| `1 << 63`  | UART31  | UART31中断   |                  |
+| excp cause | 名称      | 触发条件      | 是否可屏蔽 | excp cause info |
+| --------   | ------  | --------- | ---------- | ---------       |
+| `1 << 32`  | UART0   | UART0中断    | 可 |                  |
+| `1 << 33`  | UART1   | UART1中断    | 可 |                  |
+| `1 << 34`  | UART2   | UART2中断    | 可 |                  |
+| ...        | ...     | ...        | 可 |                  |
+| `1 << 63`  | UART31  | UART31中断   | 可 |                  |
 
 ### ctx63 - power management
 
@@ -284,11 +288,11 @@ UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。若寄存器
 
 **异常原因表**
 
-| excp cause | 名称          | 触发条件      |
-| --------   | ------      | --------- |
-| `1 << 0`   | POWEROFF    | 硬件关机      |
-| `1 << 1`   | HARD RESET  | 硬件重启      |
-| `1 << 2`   | SOFT RESET  | 软件重启      |
+| excp cause | 名称          | 触发条件      | 是否可屏蔽 |
+| --------   | ------      | --------- | ---------- |
+| `1 << 0`   | POWEROFF    | 硬件关机      | 否 |
+| `1 << 1`   | HARD RESET  | 硬件重启      | 否 |
+| `1 << 2`   | SOFT RESET  | 软件重启      | 可 |
 
 ## 5. 异常进入与异常退出
 

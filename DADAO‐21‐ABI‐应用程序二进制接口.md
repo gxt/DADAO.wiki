@@ -50,8 +50,8 @@ RF寄存器的约定如下：
 
 | Name          | ABI Mnemonic  | Meaning               | Callee-saved ?    |
 |   ---         | ---           | ---                   | ---               |
-| rf0 - rf1     |               | fp status regs        | -                 |
-| rf2 - rf7     |               | temporary regs        | No                |
+| rf0           |               | fp status regs        | -                 |
+| rf1 - rf7     |               | temporary regs        | No                |
 | rf8 - rf15    | rft0 - rft7   | temporary regs        | No                |
 | rf16 - rf31   | rfa0 - rfa15  | temporary regs        | No                |
 | rf32 - rf63   |               | callee saved regs     | Yes               |
@@ -161,7 +161,7 @@ Dadao使用以下寄存器传送参数，当参数超过寄存器数量时，使
 - `rb16 - rb31`：地址参数寄存器
 - `rf16 - rf31`：浮点参数寄存器
 
-三组参数寄存器各自独立计数，从 16 开始递增。参数按类型分配到对应 bank，不共享槽位。例如 `read(int fd, void *buf, size_t count)` 的寄存器映射为：
+三组参数寄存器各自独立计数，从 16 开始递增。参数按类型分配到对应 寄存器组，不共享槽位。例如 `read(int fd, void *buf, size_t count)` 的寄存器映射为：
 
 | 参数 | 类型 | 寄存器 |
 |------|------|--------|
@@ -194,8 +194,8 @@ Dadao使用以下寄存器传送参数，当参数超过寄存器数量时，使
 `va_list` 内部维护三个独立指针（rd_next、rb_next、rf_next），分别指向各组下一个参数的寄存器位置。
 
 遍历规则：
-- 调用 `va_start` 时，将匿名参数（在命名参数之后）按类型分配到对应 bank 的寄存器保存区，寄存器溢出后使用栈
-- 调用 `va_arg(ap, type)` 时，根据 type 判断目标 bank，从对应指针读取后递进
+- 调用 `va_start` 时，将匿名参数（在命名参数之后）按类型分配到对应 寄存器组 的寄存器保存区，寄存器溢出后使用栈
+- 调用 `va_arg(ap, type)` 时，根据 type 判断目标 寄存器组，从对应指针读取后递进
 - 参数默认提升规则与标量传参一致（整型 < 8 字节提升至 8 字节，float 提升至 double）
 
 ### 返回值：Returning of Values
@@ -289,7 +289,7 @@ Dadao中的octa是64位，即8字节，而gas中的.octa定义的数据是16字�
 
 系统调用通过 `trap ctxN, immu18` 指令发起，其中 `ctxN` 指定目标上下文环境，`immu18` 为硬件事务编号（功能编号）。
 
-系统调用号存放在 RD15 寄存器中，参数使用 RD16 - RD31、RB16 - RB31 和 RF16 - RF31 传参，返回值放在 RD31 寄存器中。参数按类型分配到对应 bank，三组寄存器各自独立计数。
+系统调用号存放在 RD15 寄存器中，参数使用 RD16 - RD31、RB16 - RB31 和 RF16 - RF31 传参，返回值放在 RD31 寄存器中。参数按类型分配到对应 寄存器组，三组寄存器各自独立计数。
 
 `trap` 指令的 `immu18` 与 RD15 为两个独立层次：
 - `immu18`：指令编码层的硬件事务编号，用于硬件异常分发，决定"是什么调用"

@@ -375,11 +375,12 @@ os_init:
     setrd   rd2, ctx62_s_mode_excp_handler
     ctx2rc  ctx62_s_mode_excp_vector, rd2
 
-    ; 开启ctx2的全局异常掩码
-    setrd   rd2, 1<<0 | 1<<16 | 1<<62
+    ; 设置ctx2的全局异常掩码，允许ctx0/ctx16/ctx62从U-mode触发
+    setrd   rd2, ~(1<<0 | 1<<16 | 1<<62)
     ctx2rc  ctx2_u_mode_global_ctx_mask, rd2
 
-    setrd   rd2, 1<<16 | 1<<62
+    ; 允许ctx16/ctx62从S-mode触发
+    setrd   rd2, ~(1<<16 | 1<<62)
     ctx2rc  ctx2_s_mode_global_ctx_mask, rd2
 
 ; ===== ctx0异常向量入口（U-mode） =====

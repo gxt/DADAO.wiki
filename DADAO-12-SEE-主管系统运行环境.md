@@ -156,8 +156,8 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
-| 5 | 0 | excp prev run mode | ctxN_excp_prev_run_mode | 陷入该上下文环境前的运行模式 |
-| 5 | 1 | excp prev ctx mask | ctxN_excp_prev_ctx_mask | 陷入该上下文环境前的异常掩码，0表示可触发该ctx的异常，1表示不可触发 |
+| 5 | 0 | excp prev run mode | ctxN_excp_prev_run_mode | 陷入时保存该上下文环境异常前的运行模式，退出时恢复 |
+| 5 | 1 | excp prev ctx mask | ctxN_excp_prev_ctx_mask | 陷入时保存该上下文环境异常前的excp_cause_mask，退出时恢复 |
 | 5 | 2 | excp cause id | ctxN_excp_cause_id | 异常编号/故障原因（硬件写） |
 | 5 | 3 | excp cause ip | ctxN_excp_cause_ip | 异常发生前的指令指针 |
 | 5 | 4 | excp cause info | ctxN_excp_cause_info | 发生异常的辅助信息 |

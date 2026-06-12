@@ -214,8 +214,8 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 | 8 | 9 | cache enable | ctx4_cache_enable | 0表示对应的ptbr访问memory不需要经过cache，1表示对应的ptbr访问需要经过cache |
 | 9 | 0-63 | ptbr regs | ctx4_ptbr_regs[0..63] | 页表基址寄存器 |
 | 10 | 1 | tlb enable | ctx4_tlb_enable | 0表示对应的ptbr没有tlb，1表示对应的ptbr有tlb（由硬件设置初始值） |
-| 10 | 2 | tlb invalid addr | ctx4_tlb_invalid_addr | 使对应虚拟地址的tlb表项无效；低15位固定为0，写入无效 |
-| 10 | 3 | tlb invalid size | ctx4_tlb_invalid_size | 指定tlb表项无效的区域大小，缺省为普通页大小，即64K；低15位固定为0，写入无效 |
+| 10 | 2 | tlb invalid addr | ctx4_tlb_invalid_addr | 使对应虚拟地址的tlb表项无效；低16位固定为0，写入无效 |
+| 10 | 3 | tlb invalid size | ctx4_tlb_invalid_size | 指定tlb表项无效的区域大小，缺省为普通页大小，即64K；低16位固定为0，写入无效 |
 
 **异常原因表**
 

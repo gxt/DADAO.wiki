@@ -326,7 +326,19 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
 10. **跳转至异常向量**：跳转到 `ctxN_x_mode_excp_vector` 寄存器指示的异常处理程序地址
 
 ```
-// 1. 确定上下文环境（trap指令由参数ctxN指定目标ctx，其它同步异常按模式固定路由）
+// 1. 确定上下文环境
+if cause == TRAP:
+    temp_ctx_num          <= ctxN                    // trap指令：由参数ctxN指定
+elif sync:
+    case inner_run_mode of
+        U-mode: temp_ctx_num <= 0
+        B-mode: temp_ctx_num <= 1
+        S-mode: temp_ctx_num <= 2
+        H-mode: temp_ctx_num <= 3
+elif mem_access:
+    temp_ctx_num          <= 4                      // 访存异常 → ctx4
+else:
+    temp_ctx_num          <= intr_ctx               // 异步中断 → 硬件固定路由
 
 // 2. 判断是否为不可屏蔽异常
 if (ctxN_excp_cause_nonmaskable & (1 << cause)) == 0:
@@ -362,6 +374,7 @@ ctxN_excp_prev_ctx_mask  <= inner_ctx_mask
 // 8. 模式切换
 inner_run_mode           <= ctxN_x_mode_switch_run_mode
 inner_ctx_mask           <= ctxN_x_mode_switch_ctx_mask
+inner_ctx_num            <= temp_ctx_num
 
 // 9. 保存异常信息
 ctxN_excp_cause_ip       <= inner_excp_cause_ip     // 同步异常为触发指令地址，异步中断为下一条指令地址

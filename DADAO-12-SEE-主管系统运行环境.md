@@ -177,6 +177,8 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 
 ### ctx0-ctx3 - user/sandbox/supervisor/hypervisor monitor
 
+四种运行模式的异常原因编码基本一致，在触发条件上有所区别，具体指令描述中会单独说明。
+
 **异常原因表**
 
 | excp cause | 名称      | 触发条件      | 是否可屏蔽 | excp cause info                |

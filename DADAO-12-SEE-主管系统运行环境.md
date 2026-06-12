@@ -63,10 +63,7 @@ VA[15..0] -> 页内偏移（普通页大小 64KB）
 
 | ctx | 名称 | 说明 |
 |-----|------|------|
-| ctx0 | user monitor | 用户监控器，处理用户模式（U-mode）下发生的同步异常和系统调用 |
-| ctx1 | sandbox monitor | 沙盒监控器，处理沙盒模式（B-mode）下受限程序的同步异常 |
-| ctx2 | supervisor monitor | 主管监控器，处理主管模式（S-mode）下的同步异常 |
-| ctx3 | hypervisor monitor | 超管监控器，处理超管模式（H-mode）下的同步异常 |
+| ctx0-ctx3 | user/sandbox/supervisor/hypervisor monitor | 分别处理对应运行模式下的同步异常：U-mode→ctx0、B-mode→ctx1、S-mode→ctx2、H-mode→ctx3 |
 | ctx4 | address translation | 地址转换部件，管理页表和TLB |
 | ctx16 | performance counter | 性能计数器，提供本地周期/指令计数、看门狗和定时器 |
 | ctx62 | uart | 串口控制器，最多支持32个UART |
@@ -315,7 +312,7 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
 6. **跳转至异常向量**：跳转到 `ctxN_x_mode_excp_vector` 寄存器指示的异常处理程序地址
 
 ```
-// 1. 判断上下文环境（异常固定隶属于某个上下文环境）
+// 1. 判断上下文环境（trap指令由参数ctxN指定目标ctx，其它同步异常按模式固定路由）
 if (ctxN_x_mode_global_ctx_mask & (1 << ctxN)) != 0:
     if sync:  instruction ← nop               // 同步异常被屏蔽 → no-op
     else:     ctxN_xxxx_pending ← (1 << cause) // 异步中断被屏蔽 → pending

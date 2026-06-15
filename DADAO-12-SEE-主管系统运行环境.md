@@ -302,7 +302,42 @@ UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。若寄存器
 | `1 << 2`   | SOFT RESET  | 软件重启      | 可 |
 | `1 << 15`  | TRAP        | 功能调用      | 否 |
 
-## 5. 异常进入与异常退出
+## 5. Reset 行为
+
+硬件复位后：
+
+1. 运行模式初始化为 H-mode，`inner_ctx_num` 初始化为 ctx63
+2. 所有 `global_ctx_mask` 初始化为全 1（所有上下文环境被屏蔽，无法触发异常）
+3. `inner_inst_pointer` 跳转到 ctx63 的 `H-mode_excp_vector` 指示的地址（初始值为 `0xfc00_0000_0000`，为 DDR 未初始化前硬件可直接执行指令的一段地址空间）
+
+软件的最小初始化流程：可以利用 ctx3 或 ctx63 的上下文环境进行模式切换。例如通过 ctx63 切换到 S-mode：
+
+1. 设置 ctx63 的 `excp_prev_run_mode` = S-mode（值 2）
+2. 设置 ctx63 的 `excp_cause_ip` = S-mode 入口物理地址（尚未开启 ptbr，应为物理地址）
+3. 执行 `escape ctx63, 0` 切换到 S-mode
+
+系统启动的完整示例代码如下：
+
+```simrisc
+; 将S-mode值（2）加载到rd2
+setrd   rd2, 2
+; 设置ctx63的excp_prev_run_mode为S-mode
+ctx2rc  ctx63_excp_prev_run_mode, rd2
+
+; 设置excp_prev_ctx_mask为全1（不允许任何上下文发生异常）
+setrd   rd2, -1
+ctx2rc  ctx63_excp_prev_ctx_mask, rd2
+
+; 将主管模式入口地址加载到rd2，因尚未开启ptbr，应为物理地址
+setrd   rd2, target_addr
+; 设置ctx63的excp_cause_ip为主管模式入口地址
+ctx2rc  ctx63_excp_cause_ip, rd2
+
+; 执行 escape 跳转到主管模式入口地址，并切换到主管模式，同时，不允许任何上下文环境发生异常
+escape  ctx63, 0
+```
+
+## 6. 异常进入与异常退出
 
 trap 指令可以在任意运行模式下执行，陷入到任意上下文环境中。然而，对于常见的操作系统而言，并不希望由 U-mode/B-mode 直接进入 ctx3-ctx63 的上下文环境，则需要在这些上下文环境的 TRAP 处理中，检查 `ctxN_excp_prev_run_mode`，如果异常前的运行模式为 U-mode/B-mode，则可按非法指令进行处理。
 
@@ -417,30 +452,7 @@ ctxN_escape_num             <= ctxN_escape_num + 1
 inner_inst_pointer           <= ctxN_excp_cause_ip + (imms18 << 2)
 ```
 
-## 6. 代码示例
-
-### 示例：系统启动（超管模式至主管模式切换）
-
-系统启动后，运行模式是超管模式。超管系统在完成资源分配后，可以利用ctx3的上下文环境进行模式切换。
-
-```simrisc
-; 将S-mode值（2）加载到rd2
-setrd   rd2, 2
-; 设置ctx3的excp_prev_run_mode为S-mode
-ctx2rc  ctx3_excp_prev_run_mode, rd2
-
-; 设置excp_prev_ctx_mask为全1（不允许任何上下文发生异常）
-setrd   rd2, -1
-ctx2rc  ctx3_excp_prev_ctx_mask, rd2
-
-; 将主管模式入口地址加载到rd2，因尚未开启ptbr，应为物理地址
-setrd   rd2, target_addr
-; 设置ctx3的excp_cause_ip为主管模式入口地址
-ctx2rc  ctx3_excp_cause_ip, rd2
-
-; 执行 escape 跳转到主管模式入口地址，并切换到主管模式，同时，不允许任何上下文环境发生异常
-escape  ctx3, 0
-```
+## 7. 代码示例
 
 ### 示例：主管系统异常向量
 

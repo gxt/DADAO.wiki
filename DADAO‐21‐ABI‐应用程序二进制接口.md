@@ -259,8 +259,20 @@ Dadao中，通常采用最后一个参数寄存器存放返回值。
 
 #### 聚合类型返回值：Aggregate return
 
-将结构体、数组和共用体类型数据视为连续区域，当其长度小于等于64位时，采用 rd31 作为返回值寄存器。
-长度大于64位的聚合体类型数据，将其视为连续区域，使用 rd16 - rd31 传送前 16 * 8 个字节，其他部分使用栈传递。
+长度大于 64 位的聚合类型，采用 **hidden sret（structure return）模式**：
+
+- caller 在栈上预分配返回值空间，将空间地址作为隐藏的第一个参数，通过 **RB16** 传入 callee
+- callee 将聚合返回值写入 `sret_ptr` 指向的地址，返回时 `RB16` 仍保存该地址供 caller 读取
+
+例如 `struct Big make_big(int a)` 展开为：
+
+```
+void make_big(struct Big* sret_ptr, int a)
+// sret_ptr → RB16
+// a        → RD16
+```
+
+长度 ≤ 64 位的聚合类型，使用标量返回值规则（通过 RD31 返回）。
 
 ## 汇编兼容性
 

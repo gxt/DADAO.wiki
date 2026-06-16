@@ -308,7 +308,7 @@ UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。若寄存器
 
 1. 运行模式初始化为 H-mode，`inner_ctx_num` 初始化为 ctx63
 2. 所有 `global_ctx_mask` 初始化为全 1（所有上下文环境被屏蔽，无法触发异常）
-3. `inner_inst_pointer` 跳转到 ctx63 的 `H-mode_excp_vector` 指示的地址（初始值为 `0xfc00_0000_0000`，为 DDR 未初始化前硬件可直接执行指令的一段地址空间）
+3. `inner_inst_pointer` 跳转到 ctx63 的 `H-mode_excp_vector` 指示的地址（初始值为 `0xffff_ffff_ffff_0000`，为 DDR 未初始化前硬件可直接执行指令的一段地址空间）
 
 软件的最小初始化流程：可以利用 ctx3 或 ctx63 的上下文环境进行模式切换。例如通过 ctx63 切换到 S-mode：
 

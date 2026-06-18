@@ -170,7 +170,9 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
 |-----|------|------|
 | ctx0-ctx3 | user/sandbox/supervisor/hypervisor monitor | 分别处理对应运行模式下的同步异常：U-mode→ctx0、B-mode→ctx1、S-mode→ctx2、H-mode→ctx3 |
 | ctx4 | address translation | 地址转换部件，管理页表和TLB |
+| ctx5-ctx15 | reserved | 保留，未定义。trap/escape/ctxld/ctxst/ctx2rd/ctx2rc 指定该上下文时触发 ILLI 异常 |
 | ctx16 | performance counter | 性能计数器，提供本地周期/指令计数、看门狗和定时器 |
+| ctx17-ctx61 | reserved | 保留，未定义。trap/escape/ctxld/ctxst/ctx2rd/ctx2rc 指定该上下文时触发 ILLI 异常 |
 | ctx62 | uart | 串口控制器，最多支持32个UART |
 | ctx63 | power management | 电源管理，支持halt/poweroff |
 
@@ -463,7 +465,9 @@ escape  ctx63, 0
 
 ## 6. 异常进入与异常退出
 
-trap 指令可以在任意运行模式下执行，陷入到任意上下文环境中。然而，对于常见的操作系统而言，并不希望由 U-mode/B-mode 直接进入 ctx3-ctx63 的上下文环境，则需要在这些上下文环境的 TRAP 处理中，检查 `ctxN_excp_prev_run_mode`，如果异常前的运行模式为 U-mode/B-mode，则可按非法指令进行处理。
+trap 指令可以在任意运行模式下执行，陷入到任意已定义上下文环境中。若 ctxN 为 reserved 上下文（ctx5-15、ctx17-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 U-mode/B-mode 直接进入 ctx3-ctx63 的上下文环境，则需要在这些上下文环境的 TRAP 处理中，检查 `ctxN_excp_prev_run_mode`，如果异常前的运行模式为 U-mode/B-mode，则可按非法指令进行处理。
+
+escape/ctxld/ctxst/ctx2rd/ctx2rc 指令同理：若 ctxN 为 reserved 上下文，触发 ILLI 异常。
 
 escape 指令的第一个参数会指定 ctxN，通常该参数应该和当前的上下文环境编号相同，但是硬件实现并不检查其一致性，因此可以采用不同的上下文环境编号，从而可以跳过多层上下文环境的调用，直接跳到需要返回的指令指针。可以通过检查 `ctxN_trap_num + ctxN_excp_num` 是否与 `ctxN_escape_num` 相同，来判断是否有此类现象存在。
 
@@ -474,7 +478,8 @@ escape 指令的第一个参数会指定 ctxN，通常该参数应该和当前�
 X-mode（任意运行模式）下发生异常时，硬件自动执行以下操作序列：
 
 1. **确定上下文环境**：
-   - Trap指令触发的同步异常：根据trap指令的第一个参数 ctxN 作为陷入的上下文环境
+   - Trap指令触发的同步异常：根据trap指令的第一个参数 ctxN 作为陷入的上下文环境；若 ctxN 为 reserved 上下文，则改为触发 ILLI 异常，进入 ctx0-ctx3
+   - escape/ctxld/ctxst 指令同理：若 ctxN 为 reserved 上下文，触发 ILLI 异常
    - 其它指令执行触发的同步异常：根据发生异常前的运行模式（U-mode/B-mode/S-mode/H-mode）分别判断进入 ctx0/ctx1/ctx2/ctx3 上下文环境
    - 访存触发的同步异常：判断应进入 ctx4 上下文环境
    - 异步中断：根据中断源判断进入对应的上下文环境
@@ -498,8 +503,12 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
 // 注：伪代码中 cause 为位索引（0,1,2,...），非 one-hot 值；
 //     异常原因表中 `1 << n` 的 n 即 cause 位索引。
 // 1. 确定上下文环境
-if cause == TRAP:
-    temp_ctx_num          <= ctxN                    // trap指令：由参数ctxN指定
+if cause == TRAP || cause == ESCAPE || cause == CTXLD || cause == CTXST:
+    if ctxN ∈ {5..15, 17..61}:              // reserved上下文 → ILLI
+        cause              <= ILLI
+        temp_ctx_num       <= sync_ctx      // 进入当前运行模式对应的ctx0-3
+    else:
+        temp_ctx_num       <= ctxN
 elif sync:
     case inner_run_mode of
         U-mode: temp_ctx_num <= 0

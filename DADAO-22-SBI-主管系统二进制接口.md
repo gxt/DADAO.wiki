@@ -1,3 +1,121 @@
-# SBI
+# SBI（主管系统二进制接口）
 
-每个上下文环境都应有独立的运行空间和内部数据结构，不同的上下文环境通过 trap 陷入进行功能调用。
+> **版本：0.1（草案）**——本文档为 SBI 设计的初始草案，后续会有较大更改。
+
+SBI 定义不同上下文环境之间的功能调用。大部分功能调用在同一运行模式（主管模式）进行，仅少数需要访问特权硬件资源的服务才会提升到 H-mode 执行。
+
+`trap ctxN, immu18` 中 ctxN 即为服务提供者，immu18 为功能编号。每个上下文独立提供一组功能，按照实际需求进行调用。
+
+## 1. 调用约定
+
+**发起与返回**：调用方执行 `trap ctxN, immu18` 陷入目标上下文；被调方通过 `escape ctxN, 1` 返回，跳转到 trap 指令的下一条指令（`excp_cause_ip + 4`）。
+
+**参数传递**：与 ABI 传参规范一致。
+
+| 方向 | 寄存器 | 说明 |
+|------|--------|------|
+| 入参（数据） | rd16-rd31 | 标量参数，按参数顺序从 rd16 递增 |
+| 入参（地址） | rb16-rb31 | 指针参数，按参数顺序从 rb16 递增 |
+| 入参（浮点） | rf16-rf31 | 浮点参数，按参数顺序从 rf16 递增 |
+| 出参（标量） | rd31 | 返回值：>=0 成功，<0 错误码 |
+| 出参（地址） | rb31 | 当返回值为地址时使用 |
+| 出参（浮点） | rf31 | 当返回值为浮点数时使用 |
+
+三组参数寄存器独立计数，聚合类型参数与返回值遵循 ABI 的 HFA/HPA/sret 规则。
+
+**错误码**：
+
+| 值 | 名称 | 含义 |
+|----|------|------|
+| 0 | SBI_SUCCESS | 成功 |
+| -1 | SBI_ERR_FAILED | 通用失败 |
+| -2 | SBI_ERR_NOT_SUPPORTED | 功能不支持 |
+| -3 | SBI_ERR_INVALID_PARAM | 参数无效 |
+| -4 | SBI_ERR_NO_DEVICE | 设备不可用 |
+
+**嵌套调用**：
+
+硬件隔离每个上下文的异常现场寄存器（cg5），因此调用不同上下文（A→B→C）时无需额外保存——各上下文的 `excp_prev_*` 和 `excp_cause_*` 独立不受影响。
+
+仅在同一上下文递归调用（如 B→B）时需要处理：进入 B 时应先将自身的 cg5 现场保存至暂存寄存器（cg6），返回前恢复。
+
+调用方的参数寄存器（rd16-rd31、rb16-rb31、rf16-rf31）为临时寄存器，被嵌套调用可能修改。被调方如需在嵌套调用中保留这些值，应自行保存至栈或暂存寄存器（cg6）。
+
+**被调方运行模式**：陷入后的实际运行模式由固件预先配置的 `ctxN_*_switch_run_mode` 寄存器决定。
+
+## 2. 系统信息（ctx2）
+
+ctx2 提供 SBI 版本查询和上下文探测。
+
+| immu18 | 名称 | 入参 | 出参 | 说明 |
+|--------|------|------|------|------|
+| 0 | SBI_GET_VERSION | — | rd31 = version | 返回 SBI 版本号：`(major << 24) \| minor`，当前 0.1 = `0x00000001` |
+| 1 | SBI_PROBE_CTX | rd16 = ctx | rd31 = func_map | 探测 ctx 支持的 SBI 功能位图（bit i = 1 表示 func i 可用）。rd31=0 表示 ctx 不存在或无 SBI 功能 |
+
+## 3. 地址转换（ctx4）
+
+ctx4 为地址转换部件，提供 TLB 和页表管理服务。
+
+| immu18 | 名称 | 入参 | 说明 |
+|--------|------|------|------|
+| 0 | SBI_TLB_INVALIDATE | rd16 = start, rd17 = size | 使 TLB 中 [start, start+size) 范围的表项无效 |
+| 1 | SBI_TLB_FLUSH_ALL | — | 使所有 TLB 表项无效 |
+
+## 4. 定时器（ctx16）
+
+ctx16 为性能计数器，提供定时器服务。
+
+| immu18 | 名称 | 入参 | 出参 | 说明 |
+|--------|------|------|------|------|
+| 0 | SBI_SET_TIMER | rd16 = timeout | — | 设置定时器在 timeout（周期计数值）时触发中断。timer_dir 和 timer_mask 由 ctx16 上下文管理 |
+| 1 | SBI_GET_TIME | — | rd31 = cycles | 返回当前周期计数值 |
+
+## 5. 串口控制台（ctx62）
+
+ctx62 为 UART 控制器，提供控制台输入输出。
+
+| immu18 | 名称 | 入参 | 出参 | 说明 |
+|--------|------|------|------|------|
+| 0 | SBI_CONSOLE_PUTCHAR | rd16 = ch | — | 向控制台写入字符 ch |
+| 1 | SBI_CONSOLE_GETCHAR | — | rd31 = ch | 从控制台读取字符。若无可用字符，返回 -1 |
+| 2 | SBI_CONSOLE_WRITE | rb16 = buf, rd16 = len | rd31 = written | 向控制台写入 len 字节。返回实际写入字节数 |
+| 3 | SBI_CONSOLE_READ | rb16 = buf, rd16 = len | rd31 = read | 从控制台读取最多 len 字节。返回实际读取字节数 |
+
+## 6. 系统控制（ctx63）
+
+ctx63 为电源管理，提供关机和重启服务。ctx63 需要 H-mode 权限操作 `power_ctrl` 寄存器，固件应将其 `switch_run_mode` 配置为 H-mode。
+
+| immu18 | 名称 | 入参 | 说明 |
+|--------|------|------|------|
+| 0 | SBI_SYSTEM_SHUTDOWN | — | 关闭系统电源，不返回 |
+| 1 | SBI_SYSTEM_RESET | rd16 = type | 系统复位：type=0 冷复位（hard），type=1 热复位（soft） |
+| 2 | SBI_SYSTEM_SUSPEND | rd16 = sleep_type, rd17 = resume_addr | 挂起系统。resume_addr 为唤醒后恢复地址。不返回（成功挂起）或返回错误码 |
+
+## 7. 引导移交约定
+
+硬件复位后（参见 SEE 文档 §5 Reset 行为），CPU 进入 H-mode，`inner_ctx_num` = ctx63，跳转到 ctx63 的 `H-mode_excp_vector` 执行 H-mode 引导代码。
+
+H-mode 引导代码完成最小初始化后，按以下流程将控制权移交 S-mode 内核：
+
+```simrisc
+; 设置 ctx63 的 excp_prev_run_mode 为 S-mode（值 2）
+setrd   rd2, 2
+ctx2rc  ctx63_excp_prev_run_mode, rd2
+
+; 设置 excp_prev_ctx_mask 为全 1（不允许任何上下文发生异常）
+setrd   rd2, -1
+ctx2rc  ctx63_excp_prev_ctx_mask, rd2
+
+; 设置 excp_cause_ip 为 S-mode 入口物理地址（尚未开启 ptbr，应为物理地址）
+setrd   rd2, target_addr
+ctx2rc  ctx63_excp_cause_ip, rd2
+
+; 执行 escape 跳转到 S-mode 入口
+escape  ctx63, 0
+```
+
+S-mode 内核启动后，通过 `trap ctx2, SBI_GET_VERSION` 验证 SBI 版本兼容性，再按需调用各上下文服务。
+
+## 8. 扩展
+
+新增硬件上下文时，按其 ctxN 在本文档中新增对应章节，定义 immu18 功能码表即可。保留 immu18 值 0x3FFFF（最大）用于将来可能的 "SBI 协议版本协商" 功能。

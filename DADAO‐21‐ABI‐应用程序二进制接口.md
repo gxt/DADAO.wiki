@@ -183,21 +183,49 @@ Dadao使用以下寄存器传送参数，当参数超过寄存器数量时，使
 
 聚合类型按以下规则传递，最多消耗 4 个寄存器槽位（32 字节）。
 
-**同质浮点聚合（HFA, Homogeneous Floating-point Aggregate）**：成员均为同一浮点类型（float 或 double）且成员数 ≤ 4。满足条件则通过 RF bank 传递，每个成员占 1 个 RF 槽位。
+**HFA/HPA 递归判定流程**
+
+1. **展开（flatten）**：递归展开聚合类型的所有嵌套 struct 成员，得到叶子字段列表。union 直接判定为不满足条件。
+2. **同质检查**：HFA 要求所有叶子字段为同一浮点类型（float 或 double）；HPA 要求所有叶子字段为指针类型（指针指向的具体类型可以不同）。
+3. **计数检查**：叶子字段总数 ≤ 4。
+
+**同质浮点聚合（HFA, Homogeneous Floating-point Aggregate）**
+
+满足 HFA 条件时，通过 RF bank 传递，每个叶子字段占 1 个 RF 槽位。
 
 例如：
-| 聚合类型 | 大小 | 传递方式 |
-|---------|------|---------|
-| `struct { double x, y; }` | 16B, HFA | RF16, RF17 |
-| `struct { float a, b, c; }` | 12B, HFA | RF16, RF17, RF18 |
+| 聚合类型 | 展开后 | 大小 | 传递方式 |
+|---------|--------|------|---------|
+| `struct { double x, y; }` | 2×double | 16B | RF16, RF17 |
+| `struct { float a, b, c; }` | 3×float | 12B | RF16-18 |
+| `struct { struct { double x,y; } a, b; }` | 4×double | 32B | RF16-19 |
+| `struct { double x; }` | 1×double | 8B | RF16 |
 
-**同质指针聚合（HPA, Homogeneous Pointer Aggregate）**：成员均为同一指针类型且成员数 ≤ 4。满足条件则通过 RB bank 传递，每个成员占 1 个 RB 槽位。
+以下情况不是 HFA：
+| 聚合类型 | 原因 |
+|---------|------|
+| `struct { float f; void *p; }` | 混合类型（float + 指针） |
+| `struct { float f; int i; }` | 混合类型（float + int） |
+| `struct { double x; char c; }` | 含非浮点类型（char） |
+| `union { float f; int i; }` | union 不展开 |
+| `struct { double a,b,c,d,e; }` | 叶子字段 > 4 |
+
+**同质指针聚合（HPA, Homogeneous Pointer Aggregate）**
+
+满足 HPA 条件时，通过 RB bank 传递，每个叶子字段占 1 个 RB 槽位。
 
 例如：
-| 聚合类型 | 大小 | 传递方式 |
-|---------|------|---------|
-| `struct { void *p, *q; }` | 16B, HPA | RB16, RB17 |
-| `struct { int *a, *b, *c, *d; }` | 32B, HPA | RB16 - RB19 |
+| 聚合类型 | 展开后 | 大小 | 传递方式 |
+|---------|--------|------|---------|
+| `struct { void *p, *q; }` | 2×void* | 16B | RB16, RB17 |
+| `struct { int *a, *b, *c, *d; }` | 4×int* | 32B | RB16-19 |
+| `struct { struct { char *x; } a; char *b; }` | 2×char* | 16B | RB16, RB17 |
+| `struct { int *p; void *q; }` | 2×指针 | 16B | RB16, RB17 |
+
+以下情况不是 HPA：
+| 聚合类型 | 原因 |
+|---------|------|
+| `struct { void *p; int i; }` | 混合类型（指针 + int） |
 
 **不满足 HFA/HPA 条件**：
 - ≤ 32 字节：拆分为 1-4 个 8 字节块，放入 RD bank，高位块先入高寄存器

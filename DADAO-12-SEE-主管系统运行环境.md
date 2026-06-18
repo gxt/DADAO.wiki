@@ -602,12 +602,12 @@ ctx0_u_mode_excp_handler:
     ctx2rd  ctx0_excp_cause_id, rd2
 
     ; 判断异常类型并分发
-    setrd   rd3, 1
-    breq    rd2, rd3, syscall_handler    ; TRAP
+    setrd   rd3, 32768                              ; TRAP (1<<15)
+    breq    rd2, rd3, syscall_handler
     setrd   rd3, 2
-    breq    rd2, rd3, illi_handler        ; ILLI
+    breq    rd2, rd3, illi_handler                  ; ILLI (1<<1)
     setrd   rd3, 8
-    breq    rd2, rd3, fpexcp_handler      ; FPEXCP
+    breq    rd2, rd3, fpexcp_handler                  ; FPEXCP (1<<3)
     ; 默认：未处理异常
     escape  ctx0, 1
 

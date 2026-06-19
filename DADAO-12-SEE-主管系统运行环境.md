@@ -424,7 +424,7 @@ UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。若寄存器
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
 | 8 | 0 | pm pending | ctx63_pm_pending | 记录待处理的异步中断源，0表示无需处理，1表示待处理，缺省值为0 |
-| 8 | 1 | power ctrl | ctx63_power_ctrl | 最低位写1，执行halt/poweroff |
+| 8 | 1 | power ctrl | ctx63_power_ctrl | bit0 写 1 = 关机（halt/poweroff）；bit1 写 1 = 硬复位（hard reset）；bit2 写 1 = 软复位（soft reset） |
 
 **异常原因表**
 
@@ -720,16 +720,4 @@ ctx2rd  ctx16_timer_mask, rd2
 setrd   rd3, ~(1<<0)
 and     rd2, rd2, rd3
 ctx2rc  ctx16_timer_mask, rd2
-```
-
-### 示例：电源关闭
-
-通过向 `ctx63_power_ctrl` 写入1关闭系统电源：
-
-```simrisc
-; 将1赋值给rd2
-setrd   rd2, 1
-
-; 写入power control寄存器，关闭系统电源
-ctx2rc  ctx63_power_ctrl, rd2
 ```

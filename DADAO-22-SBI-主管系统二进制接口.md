@@ -161,8 +161,77 @@ ctx63 为电源管理，提供关机和重启服务。ctx63 需要 H-mode 权限
 | immu18 | 名称 | 入参 | 说明 |
 |--------|------|------|------|
 | 0 | SBI_SYSTEM_SHUTDOWN | — | 关闭系统电源，不返回 |
-| 1 | SBI_SYSTEM_RESET | rd16 = type | 系统复位：type=0 冷复位（hard），type=1 热复位（soft） |
-| 2 | SBI_SYSTEM_SUSPEND | rd16 = sleep_type, rd17 = resume_addr | 挂起系统。resume_addr 为唤醒后恢复地址。不返回（成功挂起）或返回错误码 |
+| 1 | SBI_SYSTEM_HARD_RESET | — | 硬复位（冷复位），不返回 |
+| 2 | SBI_SYSTEM_SOFT_RESET | — | 软复位（热复位），不返回 |
+
+### 初始化
+
+```simrisc
+; 设置 ctx63 的 S-mode 异常向量
+setrd   rd2, ctx63_s_mode_excp_handler
+ctx2rc  ctx63_s_mode_excp_vector, rd2
+
+; 允许 ctx63 从 S-mode 触发（清除 global_ctx_mask 对应位）
+ctx2rd  ctx2_s_mode_global_ctx_mask, rd2
+setrd   rd3, ~(1<<63)
+and     rd2, rd2, rd3
+ctx2rc  ctx2_s_mode_global_ctx_mask, rd2
+```
+
+异常入口处理：
+
+```simrisc
+ctx63_s_mode_excp_handler:
+    ctx2rd  ctx63_excp_cause_id, rd2
+    setrd   rd3, 1                                 ; CTXTRAP (1<<0)
+    brne    rd2, rd3, ctx63_unknown
+
+    ctx2rd  ctx63_excp_cause_info, rd2
+    setrd   rd3, 0x3FFFF                            ; 掩码提取 immu18
+    and     rd2, rd2, rd3
+    setrd   rd3, 0
+    breq    rd2, rd3, ctx63_shutdown                ; func 0
+    setrd   rd3, 1
+    breq    rd2, rd3, ctx63_hard_reset              ; func 1
+    setrd   rd3, 2
+    breq    rd2, rd3, ctx63_soft_reset              ; func 2
+
+ctx63_unknown:
+    escape  ctx63, 1
+```
+
+### 内部实现代码
+
+```simrisc
+ctx63_shutdown:
+    setrd   rd2, 1                                  ; bit0 = 关机
+    ctx2rc  ctx63_power_ctrl, rd2                   ; 不返回
+
+ctx63_hard_reset:
+    setrd   rd2, 2                                  ; bit1 = 硬复位
+    ctx2rc  ctx63_power_ctrl, rd2                   ; 不返回
+
+ctx63_soft_reset:
+    setrd   rd2, 4                                  ; bit2 = 软复位
+    ctx2rc  ctx63_power_ctrl, rd2                   ; 不返回
+```
+
+### 功能调用示例
+
+```simrisc
+#define SBI_SYSTEM_SHUTDOWN     0
+#define SBI_SYSTEM_HARD_RESET   1
+#define SBI_SYSTEM_SOFT_RESET   2
+
+; 关闭系统电源
+trap    ctx63, SBI_SYSTEM_SHUTDOWN
+
+; 硬复位
+trap    ctx63, SBI_SYSTEM_HARD_RESET
+
+; 软复位
+trap    ctx63, SBI_SYSTEM_SOFT_RESET
+```
 
 ## 7. 引导移交约定
 

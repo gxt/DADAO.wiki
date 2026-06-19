@@ -597,7 +597,7 @@ inner_inst_pointer           <= ctxN_excp_cause_ip + (imms18 << 2)
 
 ### 示例：主管系统异常向量
 
-根据 `X-mode global ctx mask` 值，不同上下文环境应具有多个异常向量入口；发生异常，进入异常向量入口后，再根据 `ctxN_excp_cause_id` 寄存器中的异常原因，选择对应的处理函数进行处理。
+ctx0-ctx3 为运行模式 monitor，配置方式相同。SBI 服务上下文（ctx2/4/16/62/63）的初始化及示例见 SBI 文档各章。
 
 ```simrisc
 ; ===== 系统初始化 =====
@@ -606,30 +606,14 @@ os_init:
     setrd   rd2, ctx0_u_mode_excp_handler
     ctx2rc  ctx0_u_mode_excp_vector, rd2
 
-    ; 设置ctx16的U-mode和S-mode异常向量
-    setrd   rd2, ctx16_u_mode_excp_handler
-    ctx2rc  ctx16_u_mode_excp_vector, rd2
-    setrd   rd2, ctx16_s_mode_excp_handler
-    ctx2rc  ctx16_s_mode_excp_vector, rd2
-
-    ; 设置ctx62的U-mode和S-mode异常向量
-    setrd   rd2, ctx62_u_mode_excp_handler
-    ctx2rc  ctx62_u_mode_excp_vector, rd2
-    setrd   rd2, ctx62_s_mode_excp_handler
-    ctx2rc  ctx62_s_mode_excp_vector, rd2
-
-    ; 允许ctx0/ctx16/ctx62从U-mode触发ctx2（清除对应位）
+    ; 允许ctx0从U-mode触发ctx2
     ctx2rd  ctx2_u_mode_global_ctx_mask, rd2
-    setrd   rd3, ~(1<<0 | 1<<16 | 1<<62)
+    setrd   rd3, ~(1<<0)
     and     rd2, rd2, rd3
     ctx2rc  ctx2_u_mode_global_ctx_mask, rd2
+```
 
-    ; 允许ctx16/ctx62从S-mode触发ctx2（清除对应位）
-    ctx2rd  ctx2_s_mode_global_ctx_mask, rd2
-    setrd   rd3, ~(1<<16 | 1<<62)
-    and     rd2, rd2, rd3
-    ctx2rc  ctx2_s_mode_global_ctx_mask, rd2
-
+```simrisc
 ; ===== ctx0异常向量入口（U-mode） =====
 ctx0_u_mode_excp_handler:
     ; 读取异常原因
@@ -644,57 +628,6 @@ ctx0_u_mode_excp_handler:
     breq    rd2, rd3, fpexcp_handler                ; FPEXCP (1<<10)
     ; 默认：未处理异常
     escape  ctx0, 1
-
-; ===== ctx16异常向量入口（U-mode） =====
-ctx16_u_mode_excp_handler:
-    ctx2rd  ctx16_excp_cause_id, rd2
-    setrd   rd3, 512
-    breq    rd2, rd3, watchdog_handler    ; WATCHDOG
-    setrd   rd3, 1024
-    breq    rd2, rd3, timer_handler       ; TIMER
-    escape  ctx16, 0
-
-; ===== ctx16异常向量入口（S-mode） =====
-ctx16_s_mode_excp_handler:
-    ctx2rd  ctx16_excp_cause_id, rd2
-    setrd   rd3, 512
-    breq    rd2, rd3, watchdog_handler    ; WATCHDOG
-    setrd   rd3, 1024
-    breq    rd2, rd3, timer_handler       ; TIMER
-    escape  ctx16, 0
-
-; ===== ctx62异常向量入口（U-mode） =====
-ctx62_u_mode_excp_handler:
-    ctx2rd  ctx62_excp_cause_id, rd2
-    ; UART中断根据中断源分发
-    ; bit 32-63 对应 UART0-UART31
-    escape  ctx62, 0
-
-; ===== ctx62异常向量入口（S-mode） =====
-ctx62_s_mode_excp_handler:
-    ctx2rd  ctx62_excp_cause_id, rd2
-    ; UART中断根据中断源分发
-    ; bit 32-63 对应 UART0-UART31
-    escape  ctx62, 0
-
-; ===== 异常处理函数 =====
-syscall_handler:
-    ; ... 处理系统调用 ...
-    escape  ctx0, 1
-
-illi_handler:
-    ; 处理非法指令异常（跳过非法指令）
-    escape  ctx0, 1
-
-fpexcp_handler:
-    ; 处理浮点异常
-    escape  ctx0, 1
-
-watchdog_handler:
-    ; 处理看门狗中断
-    escape  ctx16, 0
-
-timer_handler:
-    ; 处理定时器中断
-    escape  ctx16, 0
 ```
+
+syscall_handler、illi_handler、fpexcp_handler 等具体处理函数由操作系统实现。

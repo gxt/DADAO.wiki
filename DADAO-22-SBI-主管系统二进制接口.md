@@ -52,6 +52,68 @@ ctx2 提供 SBI 版本查询和上下文探测。
 | 0 | SBI_GET_VERSION | — | rd31 = version | 返回 SBI 版本号：`(major << 24) \| minor`，当前 0.1 = `0x00000001` |
 | 1 | SBI_PROBE_CTX | rd16 = ctx | rd31 = func_map | 探测 ctx 支持的 SBI 功能位图（bit i = 1 表示 func i 可用）。rd31=0 表示 ctx 不存在或无 SBI 功能 |
 
+### 初始化
+
+```simrisc
+; 设置 ctx2 的 S-mode 异常向量
+setrd   rd2, ctx2_s_mode_excp_handler
+ctx2rc  ctx2_s_mode_excp_vector, rd2
+
+; 允许 ctx2 从 S-mode 触发
+ctx2rd  ctx2_s_mode_global_ctx_mask, rd2
+setrd   rd3, ~(1<<2)
+and     rd2, rd2, rd3
+ctx2rc  ctx2_s_mode_global_ctx_mask, rd2
+```
+
+异常入口处理：
+
+```simrisc
+ctx2_s_mode_excp_handler:
+    ctx2rd  ctx2_excp_cause_id, rd2
+    setrd   rd3, 1                                 ; CTXTRAP (1<<0)
+    brne    rd2, rd3, ctx2_unknown
+
+    ctx2rd  ctx2_excp_cause_info, rd2
+    setrd   rd3, 0x3FFFF
+    and     rd2, rd2, rd3
+    setrd   rd3, 0
+    breq    rd2, rd3, ctx2_get_version              ; func 0
+    setrd   rd3, 1
+    breq    rd2, rd3, ctx2_probe_ctx                ; func 1
+
+ctx2_unknown:
+    escape  ctx2, 1
+```
+
+### 内部实现代码
+
+```simrisc
+ctx2_get_version:
+    setrd   rd31, 0x00000001                        ; v0.1
+    escape  ctx2, 1
+
+ctx2_probe_ctx:
+    ; rd16 = ctx（调用方传入）
+    ; 根据硬件实现返回目标 ctx 的功能位图
+    setrd   rd31, 0                                 ; 占位
+    escape  ctx2, 1
+```
+
+### 功能调用示例
+
+```simrisc
+#define SBI_GET_VERSION  0
+#define SBI_PROBE_CTX    1
+
+; 获取 SBI 版本
+trap    ctx2, SBI_GET_VERSION
+
+; 探测 ctx16 的功能
+setrd   rd16, 16
+trap    ctx2, SBI_PROBE_CTX
+```
+
 ## 3. 地址转换（ctx4）
 
 ctx4 为地址转换部件，提供 TLB 和页表管理服务。
@@ -162,9 +224,23 @@ ctx2rc  ctx2_s_mode_global_ctx_mask, rd2
 ```simrisc
 ctx16_s_mode_excp_handler:
     ctx2rd  ctx16_excp_cause_id, rd2
-    setrd   rd3, 1                                 ; CTXTRAP (1<<0)
-    brne    rd2, rd3, ctx16_unknown
 
+    ; CTXTRAP (1<<0) → SBI 功能调用
+    setrd   rd3, 1
+    breq    rd2, rd3, ctx16_trap_dispatch
+
+    ; WATCHDOG (1<<9) → 看门狗中断
+    setrd   rd3, 512
+    breq    rd2, rd3, ctx16_watchdog
+
+    ; TIMER (1<<10) → 定时器中断
+    setrd   rd3, 1024
+    breq    rd2, rd3, ctx16_timer
+
+ctx16_unknown:
+    escape  ctx16, 1
+
+ctx16_trap_dispatch:
     ctx2rd  ctx16_excp_cause_info, rd2
     setrd   rd3, 0x3FFFF                            ; 掩码提取 immu18
     and     rd2, rd2, rd3
@@ -172,8 +248,6 @@ ctx16_s_mode_excp_handler:
     breq    rd2, rd3, ctx16_set_timer               ; func 0
     setrd   rd3, 1
     breq    rd2, rd3, ctx16_get_time                ; func 1
-
-ctx16_unknown:
     escape  ctx16, 1
 ```
 
@@ -199,6 +273,14 @@ ctx16_set_timer:
 ctx16_get_time:
     ctx2rd  ctx16_cycle_lo, rd31                    ; 返回值在 rd31
     escape  ctx16, 1
+
+ctx16_watchdog:
+    ; 处理看门狗中断
+    escape  ctx16, 0
+
+ctx16_timer:
+    ; 处理定时器中断
+    escape  ctx16, 0
 ```
 
 ### 功能调用示例
@@ -225,6 +307,96 @@ ctx62 为 UART 控制器，提供控制台输入输出。
 | 1 | SBI_CONSOLE_GETCHAR | — | rd31 = ch | 从控制台读取字符。若无可用字符，返回 -1 |
 | 2 | SBI_CONSOLE_WRITE | rb16 = buf, rd16 = len | rd31 = written | 向控制台写入 len 字节。返回实际写入字节数 |
 | 3 | SBI_CONSOLE_READ | rb16 = buf, rd16 = len | rd31 = read | 从控制台读取最多 len 字节。返回实际读取字节数 |
+
+### 初始化
+
+```simrisc
+; 设置 ctx62 的 S-mode 异常向量
+setrd   rd2, ctx62_s_mode_excp_handler
+ctx2rc  ctx62_s_mode_excp_vector, rd2
+
+; 允许 ctx62 从 S-mode 触发
+ctx2rd  ctx2_s_mode_global_ctx_mask, rd2
+setrd   rd3, ~(1<<62)
+and     rd2, rd2, rd3
+ctx2rc  ctx2_s_mode_global_ctx_mask, rd2
+```
+
+异常入口处理：
+
+```simrisc
+ctx62_s_mode_excp_handler:
+    ctx2rd  ctx62_excp_cause_id, rd2
+
+    ; CTXTRAP (1<<0) → SBI 功能调用
+    setrd   rd3, 1
+    breq    rd2, rd3, ctx62_trap_dispatch
+
+    ; UART 中断（1<<32..63）
+    ; 通过 uart_pending 寄存器判断具体中断源并处理
+    ctx2rd  ctx62_uart_pending, rd3
+    ; 此处根据 pending 位处理对应 UART
+    escape  ctx62, 0
+
+ctx62_trap_dispatch:
+    ctx2rd  ctx62_excp_cause_info, rd2
+    setrd   rd3, 0x3FFFF
+    and     rd2, rd2, rd3
+    setrd   rd3, 0
+    breq    rd2, rd3, ctx62_putchar                 ; func 0
+    setrd   rd3, 1
+    breq    rd2, rd3, ctx62_getchar                 ; func 1
+    setrd   rd3, 2
+    breq    rd2, rd3, ctx62_write                   ; func 2
+    setrd   rd3, 3
+    breq    rd2, rd3, ctx62_read                    ; func 3
+
+ctx62_unknown:
+    escape  ctx62, 1
+```
+
+### 内部实现代码
+
+```simrisc
+ctx62_putchar:
+    ; rd16 = ch（调用方传入）
+    ctx2rc  ctx62_uart0_regs[0], rd16              ; 写 UART 发送寄存器
+    escape  ctx62, 1
+
+ctx62_getchar:
+    ; 从 UART 接收寄存器读取字符
+    ctx2rd  ctx62_uart0_regs[1], rd31
+    escape  ctx62, 1
+
+ctx62_write:
+    ; rb16 = buf, rd16 = len
+    ; 循环写入 len 字节（此处省略循环实现）
+    setrd   rd31, 0
+    escape  ctx62, 1
+
+ctx62_read:
+    ; rb16 = buf, rd16 = len
+    ; 循环读取 len 字节（此处省略循环实现）
+    setrd   rd31, 0
+    escape  ctx62, 1
+```
+
+### 功能调用示例
+
+```simrisc
+#define SBI_CONSOLE_PUTCHAR  0
+#define SBI_CONSOLE_GETCHAR  1
+#define SBI_CONSOLE_WRITE    2
+#define SBI_CONSOLE_READ     3
+
+; 写入字符 'A'
+setrd   rd16, 65
+trap    ctx62, SBI_CONSOLE_PUTCHAR
+
+; 读取字符
+trap    ctx62, SBI_CONSOLE_GETCHAR
+; 返回值在 rd31
+```
 
 ## 6. 系统控制（ctx63）
 
@@ -255,9 +427,27 @@ ctx2rc  ctx2_s_mode_global_ctx_mask, rd2
 ```simrisc
 ctx63_s_mode_excp_handler:
     ctx2rd  ctx63_excp_cause_id, rd2
-    setrd   rd3, 1                                 ; CTXTRAP (1<<0)
-    brne    rd2, rd3, ctx63_unknown
 
+    ; CTXTRAP (1<<0) → SBI 功能调用
+    setrd   rd3, 1
+    breq    rd2, rd3, ctx63_trap_dispatch
+
+    ; POWEROFF (1<<8) → 硬件关机
+    setrd   rd3, 256
+    breq    rd2, rd3, ctx63_shutdown
+
+    ; HARD RESET (1<<9) → 硬件硬复位
+    setrd   rd3, 512
+    breq    rd2, rd3, ctx63_hard_reset
+
+    ; SOFT RESET (1<<10) → 软复位
+    setrd   rd3, 1024
+    breq    rd2, rd3, ctx63_soft_reset
+
+ctx63_unknown:
+    escape  ctx63, 1
+
+ctx63_trap_dispatch:
     ctx2rd  ctx63_excp_cause_info, rd2
     setrd   rd3, 0x3FFFF                            ; 掩码提取 immu18
     and     rd2, rd2, rd3
@@ -267,8 +457,6 @@ ctx63_s_mode_excp_handler:
     breq    rd2, rd3, ctx63_hard_reset              ; func 1
     setrd   rd3, 2
     breq    rd2, rd3, ctx63_soft_reset              ; func 2
-
-ctx63_unknown:
     escape  ctx63, 1
 ```
 

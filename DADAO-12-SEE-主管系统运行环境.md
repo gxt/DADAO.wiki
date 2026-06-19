@@ -335,9 +335,10 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 | 9 | 0-63 | ptbr regs | ctx4_ptbr_regs[0..63] | bits[63:16] 指定物理页号，64KiB对齐；非对齐的低位强制清零 |
 | 10 | 0-63 | pthi regs | ctx4_pthi_regs[0..63] | 页表结构物理地址高16位寄存器，用于指定对应ptbr的页表结构的高16位物理地址 |
 | 11 | 0-63 | pahi regs | ctx4_pahi_regs[0..63] | 物理地址高16位寄存器，用于指定对应ptbr的高16位物理地址 |
+| 12 | 0 | tlb control | ctx4_tlb_control | bit0 写 1 = flush all tlb；bit1 写 1 = flush tlb by addr range；bit8 写 1 = invalid all tlb；bit9 写 1 = invalid tlb by addr range |
 | 12 | 1 | tlb enable | ctx4_tlb_enable | 0表示对应的ptbr没有tlb，1表示对应的ptbr有tlb（由硬件设置初始值） |
-| 12 | 2 | tlb invalid addr | ctx4_tlb_invalid_addr | 使对应虚拟地址的tlb表项无效；低16位固定为0，写入无效 |
-| 12 | 3 | tlb invalid size | ctx4_tlb_invalid_size | 指定tlb表项无效的区域大小，缺省为普通页大小，即64K；低16位固定为0，写入无效 |
+| 12 | 2 | tlb addr start | ctx4_tlb_addr_start | TLB 操作的起始虚拟地址；低16位固定为0，写入无效 |
+| 12 | 3 | tlb addr size | ctx4_tlb_addr_size | TLB 操作的地址范围大小，缺省为普通页大小，即64K；低16位固定为0，写入无效 |
 
 **异常原因表**
 

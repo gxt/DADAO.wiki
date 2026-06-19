@@ -159,20 +159,20 @@ ctx4_unknown:
 
 ### 内部实现代码
 
-分发后的功能实现——直接操作 ctx4 专有寄存器：
+分发后的功能实现——通过 ctx4_tlb_control 触发操作，ctx4_tlb_addr_start/size 指定地址范围：
 
 ```simrisc
 ctx4_invalidate:
     ; rd16 = start, rd17 = size（由调用方通过 trap 传入）
-    ctx2rc  ctx4_tlb_invalid_size, rd17
-    ctx2rc  ctx4_tlb_invalid_addr, rd16
+    ctx2rc  ctx4_tlb_addr_size, rd17
+    ctx2rc  ctx4_tlb_addr_start, rd16
+    setrd   rd2, 1 << 9                              ; bit9 = invalid tlb by addr range
+    ctx2rc  ctx4_tlb_control, rd2
     escape  ctx4, 1
 
 ctx4_flush_all:
-    setrd   rd17, 2^48
-    ctx2rc  ctx4_tlb_invalid_size, rd17
-    setrd   rd16, 0
-    ctx2rc  ctx4_tlb_invalid_addr, rd16
+    setrd   rd2, 1                                    ; bit0 = flush all tlb
+    ctx2rc  ctx4_tlb_control, rd2
     escape  ctx4, 1
 ```
 

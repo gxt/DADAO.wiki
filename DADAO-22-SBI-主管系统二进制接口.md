@@ -61,6 +61,79 @@ ctx4 为地址转换部件，提供 TLB 和页表管理服务。
 | 0 | SBI_TLB_INVALIDATE | rd16 = start, rd17 = size | 使 TLB 中 [start, start+size) 范围的表项无效 |
 | 1 | SBI_TLB_FLUSH_ALL | — | 使所有 TLB 表项无效 |
 
+### 初始化
+
+```simrisc
+; 设置 ctx4 的 S-mode 异常向量，允许 S-mode 内核调用
+setrd   rd2, ctx4_s_mode_excp_handler
+ctx2rc  ctx4_s_mode_excp_vector, rd2
+
+; 允许 ctx4 从 S-mode 触发（清除 global_ctx_mask 对应位）
+ctx2rd  ctx2_s_mode_global_ctx_mask, rd2
+setrd   rd3, ~(1<<4)
+and     rd2, rd2, rd3
+ctx2rc  ctx2_s_mode_global_ctx_mask, rd2
+```
+
+异常入口处理——从 `excp_cause_info` 获取 trap 指令的 immu18 功能码并分发：
+
+```simrisc
+ctx4_s_mode_excp_handler:
+    ctx2rd  ctx4_excp_cause_id, rd2
+    setrd   rd3, 1                                 ; CTXTRAP (1<<0)
+    brne    rd2, rd3, ctx4_unknown
+
+    ctx2rd  ctx4_excp_cause_info, rd2              ; 获取 trap 指令编码
+    setrd   rd3, 0x3FFFF                            ; 掩码提取 immu18（低 18 位）
+    and     rd2, rd2, rd3
+    setrd   rd3, 0
+    breq    rd2, rd3, ctx4_invalidate              ; func 0
+    setrd   rd3, 1
+    breq    rd2, rd3, ctx4_flush_all               ; func 1
+
+ctx4_unknown:
+    escape  ctx4, 1                                ; 未知功能码，直接返回
+```
+
+### 内部实现代码
+
+分发后的功能实现——直接操作 ctx4 专有寄存器：
+
+```simrisc
+ctx4_invalidate:
+    ; rd16 = start, rd17 = size（由调用方通过 trap 传入）
+    ctx2rc  ctx4_tlb_invalid_size, rd17
+    ctx2rc  ctx4_tlb_invalid_addr, rd16
+    escape  ctx4, 1
+
+ctx4_flush_all:
+    setrd   rd17, 2^48
+    ctx2rc  ctx4_tlb_invalid_size, rd17
+    setrd   rd16, 0
+    ctx2rc  ctx4_tlb_invalid_addr, rd16
+    escape  ctx4, 1
+```
+
+### 功能调用示例
+
+```simrisc
+#define SBI_TLB_INVALIDATE  0
+#define SBI_TLB_FLUSH_ALL   1
+
+; 使虚拟地址 addr 对应的 64K 区域 TLB 表项无效
+setrd   rd16, addr
+setrd   rd17, 65536                              ; 64K
+trap    ctx4, SBI_TLB_INVALIDATE
+
+; 使对应 ptbr 的所有 TLB 表项无效（包括 global 位为 1 的表项）
+setrd   rd16, 0
+setrd   rd17, 2^42                               ; 整个 ptbr 地址空间
+trap    ctx4, SBI_TLB_INVALIDATE
+
+; 使所有 TLB 表项无效
+trap    ctx4, SBI_TLB_FLUSH_ALL
+```
+
 ## 4. 定时器（ctx16）
 
 ctx16 为性能计数器，提供定时器服务。

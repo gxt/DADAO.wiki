@@ -699,29 +699,6 @@ timer_handler:
     escape  ctx16, 0
 ```
 
-### 示例：TLB无效化
-
-通过向 `ctx4_tlb_invalid_addr` 写入虚拟地址使对应TLB表项无效。缺省失效区域为普通页大小（64K），可通过 `ctx4_tlb_invalid_size` 指定区域大小。
-
-```simrisc
-; 使虚拟地址 addr 对应的单个普通页TLB表项无效
-ctx2rc  ctx4_tlb_invalid_addr, rd_addr
-
-; 使虚拟地址 addr 对应的扩展区域TLB表项无效
-ctx2rc  ctx4_tlb_invalid_size, rd_size
-ctx2rc  ctx4_tlb_invalid_addr, rd_addr
-
-; 使对应ptbr的所有TLB表项无效（包括global位为1的TLB表项）
-setrd   rd_size, 2^42
-ctx2rc  ctx4_tlb_invalid_size, rd_size
-ctx2rc  ctx4_tlb_invalid_addr, rd_addr
-
-; 使所有ptbr的所有TLB表项无效（包括global位为1的TLB表项）
-setrd   rd_size, 2^48
-ctx2rc  ctx4_tlb_invalid_size, rd_size
-ctx2rc  ctx4_tlb_invalid_addr, rd_addr
-```
-
 ### 示例：定时器配置
 
 通过配置ctx16（性能计数部件）的相关寄存器实现定时器功能。`ctx16_timer_dir` 和 `ctx16_timer_mask` 均为按位掩码寄存器，每位对应一个定时器。

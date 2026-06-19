@@ -143,6 +143,78 @@ ctx16 为性能计数器，提供定时器服务。
 | 0 | SBI_SET_TIMER | rd16 = timeout | — | 设置定时器在 timeout（周期计数值）时触发中断。timer_dir 和 timer_mask 由 ctx16 上下文管理 |
 | 1 | SBI_GET_TIME | — | rd31 = cycles | 返回当前周期计数值 |
 
+### 初始化
+
+```simrisc
+; 设置 ctx16 的 S-mode 异常向量
+setrd   rd2, ctx16_s_mode_excp_handler
+ctx2rc  ctx16_s_mode_excp_vector, rd2
+
+; 允许 ctx16 从 S-mode 触发
+ctx2rd  ctx2_s_mode_global_ctx_mask, rd2
+setrd   rd3, ~(1<<16)
+and     rd2, rd2, rd3
+ctx2rc  ctx2_s_mode_global_ctx_mask, rd2
+```
+
+异常入口处理：
+
+```simrisc
+ctx16_s_mode_excp_handler:
+    ctx2rd  ctx16_excp_cause_id, rd2
+    setrd   rd3, 1                                 ; CTXTRAP (1<<0)
+    brne    rd2, rd3, ctx16_unknown
+
+    ctx2rd  ctx16_excp_cause_info, rd2
+    setrd   rd3, 0x3FFFF                            ; 掩码提取 immu18
+    and     rd2, rd2, rd3
+    setrd   rd3, 0
+    breq    rd2, rd3, ctx16_set_timer               ; func 0
+    setrd   rd3, 1
+    breq    rd2, rd3, ctx16_get_time                ; func 1
+
+ctx16_unknown:
+    escape  ctx16, 1
+```
+
+### 内部实现代码
+
+```simrisc
+ctx16_set_timer:
+    ; rd16 = timeout（调用方传入）
+    ; 设置定时器 0 为递减模式，写入超时值，允许触发
+    ctx2rd  ctx16_timer_dir, rd2
+    setrd   rd3, ~(1<<0)
+    and     rd2, rd2, rd3
+    ctx2rc  ctx16_timer_dir, rd2
+
+    ctx2rc  ctx16_timer_regs[0], rd16
+
+    ctx2rd  ctx16_timer_mask, rd2
+    setrd   rd3, ~(1<<0)
+    and     rd2, rd2, rd3
+    ctx2rc  ctx16_timer_mask, rd2
+    escape  ctx16, 1
+
+ctx16_get_time:
+    ctx2rd  ctx16_cycle_lo, rd31                    ; 返回值在 rd31
+    escape  ctx16, 1
+```
+
+### 功能调用示例
+
+```simrisc
+#define SBI_SET_TIMER  0
+#define SBI_GET_TIME   1
+
+; 设置定时器在 timeout 周期后触发
+setrd   rd16, timeout
+trap    ctx16, SBI_SET_TIMER
+
+; 读取当前周期计数
+trap    ctx16, SBI_GET_TIME
+; 返回值在 rd31
+
 ## 5. 串口控制台（ctx62）
 
 ctx62 为 UART 控制器，提供控制台输入输出。

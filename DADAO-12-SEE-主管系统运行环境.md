@@ -698,26 +698,3 @@ timer_handler:
     ; 处理定时器中断
     escape  ctx16, 0
 ```
-
-### 示例：定时器配置
-
-通过配置ctx16（性能计数部件）的相关寄存器实现定时器功能。`ctx16_timer_dir` 和 `ctx16_timer_mask` 均为按位掩码寄存器，每位对应一个定时器。
-
-下面的示例是对0号定时器的配置。
-
-```simrisc
-; 读出timer_dir当前值，将第0位置0（递减），再写回
-ctx2rd  ctx16_timer_dir, rd2
-setrd   rd3, ~(1<<0)
-and     rd2, rd2, rd3
-ctx2rc  ctx16_timer_dir, rd2
-
-; 设置定时器0的初始值（rc=8对应定时器0）
-ctx2rc  ctx16_timer_regs[0], rd_timer0_counter
-
-; 读出timer_mask当前值，将第0位清零（允许触发），再写回
-ctx2rd  ctx16_timer_mask, rd2
-setrd   rd3, ~(1<<0)
-and     rd2, rd2, rd3
-ctx2rc  ctx16_timer_mask, rd2
-```

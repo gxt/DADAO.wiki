@@ -120,7 +120,7 @@ ctx4 为地址转换部件，提供 TLB 和页表管理服务。
 
 | immu18 | 名称 | 入参 | 说明 |
 |--------|------|------|------|
-| 0 | SBI_TLB_INVALIDATE | rd16 = start, rd17 = size | 使 TLB 中 [start, start+size) 范围的表项无效 |
+| 0 | SBI_TLB_INVALIDATE | rb16 = start, rd16 = size | 使 TLB 中 [start, start+size) 范围的表项无效 |
 | 1 | SBI_TLB_FLUSH_ALL | — | 使所有 TLB 表项无效 |
 
 ### 初始化
@@ -163,9 +163,9 @@ ctx4_unknown:
 
 ```simrisc
 ctx4_invalidate:
-    ; rd16 = start, rd17 = size（由调用方通过 trap 传入）
-    ctx2rc  ctx4_tlb_addr_size, rd17
-    ctx2rc  ctx4_tlb_addr_start, rd16
+    ; rb16 = start, rd16 = size（由调用方通过 trap 传入）
+    ctx2rc  ctx4_tlb_addr_size, rd16
+    ctx2rc  ctx4_tlb_addr_start, rb16
     setrd   rd2, 1 << 9                              ; bit9 = invalid tlb by addr range
     ctx2rc  ctx4_tlb_control, rd2
     escape  ctx4, 1
@@ -183,13 +183,13 @@ ctx4_flush_all:
 #define SBI_TLB_FLUSH_ALL   1
 
 ; 使虚拟地址 addr 对应的 64K 区域 TLB 表项无效
-setrd   rd16, addr
-setrd   rd17, 65536                              ; 64K
+setrd   rb16, addr
+setrd   rd16, 65536                              ; 64K
 trap    ctx4, SBI_TLB_INVALIDATE
 
-; 使对应 ptbr 的所有 TLB 表项无效（包括 global 位为 1 的表项）
-setrd   rd16, 0
-setrd   rd17, 2^42                               ; 整个 ptbr 地址空间
+; 使对应 ptbr 的所有 TLB 表项无效
+setrd   rb16, 0
+setrd   rd16, 2^42                               ; 整个 ptbr 地址空间
 trap    ctx4, SBI_TLB_INVALIDATE
 
 ; 使所有 TLB 表项无效

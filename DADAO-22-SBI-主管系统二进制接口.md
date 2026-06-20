@@ -165,7 +165,8 @@ ctx4_unknown:
 ctx4_invalidate:
     ; rb16 = start, rd16 = size（由调用方通过 trap 传入）
     ctx2rc  ctx4_tlb_addr_size, rd16
-    ctx2rc  ctx4_tlb_addr_start, rb16
+    setrd   rd2, rb16                               ; rb→rd 中转（ctx2rc 源操作数须为 rd）
+    ctx2rc  ctx4_tlb_addr_start, rd2
     setrd   rd2, 1 << 9                              ; bit9 = invalid tlb by addr range
     ctx2rc  ctx4_tlb_control, rd2
     escape  ctx4, 1
@@ -183,12 +184,12 @@ ctx4_flush_all:
 #define SBI_TLB_FLUSH_ALL   1
 
 ; 使虚拟地址 addr 对应的 64K 区域 TLB 表项无效
-setrd   rb16, addr
+setrb   rb16, addr
 setrd   rd16, 65536                              ; 64K
 trap    ctx4, SBI_TLB_INVALIDATE
 
 ; 使对应 ptbr 的所有 TLB 表项无效
-setrd   rb16, 0
+setrb   rb16, 0
 setrd   rd16, 2^42                               ; 整个 ptbr 地址空间
 trap    ctx4, SBI_TLB_INVALIDATE
 

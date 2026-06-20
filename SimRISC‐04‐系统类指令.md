@@ -77,6 +77,8 @@ ctx2rd 是将 ctxN-cghb-rchc 的值设置到 rdhd 中。
 
 读写不存在的 ctxN-cghb-rchc 组合，或 ctxN 为 reserved 上下文（ctx5-15、ctx17-61），或读写权限不匹配时，会触发非法指令异常（ILLI）。
 
+> **注意**：ctx2rd/ctx2rc 的数据通路仅连接 rd 寄存器组。若需要将 rb 或 rf 寄存器的值写入上下文寄存器，须先通过 `setrd rdxx, rbyy` 或 `setrd rdxx, rfyy` 中转至 rd 寄存器。
+
 为简化汇编代码的编写，寄存器传输指令支持一种简化的操作数写法，将 `ctxN, cghb, rchc` 三个参数合并为 `ctxN_regname` 的形式，其中 `regname` 为寄存器名称（即 SEE 文档 regname 列中的名称）。汇编器会根据寄存器名称自动查找对应的 cg 和 rc 编号，展开为标准的三个操作数格式。
 
 ```simrisc

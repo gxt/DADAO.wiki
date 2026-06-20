@@ -258,21 +258,50 @@ DADAO 采用 `va_list` 即为 `void*` 指针的极简实现，调用者在 call 
 
 调用者按参数在调用点出现的顺序，将每个参数以 8 字节为单位依次写入保存区。保存区大小 = 总参数个数 × 8 字节。
 
-例如 `foo(10, 3.14, ptr, 20, 42, 2.71, NULL)` 中前 4 个为命名参数、后 3 个为匿名参数：
+三组参数寄存器（rd16-rd31 / rb16-rb31 / rf16-rf31）独立计数导致 callee 无法仅从寄存器重建声明顺序，保存区必须由调用者在调用点写入，不分区存放。
+
+**大端序 slot 布局**
+
+DADAO 为大端序。8 字节 slot 内，N 字节类型的有效值**右对齐**（byte `8-N` 至 `7`），低地址字节（byte 0 至 `8-N-1`）为符号/零扩展位。
+
+`int 0x11223344` 在 8B slot 中：
+```
+byte 0: 0x00  ← 符号扩展
+byte 1: 0x00
+byte 2: 0x00
+byte 3: 0x00
+byte 4: 0x11  ← int 值起点 (offset = 8 - sizeof(int) = 4)
+byte 5: 0x22
+byte 6: 0x33
+byte 7: 0x44
+```
+
+**实参提升**（caller 端，C 标准）：
+
+| 实参类型 | 提升为 | 写入 slot 方式 |
+|---------|--------|--------------|
+| `char` / `short`（有/无符号） | `int`（32 位符号扩展后放 rd） | `*(uint64_t*)slot = rd_value` |
+| `float` | `double`（64 位放 rf） | `*(double*)slot = rf_value` |
+| `int` / `long` / `long long` | 64 位（符号/零扩展放 rd） | `*(uint64_t*)slot = rd_value` |
+| 指针 | 64 位（放 rb） | `*(uint64_t*)slot = rb_value` |
+| `double` | 不变（64 位放 rf） | `*(double*)slot = rf_value` |
+
+**示例**
+
+`foo(int a, double b, void* c, int d,  /* 命名 4 个 */  int e, double f)`：
 
 ```
-sp + 0:  rd16 = 10        (a,       命名, 第1个)
-sp + 8:  rf16 = 3.14      (b,       命名, 第2个)
-sp + 16: rb16 = ptr       (c,       命名, 第3个)
-sp + 24: rd17 = 20        (d,       命名, 第4个)
-sp + 32: rd18 = 42        (匿名,    第5个) ← va_start(ap, d) 指向此处
-sp + 40: rf17 = 2.71      (匿名,    第6个)
-sp + 48: rb17 = NULL      (匿名,    第7个)
+sp + 0:   [a: 8B, byte0-3=0扩展, byte4-7=a值]  (rd16)
+sp + 8:   [b: 8B, double 全64位]               (rf16)
+sp + 16:  [c: 8B, 指针 全64位]                (rb16)
+sp + 24:  [d: 8B, byte0-3=0扩展, byte4-7=d值]  (rd17)
+sp + 32:  [e: 8B, 同 d]   ← va_start(ap, d) 指向此处
+sp + 40:  [f: 8B, double]
 ```
 
-- 保存区共 56 字节（7 × 8）。
-- 命名参数同时装入对应参数寄存器（rd16-rd31 / rb16-rb31 / rf16-rf31），callee 可直接从寄存器访问命名参数。
-- 若某参数根据传参规则应放入栈（寄存器槽用尽），该参数在保存区中的位置保持不变（仍在参数顺序对应的偏移处），同时也会被调用者压入 callee 可寻址的栈位置，供 callee 按常规栈传参方式访问。
+- 保存区共 48 字节（6 × 8）。
+- 命名参数同时装入对应参数寄存器，callee 可直接从寄存器访问命名参数。
+- 若某参数根据传参规则应放入栈（寄存器槽用尽），该参数在保存区中的位置保持不变，同时也会被调用者压入 callee 可寻址的栈位置。
 
 **va_list 定义**
 
@@ -282,19 +311,25 @@ typedef void* va_list;
 
 **va_start(ap, last_named_arg)**
 
-编译器在编译时已知 `last_named_arg` 是该函数的第 `N` 个参数，保存区基址 `save_area` = 调用点 sp。
+`last_named_arg` 是第 N 个参数（从 1 计），保存区基址 = 调用点 sp：
 
-```
-ap = save_area + N * 8;
+```c
+ap = (char*)sp + N * 8;
 ```
 
 **va_arg(ap, type)**
 
+大端序下 type 右对齐在 slot 末尾，从 `slot + (8 - sizeof(type))` 读取：
+
 ```c
-#define va_arg(ap, type)  (*(type*)((ap += 8) - 8))
+#define va_arg(ap, type) \
+    (*(type*)((char*)((ap += 8) - 8) + (8 - sizeof(type))))
 ```
 
-统一 8 字节对齐递进。若 type 小于 8 字节，返回值截取低有效位。参数提升规则与标量传参一致（整型 < 8 字节提升至 8 字节，float 提升至 double）。
+- 统一 8 字节步进（无论 type 大小）。
+- `va_arg(ap, int)` ≡ `*(int*)((char*)ap + 4)`（读 slot byte 4-7）。
+- `va_arg(ap, long long)` ≡ `*(long long*)ap`（读全部 8 字节）。
+- `va_arg(ap, char)` 需用 `va_arg(ap, int)` 再截断（C 标准提升规则）。
 
 ### 返回值：Returning of Values
 

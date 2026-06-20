@@ -267,11 +267,13 @@ H-mode 寄存器（cg=3）定义见 HEE 文档 §1。
 
 ### 暂存寄存器
 
-每个上下文环境都有以下暂存寄存器（cg=6）：
+每个上下文环境都有暂存寄存器（cg=6），数量由 `ctxN_scratch_regs_num`（cg=4, rc=6）指定，硬件实现至少 2 个、最多 64 个。
+
+暂存寄存器从 rc=0 开始连续分配。`ctxN_scratch_regs_num` = N 时，有效的暂存寄存器为 rc=0 至 rc=N−1。读写不存在或超出数量的暂存寄存器（rc ≥ N）触发 CTXREG 异常。
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
-| 6 | 0-63 | scratch regs | ctxN_scratch_regs[0..63] | 暂存寄存器（软件用） |
+| 6 | 0−(N−1) | scratch regs | ctxN_scratch_regs[0..N−1] | 暂存寄存器（软件用） |
 
 ### 内部存储（SRAM）
 

@@ -516,8 +516,8 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
 10. **跳转至异常向量**：跳转到 `ctxN_x_mode_excp_vector` 寄存器指示的异常处理程序地址
 
 ```
-// 注：伪代码中 cause 为位索引（0,1,2,...），非 one-hot 值；
-//     异常原因表中 `1 << n` 的 n 即 cause 位索引。
+// 注：伪代码中 cause 为 one-hot 值（如 CTXTRAP = 1<<0 = 1，ILLI = 1<<8 = 256）；
+//     异常原因表中 `1 << n` 的 n 即位索引，cause = 1 << n。
 // 1. 确定上下文环境
 if instruction ∈ {TRAP, ESCAPE, CTXLD, CTXST, CTX2RD, CTX2RC}:
     if ctxN ∈ {5..15, 17..61}:
@@ -540,28 +540,28 @@ else:
     temp_ctx_num          <= intr_ctx               // 异步中断 → 硬件固定路由
 
 // 2. 判断是否为不可屏蔽异常
-if (ctxN_excp_cause_nonmaskable & (1 << cause)) == 0:
+if (ctxN_excp_cause_nonmaskable & cause) == 0:
 
     // 3. 判断 inner_ctx_mask 是否屏蔽
     if (inner_ctx_mask & (1 << ctxN)) != 0:
         if sync:  instruction ← nop
-        else:     ctxN_xxxx_pending ← ctxN_xxxx_pending | (1 << cause)
+        else:     ctxN_xxxx_pending ← ctxN_xxxx_pending | cause
         return
 
     // 4. 判断 global_ctx_mask 是否屏蔽
     if (ctxN_x_mode_global_ctx_mask & (1 << ctxN)) != 0:
         if sync:  instruction ← nop               // 同步异常被屏蔽 → no-op
-        else:     ctxN_xxxx_pending ← ctxN_xxxx_pending | (1 << cause) // 异步中断被屏蔽 → pending
+        else:     ctxN_xxxx_pending ← ctxN_xxxx_pending | cause // 异步中断被屏蔽 → pending
         return
 
     // 5. 判断异常原因是否被屏蔽
-    if (ctxN_x_mode_excp_cause_mask & (1 << cause)) != 0:
+    if (ctxN_x_mode_excp_cause_mask & cause) != 0:
         if sync:  instruction ← nop
-        else:     ctxN_xxxx_pending ← ctxN_xxxx_pending | (1 << cause)
+        else:     ctxN_xxxx_pending ← ctxN_xxxx_pending | cause
         return
 
 // 6. 更新陷入计数
-if cause == TRAP:
+if cause == CTXTRAP:
     ctxN_trap_num      <= ctxN_trap_num + 1
 else:
     ctxN_excp_num      <= ctxN_excp_num + 1

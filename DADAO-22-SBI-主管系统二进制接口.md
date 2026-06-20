@@ -494,30 +494,44 @@ trap    ctx63, SBI_SYSTEM_HARD_RESET
 trap    ctx63, SBI_SYSTEM_SOFT_RESET
 ```
 
-## 7. 引导移交约定
+## 7. 代码示例
 
-硬件复位后（参见 SEE 文档 §5 Reset 行为），CPU 进入 H-mode，`inner_ctx_num` = ctx63，跳转到 ctx63 的 `H-mode_excp_vector` 执行 H-mode 引导代码。
+### 示例：主管系统异常向量
 
-H-mode 引导代码完成最小初始化后，按以下流程将控制权移交 S-mode 内核：
+ctx0-ctx3 为运行模式 monitor，配置方式同上（设置异常向量 + 清除 global_ctx_mask）。
 
 ```simrisc
-; 设置 ctx63 的 excp_prev_run_mode 为 S-mode（值 2）
-setrd   rd2, 2
-ctx2rc  ctx63_excp_prev_run_mode, rd2
+; ===== 系统初始化 =====
+os_init:
+    ; 设置ctx0的U-mode异常向量（从U-mode陷入时跳转到ctx0_u_mode_excp_handler）
+    setrd   rd2, ctx0_u_mode_excp_handler
+    ctx2rc  ctx0_u_mode_excp_vector, rd2
 
-; 设置 excp_prev_ctx_mask 为全 1（不允许任何上下文发生异常）
-setrd   rd2, -1
-ctx2rc  ctx63_excp_prev_ctx_mask, rd2
-
-; 设置 excp_cause_ip 为 S-mode 入口物理地址（尚未开启 ptbr，应为物理地址）
-setrd   rd2, target_addr
-ctx2rc  ctx63_excp_cause_ip, rd2
-
-; 执行 escape 跳转到 S-mode 入口
-escape  ctx63, 0
+    ; 允许ctx0从U-mode触发ctx2
+    ctx2rd  ctx2_u_mode_global_ctx_mask, rd2
+    setrd   rd3, ~(1<<0)
+    and     rd2, rd2, rd3
+    ctx2rc  ctx2_u_mode_global_ctx_mask, rd2
 ```
 
-S-mode 内核启动后，通过 `trap ctx2, SBI_GET_VERSION` 验证 SBI 版本兼容性，再按需调用各上下文服务。
+```simrisc
+; ===== ctx0异常向量入口（U-mode） =====
+ctx0_u_mode_excp_handler:
+    ; 读取异常原因
+    ctx2rd  ctx0_excp_cause_id, rd2
+
+    ; 判断异常类型并分发
+    setrd   rd3, 1
+    breq    rd2, rd3, syscall_handler               ; CTXTRAP (1<<0)
+    setrd   rd3, 256
+    breq    rd2, rd3, illi_handler                  ; ILLI (1<<8)
+    setrd   rd3, 1024
+    breq    rd2, rd3, fpexcp_handler                ; FPEXCP (1<<10)
+    ; 默认：未处理异常
+    escape  ctx0, 1
+```
+
+syscall_handler、illi_handler、fpexcp_handler 等具体处理函数由操作系统实现。
 
 ## 8. 扩展
 

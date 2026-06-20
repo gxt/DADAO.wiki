@@ -490,7 +490,8 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
    - Trap指令触发的同步异常：根据trap指令的第一个参数 ctxN 作为陷入的上下文环境；若 ctxN 为 reserved 上下文，则改为触发 ILLI 异常，进入 ctx0-ctx3
    - escape/ctxld/ctxst 指令同理：若 ctxN 为 reserved 上下文，触发 ILLI 异常
    - 其它指令执行触发的同步异常：根据发生异常前的运行模式（U-mode/B-mode/S-mode/H-mode）分别判断进入 ctx0/ctx1/ctx2/ctx3 上下文环境
-   - 访存触发的同步异常：判断应进入 ctx4 上下文环境
+   - 访存触发的同步异常（页缺失/权限等 MMU 异常）：判断应进入 ctx4 上下文环境
+   - CTXMEM（核内地址空间非法访问，仅在对应 PTBR 未开启时触发）：根据核内地址高 6 位 bits[47:42] 指定的 ctxN 作为目标上下文
    - 异步中断：根据中断源判断进入对应的上下文环境
 2. **判断是否为不可屏蔽异常**：检查 `ctxN_excp_cause_nonmaskable` 对应位，若置1则该异常不可屏蔽，跳过步骤3-5直接进入步骤6
 3. **判断 inner_ctx_mask 是否屏蔽**：检查 `inner_ctx_mask` 第 ctxN 位，若为1则该上下文环境被当前运行掩码屏蔽
@@ -525,7 +526,10 @@ elif sync:
         S-mode: temp_ctx_num <= 2
         H-mode: temp_ctx_num <= 3
 elif mem_access:
-    temp_ctx_num          <= 4                      // 访存异常 → ctx4
+    if cause == CTXMEM:                         // 核内地址空间异常 → addr[47:42]
+        temp_ctx_num  <= addr[47:42]
+    else:
+        temp_ctx_num  <= 4                      // MMU异常 → ctx4
 else:
     temp_ctx_num          <= intr_ctx               // 异步中断 → 硬件固定路由
 

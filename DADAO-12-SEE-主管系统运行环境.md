@@ -1,5 +1,7 @@
 # DADAO Supervisor Execution Environment（SEE）
 
+> **版本：0.6**
+
 本文档定义DADAO主管系统运行环境（Supervisor Execution Environment, SEE）的体系结构规范，涵盖地址空间组织、处理器资源管理、上下文环境设计、外设资源抽象及运行模式定义等内容。
 
 ## 1. 地址空间

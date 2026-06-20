@@ -1,5 +1,7 @@
 # DADAO Application Execution Environment
 
+> **版本：0.2**
+
 应用程序运行环境：Application Execution Environment
 
 ## 数据表示

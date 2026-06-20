@@ -604,6 +604,14 @@ ctxN_escape_num             <= ctxN_escape_num + 1
 inner_inst_pointer           <= ctxN_excp_cause_ip + (imms18 << 2)
 ```
 
+imms18 按指令字偏移（×4 字节），常见用法：
+
+| 用例 | 指令 | 返回位置 |
+|------|------|---------|
+| 重新执行触发异常的指令 | `escape ctxN, 0` | cause_ip |
+| 跳过触发指令（继续执行） | `escape ctxN, 1` | cause_ip + 4 |
+| 跳过 N 条指令（N 可为负数表示回退） | `escape ctxN, N` | cause_ip + N×4 |
+
 ## 7. 代码示例
 
 ### 示例：主管系统异常向量

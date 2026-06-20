@@ -517,7 +517,7 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
 // 注：伪代码中 cause 为位索引（0,1,2,...），非 one-hot 值；
 //     异常原因表中 `1 << n` 的 n 即 cause 位索引。
 // 1. 确定上下文环境
-if cause == TRAP || cause == ESCAPE || cause == CTXLD || cause == CTXST || cause == CTX2RD || cause == CTX2RC:
+if instruction ∈ {TRAP, ESCAPE, CTXLD, CTXST, CTX2RD, CTX2RC}:
     if ctxN ∈ {5..15, 17..61}:
         cause      <= ILLI
         temp_ctx_num <= sync_ctx

@@ -6,7 +6,7 @@
 
 ## 1. H-mode 寄存器
 
-每个上下文环境中针对超管模式（H-mode）有以下 5 个寄存器（cg=3）。这部分寄存器的读写，只有当前运行环境是 H-mode 时才能进行，否则触发非法指令异常。
+每个上下文环境中针对超管模式（H-mode）有以下 6 个寄存器（cg=3）。这部分寄存器的读写，只有当前运行环境是 H-mode 时才能进行，否则触发非法指令异常。
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
@@ -15,6 +15,7 @@
 | 3 | 9 | H-mode switch ctx mask | ctxN_h_mode_switch_ctx_mask | 从H-mode陷入该上下文环境时，采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
 | 3 | 10 | H-mode excp vector | ctxN_h_mode_excp_vector | 从H-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
 | 3 | 11 | H-mode excp cause mask | ctxN_h_mode_excp_cause_mask | 该上下文环境针对H-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
+| 3 | 12 | H-mode cg reg delegation | ctxN_h_mode_cg_reg_deleg | 每一位对应一个 cg 编号。0 = 允许 S-mode 通过 ctx2rd/ctx2rc 访问该 cg 的寄存器；1 = 禁止。`1<<3` 固定为 1（cg3 H-mode 寄存器永远禁止 S-mode 访问），写入无效。缺省值为全 1 |
 
 `H-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
 
@@ -46,6 +47,16 @@ ctx0-ctx2 的异常原因编码与此表基本一致，在触发条件上有所�
 H-mode 引导代码完成最小初始化后，通过 ctx63 切换到 S-mode：
 
 ```simrisc
+; 清除各 ctx 的 cg reg delegation，允许 S-mode 访问所有 cg（cg3 固定禁止）
+setrd   rd2, ~(1<<3)
+ctx2rc  ctx0_h_mode_cg_reg_deleg, rd2
+ctx2rc  ctx1_h_mode_cg_reg_deleg, rd2
+ctx2rc  ctx2_h_mode_cg_reg_deleg, rd2
+ctx2rc  ctx4_h_mode_cg_reg_deleg, rd2
+ctx2rc  ctx16_h_mode_cg_reg_deleg, rd2
+ctx2rc  ctx62_h_mode_cg_reg_deleg, rd2
+ctx2rc  ctx63_h_mode_cg_reg_deleg, rd2
+
 ; 设置ctx63的excp_prev_run_mode为S-mode
 setrd   rd2, 2
 ctx2rc  ctx63_excp_prev_run_mode, rd2

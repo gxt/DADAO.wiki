@@ -314,6 +314,7 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 | --------   | ------  | --------- | ---------- | ---------                   |
 | `1 << 0`   | CTXTRAP | 功能调用      | 否 | 指令编码                        |
 | `1 << 1`   | CTXMEM  | 访问核内地址空间故障 | 否 | 访存地址                        |
+| `1 << 2`   | CTXREG  | 非法上下文寄存器访问 | 否 | 指令编码                        |
 | `1 << 8`   | ILLI    | 非法指令      | 否 | 指令编码                        |
 | `1 << 9`   | UNDI    | 未定义指令     | 否 | 指令编码                        |
 | `1 << 10`  | FPEXCP  | 浮点异常      | 可 | 异常结果（浮点运算部件给出，通常为qNaN或sNaN） |
@@ -346,6 +347,7 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 | --------   | ------ | --------- | ---------- | ---------    |
 | `1 << 0`   | CTXTRAP  | 功能调用      | 否 | 指令编码         |
 | `1 << 1`   | CTXMEM   | 访问核内地址空间故障 | 否 | 访存地址         |
+| `1 << 2`   | CTXREG   | 非法上下文寄存器访问 | 否 | 指令编码         |
 | `1 << 8`   | NUPERM   | U-mode无权访问  | 否 | 访存地址         |
 | `1 << 9`   | NBPERM   | B-mode无权访问  | 否 | 访存地址         |
 | `1 << 10`  | NSPERM   | S-mode无权访问  | 否 | 访存地址         |
@@ -387,6 +389,7 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 | --------   | ------      | --------- | ---------- |
 | `1 << 0`   | CTXTRAP     | 功能调用      | 可 |
 | `1 << 1`   | CTXMEM      | 访问核内地址空间故障 | 否 |
+| `1 << 2`   | CTXREG      | 非法上下文寄存器访问 | 否 |
 | `1 << 9`   | WATCHDOG    | 本地看门狗     | 可 |
 | `1 << 10`  | TIMER       | 本地定时器     | 可 |
 
@@ -412,6 +415,7 @@ UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。若寄存器
 | --------   | ------  | --------- | ---------- | ---------       |
 | `1 << 0`   | CTXTRAP     | 功能调用      | 否 | 指令编码          |
 | `1 << 1`   | CTXMEM  | 访问核内地址空间故障 | 否 | 访存地址 |
+| `1 << 2`   | CTXREG  | 非法上下文寄存器访问 | 否 | 访存地址 |
 | `1 << 32`  | UART0   | UART0中断    | 可 |                  |
 | `1 << 33`  | UART1   | UART1中断    | 可 |                  |
 | `1 << 34`  | UART2   | UART2中断    | 可 |                  |
@@ -433,6 +437,7 @@ UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。若寄存器
 | --------   | ------      | --------- | ---------- |
 | `1 << 0`   | CTXTRAP     | 功能调用      | 否 |
 | `1 << 1`   | CTXMEM      | 访问核内地址空间故障 | 否 |
+| `1 << 2`   | CTXREG      | 非法上下文寄存器访问 | 否 |
 | `1 << 8`   | POWEROFF    | 硬件关机      | 否 |
 | `1 << 9`   | HARD RESET  | 硬件重启      | 否 |
 | `1 << 10`  | SOFT RESET  | 软件重启      | 可 |
@@ -476,7 +481,7 @@ escape  ctx63, 0
 
 trap 指令可以在任意运行模式下执行，陷入到任意已定义上下文环境中。若 ctxN 为 reserved 上下文（ctx5-15、ctx17-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 U-mode/B-mode 直接进入 ctx3-ctx63 的上下文环境，则需要在这些上下文环境的 TRAP 处理中，检查 `ctxN_excp_prev_run_mode`，如果异常前的运行模式为 U-mode/B-mode，则可按非法指令进行处理。
 
-escape/ctxld/ctxst/ctx2rd/ctx2rc 指令同理：若 ctxN 为 reserved 上下文，触发 ILLI 异常。
+escape/ctxld/ctxst/ctx2rd/ctx2rc 指令同理：若 ctxN 为 reserved 上下文，均触发 ILLI 异常。
 
 escape 指令的第一个参数会指定 ctxN，通常该参数应该和当前的上下文环境编号相同，但是硬件实现并不检查其一致性，因此可以采用不同的上下文环境编号，从而可以跳过多层上下文环境的调用，直接跳到需要返回的指令指针。可以通过检查 `ctxN_trap_num + ctxN_excp_num` 是否与 `ctxN_escape_num` 相同，来判断是否有此类现象存在。
 
@@ -487,8 +492,7 @@ escape 指令的第一个参数会指定 ctxN，通常该参数应该和当前�
 X-mode（任意运行模式）下发生异常时，硬件自动执行以下操作序列：
 
 1. **确定上下文环境**：
-   - Trap指令触发的同步异常：根据trap指令的第一个参数 ctxN 作为陷入的上下文环境；若 ctxN 为 reserved 上下文，则改为触发 ILLI 异常，进入 ctx0-ctx3
-   - escape/ctxld/ctxst 指令同理：若 ctxN 为 reserved 上下文，触发 ILLI 异常
+   - Trap/escape/ctxld/ctxst/ctx2rd/ctx2rc 指令触发的异常：根据指令的 ctxN 参数作为目标上下文；若 ctxN 为 reserved 上下文（ctx5-15、ctx17-61），则触发 ILLI 异常，进入 ctx0-ctx3
    - 其它指令执行触发的同步异常：根据发生异常前的运行模式（U-mode/B-mode/S-mode/H-mode）分别判断进入 ctx0/ctx1/ctx2/ctx3 上下文环境
    - 访存触发的同步异常（页缺失/权限等 MMU 异常）：判断应进入 ctx4 上下文环境
    - CTXMEM（核内地址空间非法访问，仅在对应 PTBR 未开启时触发）：根据核内地址高 6 位 bits[47:42] 指定的 ctxN 作为目标上下文
@@ -513,12 +517,12 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
 // 注：伪代码中 cause 为位索引（0,1,2,...），非 one-hot 值；
 //     异常原因表中 `1 << n` 的 n 即 cause 位索引。
 // 1. 确定上下文环境
-if cause == TRAP || cause == ESCAPE || cause == CTXLD || cause == CTXST:
-    if ctxN ∈ {5..15, 17..61}:              // reserved上下文 → ILLI
-        cause              <= ILLI
-        temp_ctx_num       <= sync_ctx      // 进入当前运行模式对应的ctx0-3
+if cause == TRAP || cause == ESCAPE || cause == CTXLD || cause == CTXST || cause == CTX2RD || cause == CTX2RC:
+    if ctxN ∈ {5..15, 17..61}:
+        cause      <= ILLI
+        temp_ctx_num <= sync_ctx
     else:
-        temp_ctx_num       <= ctxN
+        temp_ctx_num <= ctxN
 elif sync:
     case inner_run_mode of
         U-mode: temp_ctx_num <= 0

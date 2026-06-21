@@ -62,7 +62,7 @@ SimRISC指令调整如下：
 - 删除brev/brod指令，增加breq/brne指令
 - 删除csev/csod指令，删除csnn/csnz/csnp指令，增加cseq/csne指令，并修改用于判断条件的寄存器位置与brcc指令相一致
 - 删除not指令，增加xnor指令，并明确exts/extz的指令含义
-- 添加寻址指令：adrp
+- 添加寻址指令：rela
 - 添加原子指令：fence/lro/sco
 - 添加退出指令：escape
 - 添加未实现指令：unimp

@@ -97,7 +97,7 @@
 | orrr-sub      | Y     | N     |       |
 | rrii-addi     | Y     | N     |       |
 | orrr-cmp      | Y     | N     |       |
-| riii-adrp     | Y     | N     |       |
+| riii-rela     | Y     | N     |       |
 
 控制流指令
 

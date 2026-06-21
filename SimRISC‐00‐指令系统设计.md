@@ -83,7 +83,7 @@ SimRISC 0.3版本的指令opcode布局如下：
 | 0011-0xxx     | ldbs-rrii     | ldws-rrii     | ldts-rrii     | ldo-rrii      | ldmbs-rrri    | ldmws-rrri    | ldmts-rrri    | ldmo-rrri     |
 | 0011-1xxx     | stb-rrii      | stw-rrii      | stt-rrii      | sto-rrii      | stmb-rrri     | stmw-rrri     | stmt-rrri     | stmo-rrri     |
 | 0100-0xxx     | ldbu-rrii     | ldwu-rrii     | ldtu-rrii     | ldo-rb-rrii   | ldmbu-rrri    | ldmwu-rrri    | ldmtu-rrri    | ldmo-rb-rrri  |
-| 0100-1xxx     | adrp-riii     | addi-rb-rrii  |               | sto-rb-rrii   | orw-rb-rwii   | andnw-rb-rwii | setzw-rb-rwii | stmo-rb-rrri  |
+| 0100-1xxx     | rela-riii     | addi-rb-rrii  |               | sto-rb-rrii   | orw-rb-rwii   | andnw-rb-rwii | setzw-rb-rwii | stmo-rb-rrri  |
 | 0101-0xxx     | MISC-RF       |               | ldt-rf-rrii   | ldo-rf-rrii   | setw-rwii     |               | ldmt-rf-rrri  | ldmo-rf-rrri  |
 | 0101-1xxx     | ftmadd-rrrr   | fomadd-rrrr   | stt-rf-rrii   | sto-rf-rrii   |               |               | stmt-rf-rrri  | stmo-rf-rrri  |
 | 0110-0xxx     |               |               |               |               | jump-iiii     | jump-rrii     |               | ldmo-ra-rrri  |

@@ -203,7 +203,7 @@ ctx16 为性能计数器，提供定时器服务。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
-| 0 | SBI_SET_TIMER | rd16 = timeout | — | 设置定时器在 timeout（周期计数值）时触发中断。timer_dir 和 timer_mask 由 ctx16 上下文管理 |
+| 0 | SBI_SET_TIMER | rd16 = timeout | — | 设置定时器在 timeout（周期计数值）时触发中断 |
 | 1 | SBI_GET_TIME | — | rd31 = cycles | 返回当前周期计数值 |
 
 ### 初始化
@@ -257,18 +257,10 @@ ctx16_trap_dispatch:
 ```simrisc
 ctx16_set_timer:
     ; rd16 = timeout（调用方传入）
-    ; 设置定时器 0 为递减模式，写入超时值，允许触发
-    ctx2rd  ctx16_timer_dir, rd2
-    setrd   rd3, ~(1<<0)
-    and     rd2, rd2, rd3
-    ctx2rc  ctx16_timer_dir, rd2
-
+    ; 写入计数值，设置为递减 one-shot 模式并启动
     ctx2rc  ctx16_timer_regs[0], rd16
-
-    ctx2rd  ctx16_timer_mask, rd2
-    setrd   rd3, ~(1<<0)
-    and     rd2, rd2, rd3
-    ctx2rc  ctx16_timer_mask, rd2
+    setrd   rd2, 1                                      ; bit0=enable, bit1=one-shot, bit2=decrement
+    ctx2rc  ctx16_timer_ctrl, rd2
     escape  ctx16, 1
 
 ctx16_get_time:

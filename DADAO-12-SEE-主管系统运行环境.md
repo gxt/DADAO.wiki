@@ -387,12 +387,12 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 | 8 | 5 | insn hi | ctx16_insn_hi | 取指令计数高64位，低64位（insn lo）溢出时加1 |
 | 9 | 0 | watchdog pending | ctx16_watchdog_pending | 记录待处理的看门狗中断源，0表示无需处理，1表示待处理，缺省值为0；低8位分别记录对应的待处理的计数器中断源 |
 | 9 | 1 | watchdog mask | ctx16_watchdog_mask | 看门狗掩码，0表示可以触发对应看门狗异常，1表示不能触发对应看门狗异常 |
-| 9 | 2 | watchdog dir | ctx16_watchdog_dir | 0为递减，1为递增；若结果为0，则触发中断 |
-| 9 | 8-15 | watchdog regs | ctx16_watchdog_regs[0..7] | 本地看门狗计数器，每周期递减或递增 |
+| 9 | 7 | watchdog ctrl | ctx16_watchdog_ctrl | bit0 = enable（1=启动）；bit1 = mode（0=one-shot 到 0 停止，1=periodic 到 0 自动重载初始值）；bit2 = dir（0=递减，1=递增） |
+| 9 | 8-15 | watchdog regs | ctx16_watchdog_regs[0..7] | 看门狗计数器，写入设置初始值；启动后每周期根据 ctrl.dir 递减或递增 |
 | 10 | 0 | timer pending | ctx16_timer_pending | 记录待处理的定时器中断源，0表示无需处理，1表示待处理，缺省值为0；低8位分别记录对应的待处理的计数器中断源 |
 | 10 | 1 | timer mask | ctx16_timer_mask | 定时器掩码，0表示可以触发对应定时器异常，1表示不能触发对应定时器异常 |
-| 10 | 2 | timer dir | ctx16_timer_dir | 0为递减，1为递增；若结果为0，则触发中断 |
-| 10 | 8-15 | timer regs | ctx16_timer_regs[0..7] | 本地定时器计数器，每周期递减或递增 |
+| 10 | 7 | timer ctrl | ctx16_timer_ctrl | bit0 = enable（1=启动）；bit1 = mode（0=one-shot 到 0 停止，1=periodic 到 0 自动重载初始值）；bit2 = dir（0=递减，1=递增） |
+| 10 | 8-15 | timer regs | ctx16_timer_regs[0..7] | 定时器计数器，写入设置初始值；启动后每周期根据 ctrl.dir 递减或递增 |
 
 **异常原因表**
 

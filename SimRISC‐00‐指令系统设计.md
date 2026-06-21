@@ -125,7 +125,7 @@ SimRISC 0.3版本的指令opcode布局如下：
 | 001-xxx   |           |           |           |           |           |           |           |               |
 | 010-xxx   |           |           |           |           |           |           |           |               |
 | 011-xxx   |           |           |           |           |           |           |           |               |
-| 100-xxx   | ldo_nn    | ldo_nr    | ldo_an    | ldo_ar    |           |           |           |               |
+| 100-xxx   | lro_nn    | lro_nr    | lro_an    | lro_ar    |           |           |           |               |
 | 101-xxx   | sco_nn    | sco_nr    | sco_an    | sco_ar    |           |           |           |               |
 | 110-xxx   |           |           |           |           |           |           |           |               |
 | 111-xxx   |           |           |           |           |           |           |           |               |

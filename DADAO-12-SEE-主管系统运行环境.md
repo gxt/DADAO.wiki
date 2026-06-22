@@ -386,14 +386,14 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
-| 12 | 0 | tlb control | ctx5_tlb_control | bit0 写 1 = flush all tlb；bit1 写 1 = flush tlb by addr range；bit8 写 1 = invalid all tlb；bit9 写 1 = invalid tlb by addr range |
+| 12 | 0 | tlb control | ctx5_tlb_control | bit0 写 1 = invalid all tlb；bit1 写 1 = invalid tlb by addr range |
 | 12 | 1 | tlb enable | ctx5_tlb_enable | 0表示对应的ptbr没有tlb，1表示对应的ptbr有tlb（由硬件设置初始值） |
 | 12 | 2 | tlb addr start | ctx5_tlb_addr_start | TLB 操作的起始虚拟地址；低16位固定为0，写入无效 |
 | 12 | 3 | tlb addr size | ctx5_tlb_addr_size | TLB 操作的地址范围大小，缺省为普通页大小，即64K；低16位固定为0，写入无效 |
 
 TLB 按虚拟地址的 VA[47:42]（PTBR 索引）划分为 64 个独立集合，每个集合对应一个 PTBR 的 TLB 表项。硬件实现可简化集合数量，但必须与软件约定一致。
 
-TLB 操作的目标集合由 `tlb_addr_start[47:42]` 指定，集合内的 VA 范围由 `tlb_addr_start[41:16]` 和 `tlb_addr_size` 限定。flush all / invalid all 操作作用于全部 64 个集合。
+TLB 操作的目标集合由 `tlb_addr_start[47:42]` 指定，集合内的 VA 范围由 `tlb_addr_start[41:16]` 和 `tlb_addr_size` 限定。invalid all 操作作用于全部 64 个集合。
 
 **异常原因表**
 

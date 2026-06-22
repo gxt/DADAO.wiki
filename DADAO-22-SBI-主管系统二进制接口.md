@@ -129,12 +129,11 @@ ctx4 为地址转换部件，管理页表和 PTBR。
 
 ## 4. TLB管理（ctx5）
 
-ctx5 为 TLB 管理部件，提供 TLB 刷新和无效化服务。
+ctx5 为 TLB 管理部件，提供 TLB 无效化服务。
 
 | immu18 | 名称 | 入参 | 说明 |
 |--------|------|------|------|
 | 0 | SBI_TLB_INVALIDATE | rb16 = start, rd16 = size | 使 TLB 中 [start, start+size) 范围的表项无效 |
-| 1 | SBI_TLB_FLUSH_ALL | — | 使所有 TLB 表项无效 |
 
 ### 初始化
 
@@ -145,7 +144,7 @@ ctx2rc  ctx5_s_mode_excp_vector, rd2
 
 ; 允许 ctx5 从 S-mode 触发（清除 global_ctx_mask 对应位）
 ctx2rd  ctx2_s_mode_global_ctx_mask, rd2
-setrd   rd3, ~(1<<4)
+setrd   rd3, ~(1<<5)
 and     rd2, rd2, rd3
 ctx2rc  ctx2_s_mode_global_ctx_mask, rd2
 ```
@@ -163,8 +162,6 @@ ctx5_s_mode_excp_handler:
     and     rd2, rd2, rd3
     setrd   rd3, 0
     breq    rd2, rd3, ctx5_invalidate              ; func 0
-    setrd   rd3, 1
-    breq    rd2, rd3, ctx5_flush_all               ; func 1
 
 ctx5_unknown:
     escape  ctx5, 1                                ; 未知功能码，直接返回
@@ -180,12 +177,7 @@ ctx5_invalidate:
     ctx2rc  ctx5_tlb_addr_size, rd16
     setrd   rd2, rb16                               ; rb→rd 中转（ctx2rc 源操作数须为 rd）
     ctx2rc  ctx5_tlb_addr_start, rd2
-    setrd   rd2, 1 << 9                              ; bit9 = invalid tlb by addr range
-    ctx2rc  ctx5_tlb_control, rd2
-    escape  ctx5, 1
-
-ctx5_flush_all:
-    setrd   rd2, 1                                    ; bit0 = flush all tlb
+    setrd   rd2, 1 << 1                              ; bit1 = invalid tlb by addr range
     ctx2rc  ctx5_tlb_control, rd2
     escape  ctx5, 1
 ```
@@ -194,7 +186,6 @@ ctx5_flush_all:
 
 ```simrisc
 #define SBI_TLB_INVALIDATE  0
-#define SBI_TLB_FLUSH_ALL   1
 
 ; 使虚拟地址 addr 对应的 64K 区域 TLB 表项无效
 setrb   rb16, addr
@@ -205,9 +196,6 @@ trap    ctx5, SBI_TLB_INVALIDATE
 setrb   rb16, 0
 setrd   rd16, 2^42                               ; 集合内全部 VA 空间
 trap    ctx5, SBI_TLB_INVALIDATE
-
-; 使所有 TLB 表项无效
-trap    ctx5, SBI_TLB_FLUSH_ALL
 ```
 
 ## 5. 定时器（ctx16）

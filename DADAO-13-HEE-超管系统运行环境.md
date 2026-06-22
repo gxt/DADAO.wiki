@@ -53,6 +53,7 @@ ctx2rc  ctx0_h_mode_cg_reg_deleg, rd2
 ctx2rc  ctx1_h_mode_cg_reg_deleg, rd2
 ctx2rc  ctx2_h_mode_cg_reg_deleg, rd2
 ctx2rc  ctx4_h_mode_cg_reg_deleg, rd2
+ctx2rc  ctx5_h_mode_cg_reg_deleg, rd2
 ctx2rc  ctx16_h_mode_cg_reg_deleg, rd2
 ctx2rc  ctx62_h_mode_cg_reg_deleg, rd2
 ctx2rc  ctx63_h_mode_cg_reg_deleg, rd2

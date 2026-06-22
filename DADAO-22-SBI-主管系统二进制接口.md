@@ -116,7 +116,20 @@ trap    ctx2, SBI_PROBE_CTX
 
 ## 3. 地址转换（ctx4）
 
-ctx4 为地址转换部件，提供 TLB 和页表管理服务。
+ctx4 为地址转换部件，管理页表和 PTBR。
+
+| immu18 | 名称 | 入参 | 出参 | 说明 |
+|--------|------|------|------|------|
+| 0 | SBI_SET_PTBR | rd16 = idx, rb16 = base | — | 设置第 idx 个 PTBR 的页表基地址（64KiB 对齐） |
+| 1 | SBI_GET_PTBR | rd16 = idx | rd31 = base | 读取第 idx 个 PTBR 的值 |
+| 2 | SBI_SET_PTBR_PERM | rd16 = mode, rd17 = perm | — | 设置 mode=0(U)/1(B)/2(S)/3(H) 的 PTBR 权限位图 |
+| 3 | SBI_ENABLE_PTBR | rd16 = mask | — | 设置 PTBR 使能位图（1=enable） |
+| 4 | SBI_SET_PTE | rd16 = level, rd17 = idx, rb16 = pte | — | 设置 level 页表（1=L1, 2=L2）中第 idx 个 PTE |
+| 5 | SBI_VA2PA | rb16 = va | rd31 = pa | 将虚拟地址翻译为物理地址。成功时 rd31 >= 0 为物理地址，失败时 rd31 < 0 为错误码 |
+
+## 4. TLB管理（ctx5）
+
+ctx5 为 TLB 管理部件，提供 TLB 刷新和无效化服务。
 
 | immu18 | 名称 | 入参 | 说明 |
 |--------|------|------|------|
@@ -126,11 +139,11 @@ ctx4 为地址转换部件，提供 TLB 和页表管理服务。
 ### 初始化
 
 ```simrisc
-; 设置 ctx4 的 S-mode 异常向量，允许 S-mode 内核调用
-setrd   rd2, ctx4_s_mode_excp_handler
-ctx2rc  ctx4_s_mode_excp_vector, rd2
+; 设置 ctx5 的 S-mode 异常向量，允许 S-mode 内核调用
+setrd   rd2, ctx5_s_mode_excp_handler
+ctx2rc  ctx5_s_mode_excp_vector, rd2
 
-; 允许 ctx4 从 S-mode 触发（清除 global_ctx_mask 对应位）
+; 允许 ctx5 从 S-mode 触发（清除 global_ctx_mask 对应位）
 ctx2rd  ctx2_s_mode_global_ctx_mask, rd2
 setrd   rd3, ~(1<<4)
 and     rd2, rd2, rd3
@@ -140,41 +153,41 @@ ctx2rc  ctx2_s_mode_global_ctx_mask, rd2
 异常入口处理——从 `excp_cause_info` 获取 trap 指令的 immu18 功能码并分发：
 
 ```simrisc
-ctx4_s_mode_excp_handler:
-    ctx2rd  ctx4_excp_cause_id, rd2
+ctx5_s_mode_excp_handler:
+    ctx2rd  ctx5_excp_cause_id, rd2
     setrd   rd3, 1                                 ; CTXTRAP (1<<0)
-    brne    rd2, rd3, ctx4_unknown
+    brne    rd2, rd3, ctx5_unknown
 
-    ctx2rd  ctx4_excp_cause_info, rd2              ; 获取 trap 指令编码
+    ctx2rd  ctx5_excp_cause_info, rd2              ; 获取 trap 指令编码
     setrd   rd3, 0x3FFFF                            ; 掩码提取 immu18（低 18 位）
     and     rd2, rd2, rd3
     setrd   rd3, 0
-    breq    rd2, rd3, ctx4_invalidate              ; func 0
+    breq    rd2, rd3, ctx5_invalidate              ; func 0
     setrd   rd3, 1
-    breq    rd2, rd3, ctx4_flush_all               ; func 1
+    breq    rd2, rd3, ctx5_flush_all               ; func 1
 
-ctx4_unknown:
-    escape  ctx4, 1                                ; 未知功能码，直接返回
+ctx5_unknown:
+    escape  ctx5, 1                                ; 未知功能码，直接返回
 ```
 
 ### 内部实现代码
 
-分发后的功能实现——通过 ctx4_tlb_control 触发操作，ctx4_tlb_addr_start/size 指定地址范围：
+分发后的功能实现——通过 ctx5_tlb_control 触发操作，ctx5_tlb_addr_start/size 指定地址范围：
 
 ```simrisc
-ctx4_invalidate:
+ctx5_invalidate:
     ; rb16 = start, rd16 = size（由调用方通过 trap 传入）
-    ctx2rc  ctx4_tlb_addr_size, rd16
+    ctx2rc  ctx5_tlb_addr_size, rd16
     setrd   rd2, rb16                               ; rb→rd 中转（ctx2rc 源操作数须为 rd）
-    ctx2rc  ctx4_tlb_addr_start, rd2
+    ctx2rc  ctx5_tlb_addr_start, rd2
     setrd   rd2, 1 << 9                              ; bit9 = invalid tlb by addr range
-    ctx2rc  ctx4_tlb_control, rd2
-    escape  ctx4, 1
+    ctx2rc  ctx5_tlb_control, rd2
+    escape  ctx5, 1
 
-ctx4_flush_all:
+ctx5_flush_all:
     setrd   rd2, 1                                    ; bit0 = flush all tlb
-    ctx2rc  ctx4_tlb_control, rd2
-    escape  ctx4, 1
+    ctx2rc  ctx5_tlb_control, rd2
+    escape  ctx5, 1
 ```
 
 ### 功能调用示例
@@ -186,18 +199,18 @@ ctx4_flush_all:
 ; 使虚拟地址 addr 对应的 64K 区域 TLB 表项无效
 setrb   rb16, addr
 setrd   rd16, 65536                              ; 64K
-trap    ctx4, SBI_TLB_INVALIDATE
+trap    ctx5, SBI_TLB_INVALIDATE
 
 ; 使对应 ptbr 的所有 TLB 表项无效
 setrb   rb16, 0
 setrd   rd16, 2^42                               ; 整个 ptbr 地址空间
-trap    ctx4, SBI_TLB_INVALIDATE
+trap    ctx5, SBI_TLB_INVALIDATE
 
 ; 使所有 TLB 表项无效
-trap    ctx4, SBI_TLB_FLUSH_ALL
+trap    ctx5, SBI_TLB_FLUSH_ALL
 ```
 
-## 4. 定时器（ctx16）
+## 5. 定时器（ctx16）
 
 ctx16 为性能计数器，提供定时器服务。
 
@@ -290,7 +303,7 @@ trap    ctx16, SBI_SET_TIMER
 trap    ctx16, SBI_GET_TIME
 ; 返回值在 rd31
 
-## 5. 串口控制台（ctx62）
+## 6. 串口控制台（ctx62）
 
 ctx62 为 UART 控制器，提供控制台输入输出。
 
@@ -391,7 +404,7 @@ trap    ctx62, SBI_CONSOLE_GETCHAR
 ; 返回值在 rd31
 ```
 
-## 6. 系统控制（ctx63）
+## 7. 系统控制（ctx63）
 
 ctx63 为电源管理，提供关机和重启服务。ctx63 需要 H-mode 权限操作 `power_ctrl` 寄存器，固件应将其 `switch_run_mode` 配置为 H-mode。
 
@@ -486,7 +499,7 @@ trap    ctx63, SBI_SYSTEM_HARD_RESET
 trap    ctx63, SBI_SYSTEM_SOFT_RESET
 ```
 
-## 7. 代码示例
+## 8. 代码示例
 
 ### 示例：主管系统异常向量
 
@@ -525,6 +538,6 @@ ctx0_u_mode_excp_handler:
 
 syscall_handler、illi_handler、fpexcp_handler 等具体处理函数由操作系统实现。
 
-## 8. 扩展
+## 9. 扩展
 
 新增硬件上下文时，按其 ctxN 在本文档中新增对应章节，定义 immu18 功能码表即可。保留 immu18 值 0x3FFFF（最大）用于将来可能的 "SBI 协议版本协商" 功能。

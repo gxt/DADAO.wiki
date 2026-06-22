@@ -31,7 +31,7 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
 
 #### 1.2.0 TLB 查找
 
-在 PTBR 已开启的前提下，每次虚实地址转换之前，若 `ctx4_tlb_enable` 对应位置 1，则先查 TLB：
+在 PTBR 已开启的前提下，每次虚实地址转换之前，若 `ctx5_tlb_enable` 对应位置 1，则先查 TLB：
 
 - 以 48 位虚拟地址为索引查找 TLB。
 - 若 TLB 命中且权限符合，则跳过页表步进（第二步），直接进入形成最终物理地址（第三步）。
@@ -53,7 +53,7 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
   - 若不允许，触发 NUPERM/NBPERM/NSPERM/NHPERM 异常。
 - 其次，检查 `ctx4_ptbr_enable` 寄存器中的该 PTBR 对应位是否为 0，若为 0，则不进行地址转换，直接使用 48 位地址访问核芯内部资源。
 - 最后，根据 `VA[47:42]` 选择对应的 `ctx4_ptbr_regs` ，该 PTBR 提供 64 位一级页表基地址（bits[63:16] × 64KiB 对齐）。
-- TLB 查找（参见 1.2.0 TLB 查找）：若 `ctx4_tlb_enable` 对应位置 1，则先查 TLB；若命中且权限符合，则跳过第二步直接进入第三步；若未命中，则继续执行第二步。
+- TLB 查找（参见 1.2.0 TLB 查找）：若 `ctx5_tlb_enable` 对应位置 1，则先查 TLB；若命中且权限符合，则跳过第二步直接进入第三步；若未命中，则继续执行第二步。
 
 **第二步：页表步进**
 
@@ -88,7 +88,7 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
   - 若不允许，触发 NUPERM/NBPERM/NSPERM/NHPERM 异常。
 - 其次，检查 `ctx4_ptbr_enable` 寄存器中的该 PTBR 对应位是否为 0，若为 0，则不进行地址转换，直接使用 48 位地址访问核芯内部资源。
 - 最后，根据 `VA[47:42]` 选择对应的 `ctx4_ptbr_regs` ，该 PTBR 提供 64 位一级页表基地址（bits[63:16] × 64KiB 对齐）。
-- TLB 查找（参见 1.2.0 TLB 查找）：若 `ctx4_tlb_enable` 对应位置 1，则先查 TLB；若命中且权限符合，则跳过第二步直接进入第三步；若未命中，则继续执行第二步。
+- TLB 查找（参见 1.2.0 TLB 查找）：若 `ctx5_tlb_enable` 对应位置 1，则先查 TLB；若命中且权限符合，则跳过第二步直接进入第三步；若未命中，则继续执行第二步。
 
 **第二步：页表步进**
 
@@ -199,8 +199,9 @@ Fragment 机制的设计意图是按需从外存加载页内容，节省 I/O 而
 | ctx | 名称 | 说明 |
 |-----|------|------|
 | ctx0-ctx3 | user/sandbox/supervisor/hypervisor monitor | 分别处理对应运行模式下的同步异常：U-mode→ctx0、B-mode→ctx1、S-mode→ctx2、H-mode→ctx3 |
-| ctx4 | address translation | 地址转换部件，管理页表和TLB |
-| ctx5-ctx15 | reserved | 保留，未定义。trap/escape/ctxld/ctxst/ctx2rd/ctx2rc 指定该上下文时触发 ILLI 异常 |
+| ctx4 | address translation | 地址转换部件，管理页表 |
+| ctx5 | TLB management | TLB 管理，提供 TLB 刷新/无效化等操作 |
+| ctx6-ctx15 | reserved | 保留，未定义。trap/escape/ctxld/ctxst/ctx2rd/ctx2rc 指定该上下文时触发 ILLI 异常 |
 | ctx16 | performance counter | 性能计数器，提供本地周期/指令计数、看门狗和定时器 |
 | ctx17-ctx61 | reserved | 保留，未定义。trap/escape/ctxld/ctxst/ctx2rd/ctx2rc 指定该上下文时触发 ILLI 异常 |
 | ctx62 | uart | 串口控制器，最多支持32个UART |
@@ -355,10 +356,6 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 | 9 | 0-63 | ptbr regs | ctx4_ptbr_regs[0..63] | bits[63:16] 指定物理页号，64KiB对齐；非对齐的低位强制清零 |
 | 10 | 0-63 | pthi regs | ctx4_pthi_regs[0..63] | 页表结构物理地址高16位寄存器，用于指定对应ptbr的页表结构的高16位物理地址 |
 | 11 | 0-63 | pahi regs | ctx4_pahi_regs[0..63] | 物理地址高16位寄存器，用于指定对应ptbr的高16位物理地址 |
-| 12 | 0 | tlb control | ctx4_tlb_control | bit0 写 1 = flush all tlb；bit1 写 1 = flush tlb by addr range；bit8 写 1 = invalid all tlb；bit9 写 1 = invalid tlb by addr range |
-| 12 | 1 | tlb enable | ctx4_tlb_enable | 0表示对应的ptbr没有tlb，1表示对应的ptbr有tlb（由硬件设置初始值） |
-| 12 | 2 | tlb addr start | ctx4_tlb_addr_start | TLB 操作的起始虚拟地址；低16位固定为0，写入无效 |
-| 12 | 3 | tlb addr size | ctx4_tlb_addr_size | TLB 操作的地址范围大小，缺省为普通页大小，即64K；低16位固定为0，写入无效 |
 
 **异常原因表**
 
@@ -382,6 +379,25 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 | `1 << 21`  | DSPTRAP  | 数据读写超页缺失  | 否 | 读写地址         |
 | `1 << 22`  | DGPFTRAP | 数据读写普通页小页缺失 | 否 | 读写地址         |
 | `1 << 23`  | DSPFTRAP | 数据读写超页小页缺失 | 否 | 读写地址         |
+
+### ctx5 - TLB management
+
+**专有寄存器表**
+
+| cg | rc | 寄存器名 | regname | 说明 |
+|----|----|---------|---------|------|
+| 12 | 0 | tlb control | ctx5_tlb_control | bit0 写 1 = flush all tlb；bit1 写 1 = flush tlb by addr range；bit8 写 1 = invalid all tlb；bit9 写 1 = invalid tlb by addr range |
+| 12 | 1 | tlb enable | ctx5_tlb_enable | 0表示对应的ptbr没有tlb，1表示对应的ptbr有tlb（由硬件设置初始值） |
+| 12 | 2 | tlb addr start | ctx5_tlb_addr_start | TLB 操作的起始虚拟地址；低16位固定为0，写入无效 |
+| 12 | 3 | tlb addr size | ctx5_tlb_addr_size | TLB 操作的地址范围大小，缺省为普通页大小，即64K；低16位固定为0，写入无效 |
+
+**异常原因表**
+
+| excp cause id | 名称     | 触发条件      | 是否可屏蔽 | excp cause info |
+| --------   | ------ | --------- | ---------- | ---------    |
+| `1 << 0`   | CTXTRAP  | 功能调用      | 否 | 指令编码         |
+| `1 << 1`   | CTXMEM   | 访问核内地址空间故障 | 否 | 访存地址         |
+| `1 << 2`   | CTXREG   | 非法上下文寄存器访问 | 否 | 指令编码         |
 
 ### ctx16 - performance counter
 
@@ -463,7 +479,7 @@ UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。若寄存器
 
 ## 5. 异常进入与异常退出
 
-trap 指令可以在任意运行模式下执行，陷入到任意已定义上下文环境中。若 ctxN 为 reserved 上下文（ctx5-15、ctx17-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 U-mode/B-mode 直接进入 ctx3-ctx63 的上下文环境，则需要在这些上下文环境的 TRAP 处理中，检查 `ctxN_excp_prev_run_mode`，如果异常前的运行模式为 U-mode/B-mode，则可按非法指令进行处理。
+trap 指令可以在任意运行模式下执行，陷入到任意已定义上下文环境中。若 ctxN 为 reserved 上下文（ctx6-15、ctx17-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 U-mode/B-mode 直接进入 ctx3-ctx63 的上下文环境，则需要在这些上下文环境的 TRAP 处理中，检查 `ctxN_excp_prev_run_mode`，如果异常前的运行模式为 U-mode/B-mode，则可按非法指令进行处理。
 
 escape/ctxld/ctxst/ctx2rd/ctx2rc 指令同理：若 ctxN 为 reserved 上下文，均触发 ILLI 异常。
 
@@ -476,7 +492,7 @@ escape 指令的第一个参数会指定 ctxN，通常该参数应该和当前�
 X-mode（任意运行模式）下发生异常时，硬件自动执行以下操作序列：
 
 1. **确定上下文环境**：
-   - Trap/escape/ctxld/ctxst/ctx2rd/ctx2rc 指令触发的异常：根据指令的 ctxN 参数作为目标上下文；若 ctxN 为 reserved 上下文（ctx5-15、ctx17-61），则触发 ILLI 异常，进入 ctx0-ctx3
+   - Trap/escape/ctxld/ctxst/ctx2rd/ctx2rc 指令触发的异常：根据指令的 ctxN 参数作为目标上下文；若 ctxN 为 reserved 上下文（ctx6-15、ctx17-61），则触发 ILLI 异常，进入 ctx0-ctx3
    - 其它指令执行触发的同步异常：根据发生异常前的运行模式（U-mode/B-mode/S-mode/H-mode）分别判断进入 ctx0/ctx1/ctx2/ctx3 上下文环境
    - 访存触发的同步异常（页缺失/权限等 MMU 异常）：判断应进入 ctx4 上下文环境
    - CTXMEM（核内地址空间非法访问，仅在对应 PTBR 未开启时触发）：根据核内地址高 6 位 bits[47:42] 指定的 ctxN 作为目标上下文
@@ -506,7 +522,7 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
 //     异常原因表中 `1 << n` 的 n 即位索引，cause = 1 << n。
 // 1. 确定上下文环境
 if instruction ∈ {TRAP, ESCAPE, CTXLD, CTXST, CTX2RD, CTX2RC}:
-    if ctxN ∈ {5..15, 17..61}:
+    if ctxN ∈ {6..15, 17..61}:
         cause      <= ILLI
         temp_ctx_num <= sync_ctx
     else:

@@ -203,7 +203,7 @@ trap    ctx5, SBI_TLB_INVALIDATE
 
 ; 使对应 ptbr 的所有 TLB 表项无效
 setrb   rb16, 0
-setrd   rd16, 2^42                               ; 整个 ptbr 地址空间
+setrd   rd16, 2^42                               ; 集合内全部 VA 空间
 trap    ctx5, SBI_TLB_INVALIDATE
 
 ; 使所有 TLB 表项无效

@@ -132,7 +132,6 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
 | bit7        | READ        | R      | 0不可读，1可读           |
 | bit6        | WRITE       | W      | 0不可写，1可写           |
 | bit5        | EXEC        | X      | 0不可执行，1可执行         |
-| bit4        | Global      | G      | 0表示非全局的tlb invalid，会将该页表项从tlb中无效，1表示不会 |
 | bit3        | Access      | A      | 0未被访问，1有访问         |
 | bit2        | Dirty       | D      | 0未被修改，1有修改         |
 | bit1        | Superpage   | SP = 1 | 0不是超页，1是超页（仅L1时有效） |
@@ -153,7 +152,6 @@ A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新
 | bit7        | READ        | R      | 0不可读，1可读           |
 | bit6        | WRITE       | W      | 0不可写，1可写           |
 | bit5        | EXEC        | X      | 0不可执行，1可执行         |
-| bit4        | Global       | G      | 0表示非全局的tlb invalid，会将该页表项从tlb中无效，1表示不会 |
 | bit3        | Access      | A      | 0未被访问，1有访问         |
 | bit2        | Dirty       | D      | 0未被修改，1有修改         |
 | bit0        | Present     | P      | 0无效，1有效            |
@@ -390,6 +388,10 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 | 12 | 1 | tlb enable | ctx5_tlb_enable | 0表示对应的ptbr没有tlb，1表示对应的ptbr有tlb（由硬件设置初始值） |
 | 12 | 2 | tlb addr start | ctx5_tlb_addr_start | TLB 操作的起始虚拟地址；低16位固定为0，写入无效 |
 | 12 | 3 | tlb addr size | ctx5_tlb_addr_size | TLB 操作的地址范围大小，缺省为普通页大小，即64K；低16位固定为0，写入无效 |
+
+TLB 按虚拟地址的 VA[47:42]（PTBR 索引）划分为 64 个独立集合，每个集合对应一个 PTBR 的 TLB 表项。硬件实现可简化集合数量，但必须与软件约定一致。
+
+TLB 操作的目标集合由 `tlb_addr_start[47:42]` 指定，集合内的 VA 范围由 `tlb_addr_start[41:16]` 和 `tlb_addr_size` 限定。flush all / invalid all 操作作用于全部 64 个集合。
 
 **异常原因表**
 

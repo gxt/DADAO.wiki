@@ -120,7 +120,7 @@ DADAO采用64位地址空间，有效虚拟地址为48位。高16位（bits[63:4
 
 #### 一个RAS
 
-当`ra0`为0时，只有一个RAS，即RegRAS：
+当`ra0`为0时，只有一个RAS，即RegRAS。此时 RegRAS 溢出或空时触发 RASOF/RASUF 异常。
 
 - 压栈操作：
   - 新的返回地址压入ra63
@@ -136,13 +136,13 @@ RegRAS状态与指令组合描述如下：
 | RegRAS状态    | 指令       | 行为                      |
 | ---:          | :---:     | ---                     |
 | `ra1 == 0`    | `call`    | RegRAS不满，正常压栈      |
-| `ra1 != 0`    | `call`    | RegRAS满，产生异常        |
+| `ra1 != 0`    | `call`    | RegRAS满，触发 RASOF 异常        |
 | `ra63 != 0`   | `ret`     | RegRAS不空，正常弹栈      |
-| `ra63 == 0`   | `ret`     | RegRAS空，产生异常        |
+| `ra63 == 0`   | `ret`     | RegRAS空，触发 RASUF 异常        |
 
 #### 两个RAS
 
-当`ra0`不为0时，有两个RAS，即RegRAS和MemRAS：
+当`ra0`不为0时，有两个RAS，即RegRAS和MemRAS。此时 RegRAS 溢出或空时通过 MemRAS 处理，不触发 RASOF/RASUF 异常。
 
 - 压栈操作：
   - 新的返回地址压入ra63

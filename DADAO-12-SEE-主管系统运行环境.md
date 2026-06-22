@@ -479,7 +479,7 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
 5. **判断异常原因是否被屏蔽**：检查 `ctxN_x_mode_excp_cause_mask` 对应位，若为1则该异常原因被屏蔽
     - 如果异常原因被屏蔽，则忽略此次异常
     - 同步异常若被屏蔽，则引发该异常的指令无法被正确执行，其行为等价于空操作（no-op），将导致软件逻辑不可预测，需审慎配置异常掩码
-              - 异步中断若被屏蔽，则处于待处理状态（pending），并将对应位置1到 `ctxN_xxxx_pending` 寄存器中（OR语义，不影响其他pending位）。软件可通过写0清除对应pending位。
+     - 异步中断若被屏蔽，则处于待处理状态（pending），并将对应位置1到 `ctxN_xxxx_pending` 寄存器中（OR语义，不影响其他pending位）。软件可通过写0清除对应pending位。
 6. **更新陷入计数**：根据异常类型递增 `ctxN_trap_num`（trap 指令）或 `ctxN_excp_num`（其他异常）
 7. **保存现场**：`ctxN_excp_prev_run_mode` 记录异常前的运行模式，`ctxN_excp_prev_ctx_mask` 保存异常前的上下文环境掩码
 8. **模式切换**：将运行模式和上下文环境掩码改为 `ctxN_x_mode_switch_run_mode` 和 `ctxN_x_mode_switch_ctx_mask` 寄存器的值

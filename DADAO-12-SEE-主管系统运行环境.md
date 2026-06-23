@@ -217,8 +217,9 @@ A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新
 | ctx6 | cache organization | Cache 管理，提供指令和数据 Cache 的控制 |
 | ctx7 | memory management | 存储器管理，定义物理存储器的属性和存储序 |
 | ctx8-ctx15 | reserved | 保留，未定义。trap/escape/ctxld/ctxst/ctx2rd/ctx2rc 指定该上下文时触发 ILLI 异常 |
-| ctx16 | performance counter | 性能计数器，提供本地周期/指令计数、看门狗和定时器 |
-| ctx17-ctx61 | reserved | 保留，未定义。trap/escape/ctxld/ctxst/ctx2rd/ctx2rc 指定该上下文时触发 ILLI 异常 |
+| ctx16 | hart management | Hart 管理，提供 hart ID 和本地计数 |
+| ctx17 | performance counter | 性能计数器，提供本地定时器和看门狗 |
+| ctx18-ctx61 | reserved | 保留，未定义。trap/escape/ctxld/ctxst/ctx2rd/ctx2rc 指定该上下文时触发 ILLI 异常 |
 | ctx62 | uart | 串口控制器，最多支持32个UART |
 | ctx63 | power management | 电源管理，支持halt/poweroff |
 
@@ -463,24 +464,42 @@ ctx7 管理物理存储器（Physical Memory, PM）区域，最多支持 64 个�
 
 > shareability、inner/outer cacheability 等进阶属性留待多核 SMP 阶段再定义。当前单核 MVP 仅需 prefetchable 和 coherent 位即可满足。
 
-### ctx16 - performance counter
+### ctx16 - hart management
+
+管理独立的指令流水线（hart）。多核时每个 hart 有独立的 ctx16。
 
 **专有寄存器表**
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
+| 8 | 0 | hart id | ctx16_hart_id | — | RO | 硬件设置，hart 编号（0-based） |
 | 8 | 2 | cycle lo | ctx16_cycle_lo | 0 | RO | 本地周期数低64位 |
 | 8 | 3 | cycle hi | ctx16_cycle_hi | 0 | RO | 本地周期数高64位 |
 | 8 | 4 | insn lo | ctx16_insn_lo | 0 | RO | 指令计数低64位 |
 | 8 | 5 | insn hi | ctx16_insn_hi | 0 | RO | 指令计数高64位 |
-| 9 | 0 | watchdog pending | ctx16_watchdog_pending | 0 | RW | 待处理看门狗中断源，写0清位 |
-| 9 | 1 | watchdog mask | ctx16_watchdog_mask | — | RW | 看门狗掩码，0=可触发，1=屏蔽 |
-| 9 | 7 | watchdog ctrl | ctx16_watchdog_ctrl | 0 | RW | bit0=enable，bit1=mode，bit2=dir |
-| 9 | 8-15 | watchdog regs | ctx16_watchdog_regs[0..7] | 0 | RW | 看门狗计数器 |
-| 10 | 0 | timer pending | ctx16_timer_pending | 0 | RW | 待处理定时器中断源，写0清位 |
-| 10 | 1 | timer mask | ctx16_timer_mask | — | RW | 定时器掩码，0=可触发，1=屏蔽 |
-| 10 | 7 | timer ctrl | ctx16_timer_ctrl | 0 | RW | bit0=enable，bit1=mode，bit2=dir |
-| 10 | 8-15 | timer regs | ctx16_timer_regs[0..7] | 0 | RW | 定时器计数器 |
+
+**异常原因表**
+
+| excp cause id | 名称     | 触发条件      | 是否可屏蔽 | excp cause info |
+| --------   | ------ | --------- | ---------- | ---------    |
+| `1 << 0`   | CTXTRAP  | 功能调用      | 否 | 指令编码         |
+| `1 << 1`   | CTXMEM   | 访问核内地址空间故障 | 否 | 访存地址         |
+| `1 << 2`   | CTXREG   | 非法上下文寄存器访问 | 否 | 指令编码         |
+
+### ctx17 - performance counter
+
+**专有寄存器表**
+
+| cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
+|----|----|---------|---------|--------|------|------|
+| 9 | 0 | watchdog pending | ctx17_watchdog_pending | 0 | RW | 待处理看门狗中断源，写0清位 |
+| 9 | 1 | watchdog mask | ctx17_watchdog_mask | — | RW | 看门狗掩码，0=可触发，1=屏蔽 |
+| 9 | 7 | watchdog ctrl | ctx17_watchdog_ctrl | 0 | RW | bit0=enable，bit1=mode，bit2=dir |
+| 9 | 8-15 | watchdog regs | ctx17_watchdog_regs[0..7] | 0 | RW | 看门狗计数器 |
+| 10 | 0 | timer pending | ctx17_timer_pending | 0 | RW | 待处理定时器中断源，写0清位 |
+| 10 | 1 | timer mask | ctx17_timer_mask | — | RW | 定时器掩码，0=可触发，1=屏蔽 |
+| 10 | 7 | timer ctrl | ctx17_timer_ctrl | 0 | RW | bit0=enable，bit1=mode，bit2=dir |
+| 10 | 8-15 | timer regs | ctx17_timer_regs[0..7] | 0 | RW | 定时器计数器 |
 
 **异常原因表**
 
@@ -542,7 +561,7 @@ UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。若寄存器
 
 ## 5. 异常进入与异常退出
 
-trap 指令可以在任意运行模式下执行，陷入到任意已定义上下文环境中。若 ctxN 为 reserved 上下文（ctx8-15、ctx17-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 U-mode/B-mode 直接进入 ctx3-ctx63 的上下文环境，则需要在这些上下文环境的 TRAP 处理中，检查 `ctxN_excp_prev_run_mode`，如果异常前的运行模式为 U-mode/B-mode，则可按非法指令进行处理。
+trap 指令可以在任意运行模式下执行，陷入到任意已定义上下文环境中。若 ctxN 为 reserved 上下文（ctx8-15、ctx18-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 U-mode/B-mode 直接进入 ctx3-ctx63 的上下文环境，则需要在这些上下文环境的 TRAP 处理中，检查 `ctxN_excp_prev_run_mode`，如果异常前的运行模式为 U-mode/B-mode，则可按非法指令进行处理。
 
 escape/ctxld/ctxst/ctx2rd/ctx2rc 指令同理：若 ctxN 为 reserved 上下文，均触发 ILLI 异常。
 
@@ -555,7 +574,7 @@ escape 指令的第一个参数会指定 ctxN，通常该参数应该和当前�
 X-mode（任意运行模式）下发生异常时，硬件自动执行以下操作序列：
 
 1. **确定上下文环境**：
-   - Trap/escape/ctxld/ctxst/ctx2rd/ctx2rc 指令触发的异常：根据指令的 ctxN 参数作为目标上下文；若 ctxN 为 reserved 上下文（ctx8-15、ctx17-61），则触发 ILLI 异常，进入 ctx0-ctx3
+   - Trap/escape/ctxld/ctxst/ctx2rd/ctx2rc 指令触发的异常：根据指令的 ctxN 参数作为目标上下文；若 ctxN 为 reserved 上下文（ctx8-15、ctx18-61），则触发 ILLI 异常，进入 ctx0-ctx3
    - 其它指令执行触发的同步异常：根据发生异常前的运行模式（U-mode/B-mode/S-mode/H-mode）分别判断进入 ctx0/ctx1/ctx2/ctx3 上下文环境
    - 访存触发的同步异常（页缺失/权限等 MMU 异常）：判断应进入 ctx4 上下文环境
    - CTXMEM（核内地址空间非法访问，仅在对应 PTBR 未开启时触发）：根据核内地址高 6 位 bits[47:42] 指定的 ctxN 作为目标上下文
@@ -585,7 +604,7 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
 //     异常原因表中 `1 << n` 的 n 即位索引，cause = 1 << n。
 // 1. 确定上下文环境
 if instruction ∈ {TRAP, ESCAPE, CTXLD, CTXST, CTX2RD, CTX2RC}:
-    if ctxN ∈ {8..15, 17..61}:
+    if ctxN ∈ {8..15, 18..61}:
         cause      <= ILLI
         temp_ctx_num <= sync_ctx
     else:

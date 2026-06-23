@@ -219,9 +219,17 @@ ctx7 为存储器管理部件，S-mode 可查询 H-mode 固件设置的物理存
 | 2 | SBI_MEM_GET_PM_SIZE | rd16 = idx | rd31 = size | 查询第 idx 个 PM 区域的大小 |
 | 3 | SBI_MEM_GET_PM_ATTR | rd16 = idx | rd31 = attr | 查询第 idx 个 PM 区域的属性 |
 
-## 7. 定时器（ctx16）
+## 7. Hart管理（ctx16）
 
-ctx16 为性能计数器，提供定时器服务。
+ctx16 为 Hart 管理部件，提供 hart ID 和本地计数。
+
+| immu18 | 名称 | 入参 | 出参 | 说明 |
+|--------|------|------|------|------|
+| 0 | SBI_HART_GET_ID | — | rd31 = id | 返回当前 hart 编号 |
+
+## 8. 性能计数器（ctx17）
+
+ctx17 为性能计数器，提供定时器服务。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
@@ -231,11 +239,11 @@ ctx16 为性能计数器，提供定时器服务。
 ### 初始化
 
 ```simrisc
-; 设置 ctx16 的 S-mode 异常向量
-setrd   rd2, ctx16_s_mode_excp_handler
-ctx2rc  ctx16_s_mode_excp_vector, rd2
+; 设置 ctx17 的 S-mode 异常向量
+setrd   rd2, ctx17_s_mode_excp_handler
+ctx2rc  ctx17_s_mode_excp_vector, rd2
 
-; 允许 ctx16 从 S-mode 触发
+; 允许 ctx17 从 S-mode 触发
 ctx2rd  ctx2_s_mode_global_ctx_mask, rd2
 setrd   rd3, ~(1<<16)
 and     rd2, rd2, rd3
@@ -245,57 +253,57 @@ ctx2rc  ctx2_s_mode_global_ctx_mask, rd2
 异常入口处理：
 
 ```simrisc
-ctx16_s_mode_excp_handler:
-    ctx2rd  ctx16_excp_cause_id, rd2
+ctx17_s_mode_excp_handler:
+    ctx2rd  ctx17_excp_cause_id, rd2
 
     ; CTXTRAP (1<<0) → SBI 功能调用
     setrd   rd3, 1
-    breq    rd2, rd3, ctx16_trap_dispatch
+    breq    rd2, rd3, ctx17_trap_dispatch
 
     ; WATCHDOG (1<<9) → 看门狗中断
     setrd   rd3, 512
-    breq    rd2, rd3, ctx16_watchdog
+    breq    rd2, rd3, ctx17_watchdog
 
     ; TIMER (1<<10) → 定时器中断
     setrd   rd3, 1024
-    breq    rd2, rd3, ctx16_timer
+    breq    rd2, rd3, ctx17_timer
 
-ctx16_unknown:
-    escape  ctx16, 1
+ctx17_unknown:
+    escape  ctx17, 1
 
-ctx16_trap_dispatch:
-    ctx2rd  ctx16_excp_cause_info, rd2
+ctx17_trap_dispatch:
+    ctx2rd  ctx17_excp_cause_info, rd2
     setrd   rd3, 0x3FFFF                            ; 掩码提取 immu18
     and     rd2, rd2, rd3
     setrd   rd3, 0
-    breq    rd2, rd3, ctx16_set_timer               ; func 0
+    breq    rd2, rd3, ctx17_set_timer               ; func 0
     setrd   rd3, 1
-    breq    rd2, rd3, ctx16_get_time                ; func 1
-    escape  ctx16, 1
+    breq    rd2, rd3, ctx17_get_time                ; func 1
+    escape  ctx17, 1
 ```
 
 ### 内部实现代码
 
 ```simrisc
-ctx16_set_timer:
+ctx17_set_timer:
     ; rd16 = timeout（调用方传入）
     ; 写入计数值，设置为递减 one-shot 模式并启动
-    ctx2rc  ctx16_timer_regs[0], rd16
+    ctx2rc  ctx17_timer_regs[0], rd16
     setrd   rd2, 1                                      ; bit0=enable, bit1=one-shot, bit2=decrement
-    ctx2rc  ctx16_timer_ctrl, rd2
-    escape  ctx16, 1
+    ctx2rc  ctx17_timer_ctrl, rd2
+    escape  ctx17, 1
 
-ctx16_get_time:
-    ctx2rd  ctx16_cycle_lo, rd31                    ; 返回值在 rd31
-    escape  ctx16, 1
+ctx17_get_time:
+    ctx2rd  ctx17_cycle_lo, rd31                    ; 返回值在 rd31
+    escape  ctx17, 1
 
-ctx16_watchdog:
+ctx17_watchdog:
     ; 处理看门狗中断
-    escape  ctx16, 0
+    escape  ctx17, 0
 
-ctx16_timer:
+ctx17_timer:
     ; 处理定时器中断
-    escape  ctx16, 0
+    escape  ctx17, 0
 ```
 
 ### 功能调用示例
@@ -306,10 +314,10 @@ ctx16_timer:
 
 ; 设置定时器在 timeout 周期后触发
 setrd   rd16, timeout
-trap    ctx16, SBI_SET_TIMER
+trap    ctx17, SBI_SET_TIMER
 
 ; 读取当前周期计数
-trap    ctx16, SBI_GET_TIME
+trap    ctx17, SBI_GET_TIME
 ; 返回值在 rd31
 
 ## 8. 串口控制台（ctx62）

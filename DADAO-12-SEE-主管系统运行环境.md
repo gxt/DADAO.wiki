@@ -236,13 +236,13 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 
 每个上下文环境中针对用户模式（U-mode）有以下5个寄存器（cg=0）：
 
-| cg | rc | 寄存器名 | regname | 说明 |
-|----|----|---------|---------|------|
-| 0 | 1 | U-mode global ctx mask | ctxN_u_mode_global_ctx_mask | U-mode全局上下文环境掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
-| 0 | 8 | U-mode switch run mode | ctxN_u_mode_switch_run_mode | 从U-mode陷入该上下文环境时，切换为该运行模式，缺省值为S-mode |
-| 0 | 9 | U-mode switch ctx mask | ctxN_u_mode_switch_ctx_mask | 从U-mode陷入该上下文环境时，采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
-| 0 | 10 | U-mode excp vector | ctxN_u_mode_excp_vector | 从U-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
-| 0 | 11 | U-mode excp cause mask | ctxN_u_mode_excp_cause_mask | 该上下文环境针对U-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
+| cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
+|----|----|---------|---------|--------|------|------|
+| 0 | 1 | U-mode global ctx mask | ctxN_u_mode_global_ctx_mask | 全1 | RW | 全局上下文环境掩码，0=可触发，1=屏蔽 |
+| 0 | 8 | U-mode switch run mode | ctxN_u_mode_switch_run_mode | 2 (S-mode) | RW | 从U-mode陷入时切换的运行模式 |
+| 0 | 9 | U-mode switch ctx mask | ctxN_u_mode_switch_ctx_mask | 全1 | RW | 从U-mode陷入时采用的异常掩码，0=可触发，1=屏蔽 |
+| 0 | 10 | U-mode excp vector | ctxN_u_mode_excp_vector | 0 | RW | 从U-mode陷入时的异常向量入口地址 |
+| 0 | 11 | U-mode excp cause mask | ctxN_u_mode_excp_cause_mask | 全1 | RW | U-mode异常原因掩码，0=可触发，1=屏蔽 |
 
 `U-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
 
@@ -252,13 +252,13 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 
 每个上下文环境中针对沙盒模式（B-mode）有以下5个寄存器（cg=1）：
 
-| cg | rc | 寄存器名 | regname | 说明 |
-|----|----|---------|---------|------|
-| 1 | 1 | B-mode global ctx mask | ctxN_b_mode_global_ctx_mask | B-mode全局上下文环境掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
-| 1 | 8 | B-mode switch run mode | ctxN_b_mode_switch_run_mode | 从B-mode陷入该上下文环境时，切换为该运行模式，缺省值为S-mode |
-| 1 | 9 | B-mode switch ctx mask | ctxN_b_mode_switch_ctx_mask | 从B-mode陷入该上下文环境时，采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
-| 1 | 10 | B-mode excp vector | ctxN_b_mode_excp_vector | 从B-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
-| 1 | 11 | B-mode excp cause mask | ctxN_b_mode_excp_cause_mask | 该上下文环境针对B-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
+| cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
+|----|----|---------|---------|--------|------|------|
+| 1 | 1 | B-mode global ctx mask | ctxN_b_mode_global_ctx_mask | 全1 | RW | 全局上下文环境掩码，0=可触发，1=屏蔽 |
+| 1 | 8 | B-mode switch run mode | ctxN_b_mode_switch_run_mode | 2 (S-mode) | RW | 从B-mode陷入时切换的运行模式 |
+| 1 | 9 | B-mode switch ctx mask | ctxN_b_mode_switch_ctx_mask | 全1 | RW | 从B-mode陷入时采用的异常掩码，0=可触发，1=屏蔽 |
+| 1 | 10 | B-mode excp vector | ctxN_b_mode_excp_vector | 0 | RW | 从B-mode陷入时的异常向量入口地址 |
+| 1 | 11 | B-mode excp cause mask | ctxN_b_mode_excp_cause_mask | 全1 | RW | B-mode异常原因掩码，0=可触发，1=屏蔽 |
 
 `B-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
 
@@ -266,13 +266,13 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 
 每个上下文环境中针对主管模式（S-mode）有以下5个寄存器（cg=2）：
 
-| cg | rc | 寄存器名 | regname | 说明 |
-|----|----|---------|---------|------|
-| 2 | 1 | S-mode global ctx mask | ctxN_s_mode_global_ctx_mask | S-mode全局上下文环境掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
-| 2 | 8 | S-mode switch run mode | ctxN_s_mode_switch_run_mode | 从S-mode陷入该上下文环境时，切换为该运行模式，缺省值为S-mode |
-| 2 | 9 | S-mode switch ctx mask | ctxN_s_mode_switch_ctx_mask | 从S-mode陷入该上下文环境时，采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
-| 2 | 10 | S-mode excp vector | ctxN_s_mode_excp_vector | 从S-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
-| 2 | 11 | S-mode excp cause mask | ctxN_s_mode_excp_cause_mask | 该上下文环境针对S-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
+| cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
+|----|----|---------|---------|--------|------|------|
+| 2 | 1 | S-mode global ctx mask | ctxN_s_mode_global_ctx_mask | 全1 | RW | 全局上下文环境掩码，0=可触发，1=屏蔽 |
+| 2 | 8 | S-mode switch run mode | ctxN_s_mode_switch_run_mode | 2 (S-mode) | RW | 从S-mode陷入时切换的运行模式 |
+| 2 | 9 | S-mode switch ctx mask | ctxN_s_mode_switch_ctx_mask | 全1 | RW | 从S-mode陷入时采用的异常掩码，0=可触发，1=屏蔽 |
+| 2 | 10 | S-mode excp vector | ctxN_s_mode_excp_vector | 0 | RW | 从S-mode陷入时的异常向量入口地址 |
+| 2 | 11 | S-mode excp cause mask | ctxN_s_mode_excp_cause_mask | 全1 | RW | S-mode异常原因掩码，0=可触发，1=屏蔽 |
 
 `S-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
 
@@ -284,27 +284,27 @@ H-mode 寄存器（cg=3）定义见 HEE 文档 §1。
 
 每个上下文环境都有以下6个通用寄存器（cg=4）：
 
-| cg | rc | 寄存器名 | regname | 说明 |
-|----|----|---------|---------|------|
-| 4 | 0 | ctx id | ctxN_id | 上下文环境标识符 |
-| 4 | 1 | ctx version | ctxN_version | 版本号 |
-| 4 | 2 | ctx trap num | ctxN_trap_num | trap指令陷入该上下文环境的次数（硬件维护） |
-| 4 | 3 | ctx excp num | ctxN_excp_num | 非trap指令陷入该上下文环境的次数（硬件维护） |
-| 4 | 4 | ctx escape num | ctxN_escape_num | 通过escape退出该上下文环境的次数（硬件维护） |
-| 4 | 6 | ctx scratch regs num | ctxN_scratch_regs_num | 当前上下文环境的暂存寄存器数量，为实现上下文环境的切换，硬件实现至少2个暂存寄存器，最多64个 |
+| cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
+|----|----|---------|---------|--------|------|------|
+| 4 | 0 | ctx id | ctxN_id | — | RO | 上下文环境标识符 |
+| 4 | 1 | ctx version | ctxN_version | — | RO | 版本号 |
+| 4 | 2 | ctx trap num | ctxN_trap_num | 0 | HW | trap指令陷入该上下文环境的次数 |
+| 4 | 3 | ctx excp num | ctxN_excp_num | 0 | HW | 非trap指令陷入该上下文环境的次数 |
+| 4 | 4 | ctx escape num | ctxN_escape_num | 0 | HW | escape退出该上下文环境的次数 |
+| 4 | 6 | ctx scratch regs num | ctxN_scratch_regs_num | — | RO | 暂存寄存器数量，至少2，最多64 |
 
 ### 异常现场寄存器
 
 每个上下文环境都有以下6个异常寄存器（cg=5）：
 
-| cg | rc | 寄存器名 | regname | 说明 |
-|----|----|---------|---------|------|
-| 5 | 0 | excp prev run mode | ctxN_excp_prev_run_mode | 陷入时保存该上下文环境异常前的运行模式，退出时恢复 |
-| 5 | 1 | excp prev ctx mask | ctxN_excp_prev_ctx_mask | 陷入时保存该上下文环境异常前的上下文环境掩码，退出时恢复 |
-| 5 | 2 | excp cause id  | ctxN_excp_cause_id | 异常原因编号（硬件写） |
-| 5 | 3 | excp cause ip | ctxN_excp_cause_ip | 异常发生前的指令指针 |
-| 5 | 4 | excp cause info | ctxN_excp_cause_info | 发生异常的辅助信息 |
-| 5 | 63 | excp cause nonmaskable | ctxN_excp_cause_nonmaskable | 不可屏蔽的异常原因掩码，由硬件根据异常原因表自动设置，只读（RO）。对应位置1表示该异常原因不可屏蔽 |
+| cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
+|----|----|---------|---------|--------|------|------|
+| 5 | 0 | excp prev run mode | ctxN_excp_prev_run_mode | 0 | RW | 异常前运行模式，硬件陷入时保存，软件可写 |
+| 5 | 1 | excp prev ctx mask | ctxN_excp_prev_ctx_mask | 0 | RW | 异常前上下文掩码，硬件陷入时保存，软件可写 |
+| 5 | 2 | excp cause id | ctxN_excp_cause_id | 0 | HW | 异常原因编号（one-hot），硬件在异常进入时写入 |
+| 5 | 3 | excp cause ip | ctxN_excp_cause_ip | 0 | RW | 异常发生前的指令指针，硬件陷入时保存，软件可写 |
+| 5 | 4 | excp cause info | ctxN_excp_cause_info | 0 | HW | 发生异常的辅助信息 |
+| 5 | 63 | excp cause nonmaskable | ctxN_excp_cause_nonmaskable | — | RO | 不可屏蔽异常掩码，硬件根据异常原因表静态设置 |
 
 所有异常原因编码为 one-hot（64 位），各上下文环境的异常原因表定义该上下文环境可处理的异常位。表中未列出的位属于保留或未使用，若硬件错误触发此类位，表示该上下文环境出现不可恢复的错误。`1 << 3` 至 `1 << 7` 保留用于未来扩展（debug 异常等）。
 
@@ -314,9 +314,9 @@ H-mode 寄存器（cg=3）定义见 HEE 文档 §1。
 
 暂存寄存器从 rc=0 开始连续分配。`ctxN_scratch_regs_num` = N 时，有效的暂存寄存器为 rc=0 至 rc=N−1。读写不存在或超出数量的暂存寄存器（rc ≥ N）触发 CTXREG 异常。
 
-| cg | rc | 寄存器名 | regname | 说明 |
-|----|----|---------|---------|------|
-| 6 | 0−(N−1) | scratch regs | ctxN_scratch_regs[0..N−1] | 暂存寄存器（软件用） |
+| cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
+|----|----|---------|---------|--------|------|------|
+| 6 | 0−(N−1) | scratch regs | ctxN_scratch_regs[0..N−1] | 未定义 | RW | 暂存寄存器（软件用） |
 
 ### 内部存储（SRAM）
 
@@ -330,10 +330,10 @@ H-mode 寄存器（cg=3）定义见 HEE 文档 §1。
 
 每个上下文环境都有以下内部存储控制寄存器（cg=7）：
 
-| cg | rc | 寄存器名 | regname | 说明 |
-|----|----|---------|---------|------|
-| 7 | 0 | ctx sram block select | ctxN_sram_block_sel | 选择 ctxld/ctxst 操作的目标内部存储块编号，缺省为 0 |
-| 7 | 1 | ctx sram address | ctxN_sram_addr | 块内字节偏移（64 字节对齐），ctxld/ctxst 从此地址开始传输，缺省为 0 |
+| cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
+|----|----|---------|---------|--------|------|------|
+| 7 | 0 | ctx sram block select | ctxN_sram_block_sel | 0 | RW | ctxld/ctxst 的目标内部存储块编号 |
+| 7 | 1 | ctx sram address | ctxN_sram_addr | 0 | RW | 块内字节偏移（64字节对齐） |
 
 ## 4. 专有寄存器设计规范
 
@@ -360,16 +360,16 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 
 **专有寄存器表**
 
-| cg | rc | 寄存器名 | regname | 说明 |
-|----|----|---------|---------|------|
-| 8 | 0 | ptbr u-mode perm | ctx4_ptbr_u_mode_perm | 0表示U-mode不能访问该ptbr对应的虚存地址，1表示可以访问，初始值为全0 |
-| 8 | 1 | ptbr b-mode perm | ctx4_ptbr_b_mode_perm | 0表示B-mode不能访问该ptbr对应的虚存地址，1表示可以访问，初始值为全0 |
-| 8 | 2 | ptbr s-mode perm | ctx4_ptbr_s_mode_perm | 0表示S-mode不能访问该ptbr对应的虚存地址，1表示可以访问，初始值为全1 |
-| 8 | 3 | ptbr h-mode perm | ctx4_ptbr_h_mode_perm | 0表示H-mode不能访问该ptbr对应的虚存地址，1表示可以访问，初始值为全1 |
-| 8 | 8 | ptbr enable | ctx4_ptbr_enable | 0表示disable对应的ptbr；1表示enable对应的ptbr；初始值为全0 |
-| 9 | 0-63 | ptbr regs | ctx4_ptbr_regs[0..63] | bits[63:16] 指定物理页号，64KiB对齐；非对齐的低位强制清零 |
-| 10 | 0-63 | pthi regs | ctx4_pthi_regs[0..63] | 页表结构物理地址高16位寄存器，用于指定对应ptbr的页表结构的高16位物理地址 |
-| 11 | 0-63 | pahi regs | ctx4_pahi_regs[0..63] | 物理地址高16位寄存器，用于指定对应ptbr的高16位物理地址 |
+| cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
+|----|----|---------|---------|--------|------|------|
+| 8 | 0 | ptbr u-mode perm | ctx4_ptbr_u_mode_perm | 全0 | RW | U-mode的PTBR权限位图，0=禁止，1=允许 |
+| 8 | 1 | ptbr b-mode perm | ctx4_ptbr_b_mode_perm | 全0 | RW | B-mode的PTBR权限位图 |
+| 8 | 2 | ptbr s-mode perm | ctx4_ptbr_s_mode_perm | 全1 | RW | S-mode的PTBR权限位图 |
+| 8 | 3 | ptbr h-mode perm | ctx4_ptbr_h_mode_perm | 全1 | RW | H-mode的PTBR权限位图 |
+| 8 | 8 | ptbr enable | ctx4_ptbr_enable | 全0 | RW | PTBR使能位图，0=disable，1=enable |
+| 9 | 0-63 | ptbr regs | ctx4_ptbr_regs[0..63] | 0 | RW | 页表基地址，bits[63:16]×64KiB对齐 |
+| 10 | 0-63 | pthi regs | ctx4_pthi_regs[0..63] | 0 | RW | 页表结构物理地址高16位 |
+| 11 | 0-63 | pahi regs | ctx4_pahi_regs[0..63] | 0 | RW | 物理地址高16位 |
 
 **异常原因表**
 
@@ -398,13 +398,13 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 
 **专有寄存器表**
 
-| cg | rc | 寄存器名 | regname | 说明 |
-|----|----|---------|---------|------|
-| 8 | 0 | tlb exist | ctx5_tlb_exist | 硬件设置，只读。0表示对应的虚拟地址空间没有tlb，1表示有tlb |
-| 8 | 8 | tlb enable | ctx5_tlb_enable | 软件配置。0表示关闭对应tlb，1表示开启。缺省值为 ctx5_tlb_exist |
-| 12 | 0 | tlb control | ctx5_tlb_control | bit0 写 1 = invalid all tlb；bit1 写 1 = invalid tlb by addr range |
-| 12 | 2 | tlb addr start | ctx5_tlb_addr_start | TLB 操作的起始虚拟地址；低16位固定为0，写入无效 |
-| 12 | 3 | tlb addr size | ctx5_tlb_addr_size | TLB 操作的地址范围大小，缺省为普通页大小，即64K；低16位固定为0，写入无效 |
+| cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
+|----|----|---------|---------|--------|------|------|
+| 8 | 0 | tlb exist | ctx5_tlb_exist | — | RO | 硬件设置，指示对应VA空间是否有TLB |
+| 8 | 8 | tlb enable | ctx5_tlb_enable | 同 tlb_exist | RW | 软件配置，0=关闭，1=开启 |
+| 12 | 0 | tlb control | ctx5_tlb_control | 0 | WO | bit0=invalid all；bit1=invalid by addr range |
+| 12 | 2 | tlb addr start | ctx5_tlb_addr_start | 0 | RW | TLB操作的起始虚拟地址 |
+| 12 | 3 | tlb addr size | ctx5_tlb_addr_size | 64K | RW | TLB操作的地址范围大小 |
 
 TLB 按虚拟地址的 VA[47:42]（PTBR 索引）划分为 64 个独立集合，每个集合对应一个 PTBR 的 TLB 表项。硬件实现可简化集合数量，但必须与软件约定一致。
 
@@ -422,11 +422,11 @@ TLB 操作的目标集合由 `tlb_addr_start[47:42]` 指定，集合内的 VA �
 
 **专有寄存器表**
 
-| cg | rc | 寄存器名 | regname | 说明 |
-|----|----|---------|---------|------|
-| 8 | 0 | cache exist | ctx6_cache_exist | 硬件设置，只读。0表示对应的虚拟地址空间没有cache，1表示有cache |
-| 8 | 8 | cache enable | ctx6_cache_enable | 软件配置。0表示关闭对应cache，1表示开启。缺省值为 ctx6_cache_exist |
-| 8 | 9 | cache ctrl | ctx6_cache_ctrl | bit0 写 1 = invalid all icache；bit1 写 1 = invalid all dcache；bit2 写 1 = flush all dcache |
+| cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
+|----|----|---------|---------|--------|------|------|
+| 8 | 0 | cache exist | ctx6_cache_exist | — | RO | 硬件设置，指示对应VA空间是否有cache |
+| 8 | 8 | cache enable | ctx6_cache_enable | 同 cache_exist | RW | 软件配置，0=关闭，1=开启 |
+| 8 | 9 | cache ctrl | ctx6_cache_ctrl | 0 | WO | bit0=invalid icache；bit1=invalid dcache；bit2=flush dcache |
 
 **异常原因表**
 
@@ -442,12 +442,12 @@ ctx7 管理物理存储器（Physical Memory, PM）区域，最多支持 64 个�
 
 **专有寄存器表**
 
-| cg | rc | 寄存器名 | regname | 说明 |
-|----|----|---------|---------|------|
-| 8 | 0 | pm exist | ctx7_pm_exist | 硬件设置，只读。64 位，每位对应一个 PM 区域。0 = 该 PM 不存在，1 = 存在 |
-| 12 | 0-63 | pm start | ctx7_pm_start[0..63] | 第 N 个 PM 区域的起始物理地址（64 字节对齐） |
-| 13 | 0-63 | pm size | ctx7_pm_size[0..63] | 第 N 个 PM 区域的大小（64 字节对齐）。0 表示该区域未使用 |
-| 14 | 0-63 | pm attr | ctx7_pm_attr[0..63] | 第 N 个 PM 区域的属性。bit0 = prefetchable（0=不可预取，1=可预取）；bit1 = coherent（0=单核独占，1=多核共享） |
+| cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
+|----|----|---------|---------|--------|------|------|
+| 8 | 0 | pm exist | ctx7_pm_exist | — | RO | 硬件设置，指示PM区域是否存在 |
+| 12 | 0-63 | pm start | ctx7_pm_start[0..63] | 0 | RW | PM区域起始物理地址 |
+| 13 | 0-63 | pm size | ctx7_pm_size[0..63] | 0 | RW | PM区域大小（0=未使用） |
+| 14 | 0-63 | pm attr | ctx7_pm_attr[0..63] | 0 | RW | bit0=prefetchable，bit1=coherent |
 
 多个 PM 区域可以不连续。若区域地址重叠，按编号小的优先级高。硬件访问物理地址时，按 PM 编号从 0 开始匹配，匹配到的第一个区域的属性决定该访问的行为（预取策略、Cache 一致性等）。
 
@@ -465,20 +465,20 @@ ctx7 管理物理存储器（Physical Memory, PM）区域，最多支持 64 个�
 
 **专有寄存器表**
 
-| cg | rc | 寄存器名 | regname | 说明 |
-|----|----|---------|---------|------|
-| 8 | 2 | cycle lo | ctx16_cycle_lo | 本地周期数低64位，每周期加1，溢出时高位（cycle hi）加1 |
-| 8 | 3 | cycle hi | ctx16_cycle_hi | 本地周期数高64位，低64位（cycle lo）溢出时加1 |
-| 8 | 4 | insn lo | ctx16_insn_lo | 取指令计数低64位，每执行一条指令加1，溢出时高位（insn hi）加1 |
-| 8 | 5 | insn hi | ctx16_insn_hi | 取指令计数高64位，低64位（insn lo）溢出时加1 |
-| 9 | 0 | watchdog pending | ctx16_watchdog_pending | 记录待处理的看门狗中断源，0表示无需处理，1表示待处理，缺省值为0；低8位分别记录对应的待处理的计数器中断源 |
-| 9 | 1 | watchdog mask | ctx16_watchdog_mask | 看门狗掩码，0表示可以触发对应看门狗异常，1表示不能触发对应看门狗异常 |
-| 9 | 7 | watchdog ctrl | ctx16_watchdog_ctrl | bit0 = enable（1=启动）；bit1 = mode（0=one-shot 到 0 停止，1=periodic 到 0 自动重载初始值）；bit2 = dir（0=递减，1=递增） |
-| 9 | 8-15 | watchdog regs | ctx16_watchdog_regs[0..7] | 看门狗计数器，写入设置初始值；启动后每周期根据 ctrl.dir 递减或递增 |
-| 10 | 0 | timer pending | ctx16_timer_pending | 记录待处理的定时器中断源，0表示无需处理，1表示待处理，缺省值为0；低8位分别记录对应的待处理的计数器中断源 |
-| 10 | 1 | timer mask | ctx16_timer_mask | 定时器掩码，0表示可以触发对应定时器异常，1表示不能触发对应定时器异常 |
-| 10 | 7 | timer ctrl | ctx16_timer_ctrl | bit0 = enable（1=启动）；bit1 = mode（0=one-shot 到 0 停止，1=periodic 到 0 自动重载初始值）；bit2 = dir（0=递减，1=递增） |
-| 10 | 8-15 | timer regs | ctx16_timer_regs[0..7] | 定时器计数器，写入设置初始值；启动后每周期根据 ctrl.dir 递减或递增 |
+| cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
+|----|----|---------|---------|--------|------|------|
+| 8 | 2 | cycle lo | ctx16_cycle_lo | 0 | RO | 本地周期数低64位 |
+| 8 | 3 | cycle hi | ctx16_cycle_hi | 0 | RO | 本地周期数高64位 |
+| 8 | 4 | insn lo | ctx16_insn_lo | 0 | RO | 指令计数低64位 |
+| 8 | 5 | insn hi | ctx16_insn_hi | 0 | RO | 指令计数高64位 |
+| 9 | 0 | watchdog pending | ctx16_watchdog_pending | 0 | RW | 待处理看门狗中断源，写0清位 |
+| 9 | 1 | watchdog mask | ctx16_watchdog_mask | — | RW | 看门狗掩码，0=可触发，1=屏蔽 |
+| 9 | 7 | watchdog ctrl | ctx16_watchdog_ctrl | 0 | RW | bit0=enable，bit1=mode，bit2=dir |
+| 9 | 8-15 | watchdog regs | ctx16_watchdog_regs[0..7] | 0 | RW | 看门狗计数器 |
+| 10 | 0 | timer pending | ctx16_timer_pending | 0 | RW | 待处理定时器中断源，写0清位 |
+| 10 | 1 | timer mask | ctx16_timer_mask | — | RW | 定时器掩码，0=可触发，1=屏蔽 |
+| 10 | 7 | timer ctrl | ctx16_timer_ctrl | 0 | RW | bit0=enable，bit1=mode，bit2=dir |
+| 10 | 8-15 | timer regs | ctx16_timer_regs[0..7] | 0 | RW | 定时器计数器 |
 
 **异常原因表**
 
@@ -494,15 +494,14 @@ ctx7 管理物理存储器（Physical Memory, PM）区域，最多支持 64 个�
 
 **专有寄存器表**
 
-| cg | rc | 寄存器名 | regname | 说明 |
-|----|----|---------|---------|------|
-| 8 | 0 | uart pending | ctx62_uart_pending | 记录待处理的异步中断源，0表示无需处理，1表示待处理，缺省值为0；高32位分别记录对应的待处理的中断源 |
-| 8 | 1 | uart status | ctx62_uart_status | bit[i]=1表示对应uart有效，bit[i]=0表示对应uart无效；最多可支持32个uart（由硬件设置） |
-| 32 | 0-63 | uart0 regs | ctx62_uart0_regs[0..63] | 参照硬件协议 |
-| 33 | 0-63 | uart1 regs | ctx62_uart1_regs[0..63] | 参照硬件协议 |
-| 34 | 0-63 | uart2 regs | ctx62_uart2_regs[0..63] | 参照硬件协议 |
-| .. | ... | ... | ... | ... |
-| 63 | 0-63 | uart31 regs | ctx62_uart31_regs[0..63] | 参照硬件协议 |
+| cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
+|----|----|---------|---------|--------|------|------|
+| 8 | 0 | uart pending | ctx62_uart_pending | 0 | RW | 待处理UART中断源，写0清位 |
+| 8 | 1 | uart status | ctx62_uart_status | — | RO | 硬件设置，指示UART是否有效 |
+| 32 | 0-63 | uart0 regs | ctx62_uart0_regs[0..63] | — | RW | 参照硬件协议 |
+| 33 | 0-63 | uart1 regs | ctx62_uart1_regs[0..63] | — | RW | 参照硬件协议 |
+| ... | ... | ... | ... | ... | ... | ... |
+| 63 | 0-63 | uart31 regs | ctx62_uart31_regs[0..63] | — | RW | 参照硬件协议 |
 
 UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。若寄存器的读写宽度为8位或16位，则单独分配一个64位寄存器号。
 
@@ -523,10 +522,10 @@ UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。若寄存器
 
 **专有寄存器表**
 
-| cg | rc | 寄存器名 | regname | 说明 |
-|----|----|---------|---------|------|
-| 8 | 0 | pm pending | ctx63_pm_pending | 记录待处理的异步中断源，0表示无需处理，1表示待处理，缺省值为0 |
-| 8 | 1 | power ctrl | ctx63_power_ctrl | bit0 写 1 = 关机（halt/poweroff）；bit1 写 1 = 硬复位（hard reset）；bit2 写 1 = 软复位（soft reset） |
+| cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
+|----|----|---------|---------|--------|------|------|
+| 8 | 0 | pm pending | ctx63_pm_pending | 0 | RW | 待处理电源管理中断源，写0清位 |
+| 8 | 1 | power ctrl | ctx63_power_ctrl | 0 | WO | bit0=关机，bit1=硬复位，bit2=软复位 |
 
 **异常原因表**
 

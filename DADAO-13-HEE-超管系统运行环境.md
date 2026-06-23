@@ -8,14 +8,14 @@
 
 每个上下文环境中针对超管模式（H-mode）有以下 6 个寄存器（cg=3）。这部分寄存器的读写，只有当前运行环境是 H-mode 时才能进行，否则触发非法指令异常。
 
-| cg | rc | 寄存器名 | regname | 说明 |
-|----|----|---------|---------|------|
-| 3 | 1 | H-mode global ctx mask | ctxN_h_mode_global_ctx_mask | H-mode全局上下文环境掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
-| 3 | 8 | H-mode switch run mode | ctxN_h_mode_switch_run_mode | 从H-mode陷入该上下文环境时，切换为该运行模式，缺省值为H-mode |
-| 3 | 9 | H-mode switch ctx mask | ctxN_h_mode_switch_ctx_mask | 从H-mode陷入该上下文环境时，采用该异常掩码，0表示可触发对应ctx的异常，1表示不可触发，缺省值为全1 |
-| 3 | 10 | H-mode excp vector | ctxN_h_mode_excp_vector | 从H-mode陷入该上下文环境时，跳转到该异常向量入口，缺省值为0 |
-| 3 | 11 | H-mode excp cause mask | ctxN_h_mode_excp_cause_mask | 该上下文环境针对H-mode的异常原因掩码，0表示可触发，1表示不可触发，缺省为全1 |
-| 3 | 12 | H-mode cg reg delegation | ctxN_h_mode_cg_reg_deleg | 每一位对应一个 cg 编号。0 = 允许 S-mode 通过 ctx2rd/ctx2rc 访问该 cg 的寄存器；1 = 禁止。`1<<3` 固定为 1（cg3 H-mode 寄存器永远禁止 S-mode 访问），写入无效。缺省值为全 1 |
+| cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
+|----|----|---------|---------|--------|------|------|
+| 3 | 1 | H-mode global ctx mask | ctxN_h_mode_global_ctx_mask | 全1 | RW | 全局上下文环境掩码，0=可触发，1=屏蔽 |
+| 3 | 8 | H-mode switch run mode | ctxN_h_mode_switch_run_mode | 3 (H-mode) | RW | 从H-mode陷入时切换的运行模式 |
+| 3 | 9 | H-mode switch ctx mask | ctxN_h_mode_switch_ctx_mask | 全1 | RW | 从H-mode陷入时采用的异常掩码，0=可触发，1=屏蔽 |
+| 3 | 10 | H-mode excp vector | ctxN_h_mode_excp_vector | 0 | RW | 从H-mode陷入时的异常向量入口地址 |
+| 3 | 11 | H-mode excp cause mask | ctxN_h_mode_excp_cause_mask | 全1 | RW | H-mode异常原因掩码，0=可触发，1=屏蔽 |
+| 3 | 12 | H-mode cg reg delegation | ctxN_h_mode_cg_reg_deleg | 全1 | RW | cg访问授权，bit=0时允许S-mode访问。bit3固定为1 |
 
 `H-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
 

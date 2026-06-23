@@ -41,10 +41,10 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
 
 **第一步：访问 PTBR**
 
-- 首先，检查当前运行模式是否允许访问该 PTBR 对应的地址空间 —— 通过 `ctx4_ptbr_u/b/s/h_mode_perm` 寄存器判断。
+- 首先，检查当前运行模式是否允许访问该 PTBR 对应的地址空间 —— 通过 `ctx_ptw_user/jail/spvr/hpvr_perm` 寄存器判断。
   - 若不允许，触发 NUPERM/NBPERM/NSPERM/NHPERM 异常。
-- 其次，检查 `ctx4_ptbr_enable` 寄存器中的该 PTBR 对应位是否为 0，若为 0，则不进行地址转换，直接使用 48 位地址访问核芯内部资源。
-- 最后，根据 `VA[47:42]` 选择对应的 `ctx4_ptbr_regs` ，该 PTBR 提供 64 位一级页表基地址（bits[63:16] × 64KiB 对齐）。
+- 其次，检查 `ctx_ptw_ptbr_enable` 寄存器中的该 PTBR 对应位是否为 0，若为 0，则不进行地址转换，直接使用 48 位地址访问核芯内部资源。
+- 最后，根据 `VA[47:42]` 选择对应的 `ctx_ptw_ptbr` ，该 PTBR 提供 64 位一级页表基地址（bits[63:16] × 64KiB 对齐）。
 
 **第二步：TLB 查找**
 
@@ -64,7 +64,7 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
 **第三步：形成最终物理地址**
 
 - 64 位物理地址由以下三部分拼接而成：
-  - 根据 `VA[47:42]` 选择对应 `ctx4_pahi` 作为高 16 位，即 `PA[63:48]`
+  - 根据 `VA[47:42]` 选择对应 `ctx_ptw_pahi` 作为高 16 位，即 `PA[63:48]`
   - 根据 L1 页表项得到的 PPN（bits[47:16]，共32位），取其高19位得到 `PA[47:29]`；低13位 PPN[28:16] 因超页 512MiB 对齐而强制为零
   - 因为是超页，其虚拟地址的页内偏移 `VA[28:00]` 即为物理地址的页内偏移 `PA[28:00]`。
 
@@ -81,10 +81,10 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
 
 **第一步：访问 PTBR**
 
-- 首先，检查当前运行模式是否允许访问该 PTBR 对应的地址空间 —— 通过 `ctx4_ptbr_u/b/s/h_mode_perm` 寄存器判断。
+- 首先，检查当前运行模式是否允许访问该 PTBR 对应的地址空间 —— 通过 `ctx_ptw_user/jail/spvr/hpvr_perm` 寄存器判断。
   - 若不允许，触发 NUPERM/NBPERM/NSPERM/NHPERM 异常。
-- 其次，检查 `ctx4_ptbr_enable` 寄存器中的该 PTBR 对应位是否为 0，若为 0，则不进行地址转换，直接使用 48 位地址访问核芯内部资源。
-- 最后，根据 `VA[47:42]` 选择对应的 `ctx4_ptbr_regs` ，该 PTBR 提供 64 位一级页表基地址（bits[63:16] × 64KiB 对齐）。
+- 其次，检查 `ctx_ptw_ptbr_enable` 寄存器中的该 PTBR 对应位是否为 0，若为 0，则不进行地址转换，直接使用 48 位地址访问核芯内部资源。
+- 最后，根据 `VA[47:42]` 选择对应的 `ctx_ptw_ptbr` ，该 PTBR 提供 64 位一级页表基地址（bits[63:16] × 64KiB 对齐）。
 
 **第二步：TLB 查找**
 
@@ -98,7 +98,7 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
 - 若 Superpage 位为 1，则为一级页表 + 超页，参见 超页的地址转换。
 - 若 Present 位为 0，且 Superpage 位为 0，则触发 IGPTRAP/DGPTRAP 异常。
 - 生成二级页表的访问地址，读取 8 字节：
-  - 根据 `VA[47:42]` 选择对应 `ctx4_pthi` 作为高 16 位，即 `L2PA[63:48]`（pthi 用于页表结构的物理地址高位，与第四步最终数据页物理地址使用的 pahi 不同）
+  - 根据 `VA[47:42]` 选择对应 `ctx_ptw_pthi` 作为高 16 位，即 `L2PA[63:48]`（pthi 用于页表结构的物理地址高位，与第四步最终数据页物理地址使用的 pahi 不同）
   - 根据 L1 页表项得到的 PPN ，作为中间 32 位，即 `L2PA[47:16]`
   - 用 `VA[28:16]` × 8 计算二级页表的索引，即 L2 页表项偏移 `L2PA[15:3]`
 - 若 Present 位为 0，则触发 IGPTRAP/DGPTRAP 异常。
@@ -109,7 +109,7 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
 **第四步：形成最终物理地址**
 
 - 64 位物理地址由以下三部分拼接而成：
-  - 根据 `VA[47:42]` 选择对应 `ctx4_pahi` 作为高 16 位，即 `PA[63:48]`
+  - 根据 `VA[47:42]` 选择对应 `ctx_ptw_pahi` 作为高 16 位，即 `PA[63:48]`
   - 根据 L2 页表项得到的 PPN ，共32位，得到 `PA[47:16]`
   - 因为是普通页，其虚拟地址的页内偏移 `VA[15:00]` 即为物理地址的页内偏移 `PA[15:00]`。
 
@@ -374,14 +374,14 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
-| 8 | 0 | ptbr u-mode perm | ctx4_ptbr_u_mode_perm | 全0 | RW | U-mode的PTBR权限位图，0=禁止，1=允许 |
-| 8 | 1 | ptbr b-mode perm | ctx4_ptbr_b_mode_perm | 全0 | RW | B-mode的PTBR权限位图 |
-| 8 | 2 | ptbr s-mode perm | ctx4_ptbr_s_mode_perm | 全1 | RW | S-mode的PTBR权限位图 |
-| 8 | 3 | ptbr h-mode perm | ctx4_ptbr_h_mode_perm | 全1 | RW | H-mode的PTBR权限位图 |
-| 8 | 8 | ptbr enable | ctx4_ptbr_enable | 全0 | RW | PTBR使能位图，0=disable，1=enable |
-| 9 | 0-63 | ptbr regs | ctx4_ptbr_regs[0..63] | 0 | RW | 页表基地址，bits[63:16]×64KiB对齐 |
-| 10 | 0-63 | pthi regs | ctx4_pthi_regs[0..63] | 0 | RW | 页表结构物理地址高16位 |
-| 11 | 0-63 | pahi regs | ctx4_pahi_regs[0..63] | 0 | RW | 物理地址高16位 |
+| 8 | 0 | ptw user perm | ctx_ptw_user_perm | 全0 | RW | U-mode的PTBR权限位图，0=禁止，1=允许 |
+| 8 | 1 | ptw jail perm | ctx_ptw_jail_perm | 全0 | RW | B-mode的PTBR权限位图 |
+| 8 | 2 | ptw spvr perm | ctx_ptw_spvr_perm | 全1 | RW | S-mode的PTBR权限位图 |
+| 8 | 3 | ptw hpvr perm | ctx_ptw_hpvr_perm | 全1 | RW | H-mode的PTBR权限位图 |
+| 8 | 8 | ptw ptbr enable | ctx_ptw_ptbr_enable | 全0 | RW | PTBR使能位图，0=disable，1=enable |
+| 9 | 0-63 | ptw ptbr | ctx_ptw_ptbr[0..63] | 0 | RW | 页表基地址，bits[63:16]×64KiB对齐 |
+| 10 | 0-63 | ptw pthi | ctx_ptw_pthi[0..63] | 0 | RW | 页表结构物理地址高16位 |
+| 11 | 0-63 | ptw pahi | ctx_ptw_pahi[0..63] | 0 | RW | 物理地址高16位 |
 
 **异常原因表**
 

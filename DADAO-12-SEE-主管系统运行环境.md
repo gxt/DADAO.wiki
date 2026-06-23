@@ -41,7 +41,7 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
 
 **第一步：访问 PTBR**
 
-- 首先，检查当前运行模式是否允许访问该 PTBR 对应的地址空间 —— 通过 `ctx_ptw_user/jail/spvr/hpvr_perm` 寄存器判断。
+- 首先，检查当前运行模式是否允许访问该 PTBR 对应的地址空间 —— 通过 `ctx_ptw_user/jail/supv/hypv_perm` 寄存器判断。
   - 若不允许，触发 NUPERM/NBPERM/NSPERM/NHPERM 异常。
 - 其次，检查 `ctx_ptw_ptbr_enable` 寄存器中的该 PTBR 对应位是否为 0，若为 0，则不进行地址转换，直接使用 48 位地址访问核芯内部资源。
 - 最后，根据 `VA[47:42]` 选择对应的 `ctx_ptw_ptbr` ，该 PTBR 提供 64 位一级页表基地址（bits[63:16] × 64KiB 对齐）。
@@ -81,7 +81,7 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
 
 **第一步：访问 PTBR**
 
-- 首先，检查当前运行模式是否允许访问该 PTBR 对应的地址空间 —— 通过 `ctx_ptw_user/jail/spvr/hpvr_perm` 寄存器判断。
+- 首先，检查当前运行模式是否允许访问该 PTBR 对应的地址空间 —— 通过 `ctx_ptw_user/jail/supv/hypv_perm` 寄存器判断。
   - 若不允许，触发 NUPERM/NBPERM/NSPERM/NHPERM 异常。
 - 其次，检查 `ctx_ptw_ptbr_enable` 寄存器中的该 PTBR 对应位是否为 0，若为 0，则不进行地址转换，直接使用 48 位地址访问核芯内部资源。
 - 最后，根据 `VA[47:42]` 选择对应的 `ctx_ptw_ptbr` ，该 PTBR 提供 64 位一级页表基地址（bits[63:16] × 64KiB 对齐）。
@@ -200,12 +200,12 @@ A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新
 
 运行模式有以下四种，用两位编码：
 
-| 编码     | 模式     | 英文缩写 | 权限     | 说明         |
+| 编码     | 模式     | 缩写 | 权限     | 说明         |
 | ------ | ------ | ------ | ------ | ------     |
-| 0b00   | 用户模式   | U-mode | 用户态    | 普通应用程序运行模式 |
-| 0b01   | 监狱模式   | J-mode | 用户态    | 受限应用程序运行模式 |
-| 0b10   | 主管模式   | S-mode | 特权态    | 主管系统运行模式   |
-| 0b11   | 超管模式   | H-mode | 特权态    | 超管系统运行模式   |
+| 0b00   | 用户模式（U-mode） | user | 用户态    | 普通应用程序运行模式 |
+| 0b01   | 监狱模式（J-mode） | jail | 用户态    | 受限应用程序运行模式 |
+| 0b10   | 主管模式（S-mode） | supv | 特权态    | 主管系统运行模式   |
+| 0b11   | 超管模式（H-mode） | hypv | 特权态    | 超管系统运行模式   |
 
 处理器资源划分为64个上下文环境，外设资源及IO空间亦通过上下文环境进行统一管理。
 
@@ -376,8 +376,8 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 |----|----|---------|---------|--------|------|------|
 | 8 | 0 | ptw user perm | ctx_ptw_user_perm | 全0 | RW | U-mode的PTBR权限位图，0=禁止，1=允许 |
 | 8 | 1 | ptw jail perm | ctx_ptw_jail_perm | 全0 | RW | J-mode的PTBR权限位图 |
-| 8 | 2 | ptw spvr perm | ctx_ptw_spvr_perm | 全1 | RW | S-mode的PTBR权限位图 |
-| 8 | 3 | ptw hpvr perm | ctx_ptw_hpvr_perm | 全1 | RW | H-mode的PTBR权限位图 |
+| 8 | 2 | ptw supv perm | ctx_ptw_supv_perm | 全1 | RW | S-mode的PTBR权限位图 |
+| 8 | 3 | ptw hypv perm | ctx_ptw_hypv_perm | 全1 | RW | H-mode的PTBR权限位图 |
 | 8 | 8 | ptw ptbr enable | ctx_ptw_ptbr_enable | 全0 | RW | PTBR使能位图，0=disable，1=enable |
 | 9 | 0-63 | ptw ptbr | ctx_ptw_ptbr[0..63] | 0 | RW | 页表基地址，bits[63:16]×64KiB对齐 |
 | 10 | 0-63 | ptw pthi | ctx_ptw_pthi[0..63] | 0 | RW | 页表结构物理地址高16位 |

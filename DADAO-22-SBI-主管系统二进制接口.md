@@ -210,11 +210,14 @@ ctx6 为 Cache 管理部件，提供 I-Cache 和 D-Cache 的无效化和刷新�
 
 ## 6. 存储器管理（ctx7）
 
-ctx7 为存储器管理部件，配置物理存储器（DRAM）区域，最多 64 个不连续区域。设备 MMIO 由各设备上下文管理，不在此列。
+ctx7 为存储器管理部件，S-mode 可查询 H-mode 固件设置的物理存储器区域配置。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
-| 0 | SBI_MEM_SET_PM | rd16 = idx, rb16 = start, rd17 = size, rd18 = attr | — | 设置第 idx 个 PM 区域的起始地址、大小和属性 |
+| 0 | SBI_MEM_GET_PM_COUNT | — | rd31 = count | 返回 PM 区域总数 |
+| 1 | SBI_MEM_GET_PM_START | rd16 = idx | rd31 = start | 查询第 idx 个 PM 区域的起始地址 |
+| 2 | SBI_MEM_GET_PM_SIZE | rd16 = idx | rd31 = size | 查询第 idx 个 PM 区域的大小 |
+| 3 | SBI_MEM_GET_PM_ATTR | rd16 = idx | rd31 = attr | 查询第 idx 个 PM 区域的属性 |
 
 ## 7. 定时器（ctx16）
 

@@ -203,7 +203,7 @@ A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新
 | 编码     | 模式     | 英文缩写 | 权限     | 说明         |
 | ------ | ------ | ------ | ------ | ------     |
 | 0b00   | 用户模式   | U-mode | 用户态    | 普通应用程序运行模式 |
-| 0b01   | 沙盒模式   | B-mode | 用户态    | 受限应用程序运行模式 |
+| 0b01   | 监狱模式   | J-mode | 用户态    | 受限应用程序运行模式 |
 | 0b10   | 主管模式   | S-mode | 特权态    | 主管系统运行模式   |
 | 0b11   | 超管模式   | H-mode | 特权态    | 超管系统运行模式   |
 
@@ -211,7 +211,7 @@ A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新
 
 | ctx | 名称 | 说明 |
 |-----|------|------|
-| ctx0-ctx3 | user/sandbox/supervisor/hypervisor monitor | 分别处理对应运行模式下的同步异常：U-mode→ctx0、B-mode→ctx1、S-mode→ctx2、H-mode→ctx3 |
+| ctx0-ctx3 | user/jail/supervisor/hypervisor monitor | 分别处理对应运行模式下的同步异常：U-mode→ctx0、J-mode→ctx1、S-mode→ctx2、H-mode→ctx3 |
 | ctx4 | address translation | 地址转换部件，管理页表 |
 | ctx5 | TLB management | TLB 管理，提供 TLB 刷新/无效化等操作 |
 | ctx6 | cache organization | Cache 管理，提供指令和数据 Cache 的控制 |
@@ -258,21 +258,21 @@ cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。
 
 为支持用户程序通过系统调用陷入操作系统内核，硬件应至少支持 `ctx0_u_mode_*` 这一组寄存器或 `ctx2_u_mode_*` 这一组寄存器。
 
-### B-mode 寄存器
+### J-mode 寄存器
 
-B-mode 为受限用户模式沙盒，MVP 阶段与 U-mode 行为一致。受限规则（如禁止指令、二阶段翻译等）留待后续版本定义。
+J-mode 为受限用户模式监狱，MVP 阶段与 U-mode 行为一致。受限规则（如禁止指令、二阶段翻译等）留待后续版本定义。
 
-每个上下文环境中针对沙盒模式（B-mode）有以下5个寄存器（cg=1）：
+每个上下文环境中针对监狱模式（J-mode）有以下5个寄存器（cg=1）：
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
-| 1 | 1 | B-mode global ctx mask | ctxN_b_mode_global_ctx_mask | 全1 | RW | 全局上下文环境掩码，0=可触发，1=屏蔽 |
-| 1 | 8 | B-mode switch run mode | ctxN_b_mode_switch_run_mode | 2 (S-mode) | RW | 从B-mode陷入时切换的运行模式 |
-| 1 | 9 | B-mode switch ctx mask | ctxN_b_mode_switch_ctx_mask | 全1 | RW | 从B-mode陷入时采用的异常掩码，0=可触发，1=屏蔽 |
-| 1 | 10 | B-mode excp vector | ctxN_b_mode_excp_vector | 0 | RW | 从B-mode陷入时的异常向量入口地址 |
-| 1 | 11 | B-mode excp cause mask | ctxN_b_mode_excp_cause_mask | 全1 | RW | B-mode异常原因掩码，0=可触发，1=屏蔽 |
+| 1 | 1 | J-mode global ctx mask | ctxN_b_mode_global_ctx_mask | 全1 | RW | 全局上下文环境掩码，0=可触发，1=屏蔽 |
+| 1 | 8 | J-mode switch run mode | ctxN_b_mode_switch_run_mode | 2 (S-mode) | RW | 从J-mode陷入时切换的运行模式 |
+| 1 | 9 | J-mode switch ctx mask | ctxN_b_mode_switch_ctx_mask | 全1 | RW | 从J-mode陷入时采用的异常掩码，0=可触发，1=屏蔽 |
+| 1 | 10 | J-mode excp vector | ctxN_b_mode_excp_vector | 0 | RW | 从J-mode陷入时的异常向量入口地址 |
+| 1 | 11 | J-mode excp cause mask | ctxN_b_mode_excp_cause_mask | 全1 | RW | J-mode异常原因掩码，0=可触发，1=屏蔽 |
 
-`B-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
+`J-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
 
 ### S-mode 寄存器
 
@@ -351,7 +351,7 @@ H-mode 寄存器（cg=3）定义见 HEE 文档 §1。
 
 cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同。此外，不同上下文的异常编号不同，也在这部分分别说明。
 
-### ctx0-ctx3 - user/sandbox/supervisor/hypervisor monitor
+### ctx0-ctx3 - user/jail/supervisor/hypervisor monitor
 
 四种运行模式的异常原因编码基本一致。ctx3 的详细定义见 HEE 文档 §2。
 
@@ -375,7 +375,7 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
 | 8 | 0 | ptw user perm | ctx_ptw_user_perm | 全0 | RW | U-mode的PTBR权限位图，0=禁止，1=允许 |
-| 8 | 1 | ptw jail perm | ctx_ptw_jail_perm | 全0 | RW | B-mode的PTBR权限位图 |
+| 8 | 1 | ptw jail perm | ctx_ptw_jail_perm | 全0 | RW | J-mode的PTBR权限位图 |
 | 8 | 2 | ptw spvr perm | ctx_ptw_spvr_perm | 全1 | RW | S-mode的PTBR权限位图 |
 | 8 | 3 | ptw hpvr perm | ctx_ptw_hpvr_perm | 全1 | RW | H-mode的PTBR权限位图 |
 | 8 | 8 | ptw ptbr enable | ctx_ptw_ptbr_enable | 全0 | RW | PTBR使能位图，0=disable，1=enable |
@@ -391,7 +391,7 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 | `1 << 1`   | CTXMEM   | 访问核内地址空间故障 | 否 | 访存地址         |
 | `1 << 2`   | CTXREG   | 非法上下文寄存器访问 | 否 | 指令编码         |
 | `1 << 8`   | NUPERM   | U-mode无权访问  | 否 | 访存地址         |
-| `1 << 9`   | NBPERM   | B-mode无权访问  | 否 | 访存地址         |
+| `1 << 9`   | NBPERM   | J-mode无权访问  | 否 | 访存地址         |
 | `1 << 10`  | NSPERM   | S-mode无权访问  | 否 | 访存地址         |
 | `1 << 11`  | NHPERM   | H-mode无权访问  | 否 | 访存地址         |
 | `1 << 12`  | NXPERM   | 执行不可执行页   | 否 | 取指地址         |
@@ -591,7 +591,7 @@ UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。若寄存器
 
 ## 5. 异常进入与异常退出
 
-trap 指令可以在任意运行模式下执行，陷入到任意已定义上下文环境中。若 ctxN 为 reserved 上下文（ctx8-15、ctx20-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 U-mode/B-mode 直接进入 ctx3-ctx63 的上下文环境，则需要在这些上下文环境的 TRAP 处理中，检查 `ctxN_excp_prev_run_mode`，如果异常前的运行模式为 U-mode/B-mode，则可按非法指令进行处理。
+trap 指令可以在任意运行模式下执行，陷入到任意已定义上下文环境中。若 ctxN 为 reserved 上下文（ctx8-15、ctx20-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 U-mode/J-mode 直接进入 ctx3-ctx63 的上下文环境，则需要在这些上下文环境的 TRAP 处理中，检查 `ctxN_excp_prev_run_mode`，如果异常前的运行模式为 U-mode/J-mode，则可按非法指令进行处理。
 
 escape/ctxld/ctxst/ctx2rd/ctx2rc 指令同理：若 ctxN 为 reserved 上下文，均触发 ILLI 异常。
 
@@ -605,7 +605,7 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
 
 1. **确定上下文环境**：
    - Trap/escape/ctxld/ctxst/ctx2rd/ctx2rc 指令触发的异常：根据指令的 ctxN 参数作为目标上下文；若 ctxN 为 reserved 上下文（ctx8-15、ctx20-61），则触发 ILLI 异常，进入 ctx0-ctx3
-   - 其它指令执行触发的同步异常：根据发生异常前的运行模式（U-mode/B-mode/S-mode/H-mode）分别判断进入 ctx0/ctx1/ctx2/ctx3 上下文环境
+   - 其它指令执行触发的同步异常：根据发生异常前的运行模式（U-mode/J-mode/S-mode/H-mode）分别判断进入 ctx0/ctx1/ctx2/ctx3 上下文环境
    - 访存触发的同步异常（页缺失/权限等 MMU 异常）：判断应进入 ctx4 上下文环境
    - CTXMEM（核内地址空间非法访问，仅在对应 PTBR 未开启时触发）：根据核内地址高 6 位 bits[47:42] 指定的 ctxN 作为目标上下文
    - 异步中断：根据中断源判断进入对应的上下文环境
@@ -642,7 +642,7 @@ if instruction ∈ {TRAP, ESCAPE, CTXLD, CTXST, CTX2RD, CTX2RC}:
 elif sync:
     case inner_run_mode of
         U-mode: temp_ctx_num <= 0
-        B-mode: temp_ctx_num <= 1
+        J-mode: temp_ctx_num <= 1
         S-mode: temp_ctx_num <= 2
         H-mode: temp_ctx_num <= 3
 elif mem_access:

@@ -399,8 +399,8 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
+| 8 | 8 | tlb enable | ctx5_tlb_enable | 0表示对应的ptbr没有tlb，1表示对应的ptbr有tlb（由硬件设置初始值） |
 | 12 | 0 | tlb control | ctx5_tlb_control | bit0 写 1 = invalid all tlb；bit1 写 1 = invalid tlb by addr range |
-| 12 | 1 | tlb enable | ctx5_tlb_enable | 0表示对应的ptbr没有tlb，1表示对应的ptbr有tlb（由硬件设置初始值） |
 | 12 | 2 | tlb addr start | ctx5_tlb_addr_start | TLB 操作的起始虚拟地址；低16位固定为0，写入无效 |
 | 12 | 3 | tlb addr size | ctx5_tlb_addr_size | TLB 操作的地址范围大小，缺省为普通页大小，即64K；低16位固定为0，写入无效 |
 

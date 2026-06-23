@@ -208,7 +208,15 @@ ctx6 为 Cache 管理部件，提供 I-Cache 和 D-Cache 的无效化和刷新�
 | 1 | SBI_CACHE_DC_INVALID | — | 无效化所有 D-Cache |
 | 2 | SBI_CACHE_DC_FLUSH | — | 刷新所有 D-Cache（写回脏数据后无效化） |
 
-## 6. 定时器（ctx16）
+## 6. 存储器管理（ctx7）
+
+ctx7 为存储器管理部件，配置物理存储器（DRAM）区域，最多 64 个不连续区域。设备 MMIO 由各设备上下文管理，不在此列。
+
+| immu18 | 名称 | 入参 | 出参 | 说明 |
+|--------|------|------|------|------|
+| 0 | SBI_MEM_SET_PM | rd16 = idx, rb16 = start, rd17 = size, rd18 = attr | — | 设置第 idx 个 PM 区域的起始地址、大小和属性 |
+
+## 7. 定时器（ctx16）
 
 ctx16 为性能计数器，提供定时器服务。
 
@@ -301,7 +309,7 @@ trap    ctx16, SBI_SET_TIMER
 trap    ctx16, SBI_GET_TIME
 ; 返回值在 rd31
 
-## 7. 串口控制台（ctx62）
+## 8. 串口控制台（ctx62）
 
 ctx62 为 UART 控制器，提供控制台输入输出。
 
@@ -402,7 +410,7 @@ trap    ctx62, SBI_CONSOLE_GETCHAR
 ; 返回值在 rd31
 ```
 
-## 8. 系统控制（ctx63）
+## 9. 系统控制（ctx63）
 
 ctx63 为电源管理，提供关机和重启服务。ctx63 需要 H-mode 权限操作 `power_ctrl` 寄存器，固件应将其 `switch_run_mode` 配置为 H-mode。
 
@@ -497,7 +505,7 @@ trap    ctx63, SBI_SYSTEM_HARD_RESET
 trap    ctx63, SBI_SYSTEM_SOFT_RESET
 ```
 
-## 9. 代码示例
+## 10. 代码示例
 
 ### 示例：主管系统异常向量
 
@@ -536,6 +544,6 @@ ctx0_u_mode_excp_handler:
 
 syscall_handler、illi_handler、fpexcp_handler 等具体处理函数由操作系统实现。
 
-## 10. 扩展
+## 11. 扩展
 
 新增硬件上下文时，按其 ctxN 在本文档中新增对应章节，定义 immu18 功能码表即可。保留 immu18 值 0x3FFFF（最大）用于将来可能的 "SBI 协议版本协商" 功能。

@@ -430,6 +430,33 @@ Dadao中的octa是64位，即8字节，而gas中的.octa定义的数据是16字�
 
 - -multiple-to-single：将多寄存器指令转换为一系列的单寄存器指令；转换过程保持助记符（即opcode）不变
 
+## 地址空间布局
+
+应用程序建议使用不超过 32 个 PTBR，按需申请而非一次性分配。各 PTBR 按用途划分独立的虚拟地址空间区域：
+
+| PTBR | 用途 | TLB 切换行为 |
+|------|------|:--:|
+| 0-15 | 进程私有：代码、数据、栈、堆、备用 | invalid |
+| 16-31 | 共享库、动态链接、内核映射、共享内存 | **保留** |
+
+进程切换时，仅 invalid 进程私有的 PTBR 对应的 TLB 集合。标记为"保留"的 PTBR 对应的 TLB 集合不做无效化处理，从而避免共享代码和内核映射的 TLB 抖动。
+
+```simrisc
+; 进程切换示例：invalid 已申请的私有 PTBR（最多 16 个）
+setrd   rd2, 0                     ; 循环变量
+ctx5_inv_loop:
+    ; 仅 invalid PTBR 0-15
+    slo    rd3, rd2, 42
+    ctx2rc ctx5_tlb_addr_start, rd3
+    setrd  rd3, 2^42               ; 集合内全部 VA 空间
+    ctx2rc ctx5_tlb_addr_size, rd3
+    setrd  rd4, 2                  ; bit1 = invalid by addr range
+    ctx2rc ctx5_tlb_control, rd4
+    add    rd2, rd2, 1
+    setrd  rd3, 16
+    brlt   rd2, rd3, ctx5_inv_loop
+```
+
 ## 系统调用规范
 
 系统调用通过 `trap ctxN, immu18` 指令发起，其中 `ctxN` 指定目标上下文环境，`immu18` 为硬件事务编号（功能编号）。

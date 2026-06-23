@@ -497,7 +497,7 @@ ctx7 管理物理存储器（Physical Memory, PM）区域，最多支持 64 个�
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
 | 8 | 0 | uart pending | ctx62_uart_pending | 0 | RW | 待处理UART中断源，写0清位 |
-| 8 | 1 | uart status | ctx62_uart_status | — | RO | 硬件设置，指示UART是否有效 |
+| 8 | 1 | uart exist | ctx62_uart_exist | — | RO | 硬件设置，指示UART是否有效 |
 | 32 | 0-63 | uart0 regs | ctx62_uart0_regs[0..63] | — | RW | 参照硬件协议 |
 | 33 | 0-63 | uart1 regs | ctx62_uart1_regs[0..63] | — | RW | 参照硬件协议 |
 | ... | ... | ... | ... | ... | ... | ... |

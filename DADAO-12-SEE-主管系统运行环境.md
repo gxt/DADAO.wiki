@@ -180,7 +180,7 @@ A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新
 
 1. 通过 ctx5 将旧进程的 PTBR 对应 TLB 集合 invalid（`tlb_addr_start[47:42]` = 旧 PTBR 编号，`tlb_addr_size` = 2^42）
 2. 通过 ctx4 设置新进程的 PTBR（`SBI_SET_PTBR`）
-3. 通过 ctx5 使能新 PTBR 的 TLB（`tlb_enable` 对应位置 1）
+3. 通过 ctx5 使能新 PTBR 的 TLB（设置 `ctx5_tlb_enable` 对应位置 1）
 4. 保存和恢复暂存寄存器（cg6）
 
 #### 1.2.6 异常检查优先级
@@ -399,7 +399,8 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
-| 8 | 8 | tlb enable | ctx5_tlb_enable | 0表示对应的ptbr没有tlb，1表示对应的ptbr有tlb（由硬件设置初始值） |
+| 8 | 0 | tlb exist | ctx5_tlb_exist | 硬件设置，只读。0表示对应的虚拟地址空间没有tlb，1表示有tlb |
+| 8 | 8 | tlb enable | ctx5_tlb_enable | 软件配置。0表示关闭对应tlb，1表示开启。缺省值为 ctx5_tlb_exist |
 | 12 | 0 | tlb control | ctx5_tlb_control | bit0 写 1 = invalid all tlb；bit1 写 1 = invalid tlb by addr range |
 | 12 | 2 | tlb addr start | ctx5_tlb_addr_start | TLB 操作的起始虚拟地址；低16位固定为0，写入无效 |
 | 12 | 3 | tlb addr size | ctx5_tlb_addr_size | TLB 操作的地址范围大小，缺省为普通页大小，即64K；低16位固定为0，写入无效 |
@@ -422,7 +423,8 @@ TLB 操作的目标集合由 `tlb_addr_start[47:42]` 指定，集合内的 VA �
 
 | cg | rc | 寄存器名 | regname | 说明 |
 |----|----|---------|---------|------|
-| 8 | 8 | cache enable | ctx6_cache_enable | 0表示对应的ptbr访问memory不需要经过cache，1表示对应的ptbr访问需要经过cache，初始值为全0 |
+| 8 | 0 | cache exist | ctx6_cache_exist | 硬件设置，只读。0表示对应的虚拟地址空间没有cache，1表示有cache |
+| 8 | 8 | cache enable | ctx6_cache_enable | 软件配置。0表示关闭对应cache，1表示开启。缺省值为 ctx6_cache_exist |
 | 8 | 9 | cache ctrl | ctx6_cache_ctrl | bit0 写 1 = invalid all icache；bit1 写 1 = invalid all dcache；bit2 写 1 = flush all dcache |
 
 **异常原因表**

@@ -218,7 +218,7 @@ A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新
 | ctx7 | memory management | 存储器管理，定义物理存储器的属性和存储序 |
 | ctx8-ctx15 | reserved | 保留，未定义。trap/escape/ctxld/ctxst/ctx2rd/ctx2rc 指定该上下文时触发 ILLI 异常 |
 | ctx16 | hart management | Hart 管理，提供 hart ID 和本地计数 |
-| ctx17 | performance counter | 性能计数器，提供本地定时器和看门狗 |
+| ctx17 | timer/counter | 定时器/计数器，提供本地定时器和看门狗 |
 | ctx18-ctx61 | reserved | 保留，未定义。trap/escape/ctxld/ctxst/ctx2rd/ctx2rc 指定该上下文时触发 ILLI 异常 |
 | ctx62 | uart | 串口控制器，最多支持32个UART |
 | ctx63 | power management | 电源管理，支持halt/poweroff |
@@ -486,7 +486,7 @@ ctx7 管理物理存储器（Physical Memory, PM）区域，最多支持 64 个�
 | `1 << 1`   | CTXMEM   | 访问核内地址空间故障 | 否 | 访存地址         |
 | `1 << 2`   | CTXREG   | 非法上下文寄存器访问 | 否 | 指令编码         |
 
-### ctx17 - performance counter
+### ctx17 - timer/counter
 
 **专有寄存器表**
 

@@ -198,7 +198,17 @@ setrd   rd16, 2^42                               ; 集合内全部 VA 空间
 trap    ctx5, SBI_TLB_INVALIDATE
 ```
 
-## 5. 定时器（ctx16）
+## 5. Cache管理（ctx6）
+
+ctx6 为 Cache 管理部件，提供 I-Cache 和 D-Cache 的无效化和刷新。
+
+| immu18 | 名称 | 入参 | 说明 |
+|--------|------|------|------|
+| 0 | SBI_CACHE_IC_INVALID | — | 无效化所有 I-Cache |
+| 1 | SBI_CACHE_DC_INVALID | — | 无效化所有 D-Cache |
+| 2 | SBI_CACHE_DC_FLUSH | — | 刷新所有 D-Cache（写回脏数据后无效化） |
+
+## 6. 定时器（ctx16）
 
 ctx16 为性能计数器，提供定时器服务。
 
@@ -291,7 +301,7 @@ trap    ctx16, SBI_SET_TIMER
 trap    ctx16, SBI_GET_TIME
 ; 返回值在 rd31
 
-## 6. 串口控制台（ctx62）
+## 7. 串口控制台（ctx62）
 
 ctx62 为 UART 控制器，提供控制台输入输出。
 
@@ -392,7 +402,7 @@ trap    ctx62, SBI_CONSOLE_GETCHAR
 ; 返回值在 rd31
 ```
 
-## 7. 系统控制（ctx63）
+## 8. 系统控制（ctx63）
 
 ctx63 为电源管理，提供关机和重启服务。ctx63 需要 H-mode 权限操作 `power_ctrl` 寄存器，固件应将其 `switch_run_mode` 配置为 H-mode。
 
@@ -487,7 +497,7 @@ trap    ctx63, SBI_SYSTEM_HARD_RESET
 trap    ctx63, SBI_SYSTEM_SOFT_RESET
 ```
 
-## 8. 代码示例
+## 9. 代码示例
 
 ### 示例：主管系统异常向量
 
@@ -526,6 +536,6 @@ ctx0_u_mode_excp_handler:
 
 syscall_handler、illi_handler、fpexcp_handler 等具体处理函数由操作系统实现。
 
-## 9. 扩展
+## 10. 扩展
 
 新增硬件上下文时，按其 ctxN 在本文档中新增对应章节，定义 immu18 功能码表即可。保留 immu18 值 0x3FFFF（最大）用于将来可能的 "SBI 协议版本协商" 功能。

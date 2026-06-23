@@ -75,7 +75,7 @@ ctx2rc    ctxN, cghb, rchc, rdhd
 ctx2rc 是将 rdhd 的值设置到 ctxN-cghb-rchc 中。
 ctx2rd 是将 ctxN-cghb-rchc 的值设置到 rdhd 中。
 
-读写不存在的 ctxN-cghb-rchc 组合时触发 CTXREG 异常；ctxN 为 reserved 上下文（ctx8-15、ctx18-61）时触发 ILLI 异常；读写权限不匹配时，触发非法指令异常（ILLI）。
+读写不存在的 ctxN-cghb-rchc 组合时触发 CTXREG 异常；ctxN 为 reserved 上下文（ctx8-15、ctx20-61）时触发 ILLI 异常；读写权限不匹配时，触发非法指令异常（ILLI）。
 
 > **注意**：ctx2rd/ctx2rc 的数据通路仅连接 rd 寄存器组。若需要将 rb 或 rf 寄存器的值写入上下文寄存器，须先通过 `setrd rdxx, rbyy` 或 `setrd rdxx, rfyy` 中转至 rd 寄存器。
 

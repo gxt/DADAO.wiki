@@ -215,11 +215,12 @@ A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新
 | ctx4 | address translation | 地址转换部件，管理页表 |
 | ctx5 | TLB management | TLB 管理，提供 TLB 刷新/无效化等操作 |
 | ctx6 | cache organization | Cache 管理，提供指令和数据 Cache 的控制 |
-| ctx7 | memory management | 存储器管理，定义物理存储器的属性和存储序 |
-| ctx8-ctx15 | reserved | 保留，未定义。trap/escape/ctxld/ctxst/ctx2rd/ctx2rc 指定该上下文时触发 ILLI 异常 |
+| ctx7-ctx15 | reserved | 保留，未定义。trap/escape/ctxld/ctxst/ctx2rd/ctx2rc 指定该上下文时触发 ILLI 异常 |
 | ctx16 | hart management | Hart 管理，提供 hart ID 和本地计数 |
-| ctx17 | timer/counter | 定时器/计数器，提供本地定时器和看门狗 |
-| ctx18-ctx61 | reserved | 保留，未定义。trap/escape/ctxld/ctxst/ctx2rd/ctx2rc 指定该上下文时触发 ILLI 异常 |
+| ctx17 | last level cache | 最后一级缓存管理，跨 hart 共享 |
+| ctx18 | memory management | 存储器管理，定义物理存储器的属性和存储序 |
+| ctx19 | timer/counter | 定时器/计数器，提供本地定时器和看门狗 |
+| ctx20-ctx61 | reserved | 保留，未定义。trap/escape/ctxld/ctxst/ctx2rd/ctx2rc 指定该上下文时触发 ILLI 异常 |
 | ctx62 | uart | 串口控制器，最多支持32个UART |
 | ctx63 | power management | 电源管理，支持halt/poweroff |
 
@@ -234,8 +235,8 @@ A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新
 | 资源 | 作用域 |
 |------|:--:|
 | rd/rb/rf/ra、inner_run_mode、inner_ctx_num、inner_ctx_mask | per-hart |
-| ctx0-ctx6 | per-hart per-ctx |
-| ctx7 PM、ctx62 UART、ctx63 power | per-system |
+| ctx0-ctx15 | per-hart |
+| ctx16-ctx63 | per-system |
 
 ## 3. 共有寄存器设计规范
 
@@ -447,30 +448,6 @@ TLB 操作的目标集合由 `tlb_addr_start[47:42]` 指定，集合内的 VA �
 | `1 << 1`   | CTXMEM   | 访问核内地址空间故障 | 否 | 访存地址         |
 | `1 << 2`   | CTXREG   | 非法上下文寄存器访问 | 否 | 指令编码         |
 
-### ctx7 - memory management
-
-ctx7 管理物理存储器（Physical Memory, PM）区域，最多支持 64 个不连续 PM 区域。PM 仅指普通 DRAM 存储器，与 device 或 MMIO 无关——device 的存储空间由各设备上下文环境自行管理。
-
-**专有寄存器表**
-
-| cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
-|----|----|---------|---------|--------|------|------|
-| 8 | 0 | pm exist | ctx7_pm_exist | — | RO | 硬件设置，指示PM区域是否存在 |
-| 12 | 0-63 | pm start | ctx7_pm_start[0..63] | 0 | RW | PM区域起始物理地址 |
-| 13 | 0-63 | pm size | ctx7_pm_size[0..63] | 0 | RW | PM区域大小（0=未使用） |
-| 14 | 0-63 | pm attr | ctx7_pm_attr[0..63] | 0 | RW | bit0=prefetchable，bit1=coherent |
-
-多个 PM 区域可以不连续。若区域地址重叠，按编号小的优先级高。硬件访问物理地址时，按 PM 编号从 0 开始匹配，匹配到的第一个区域的属性决定该访问的行为（预取策略、Cache 一致性等）。
-
-**异常原因表**
-
-| excp cause id | 名称     | 触发条件      | 是否可屏蔽 | excp cause info |
-| --------   | ------ | --------- | ---------- | ---------    |
-| `1 << 0`   | CTXTRAP  | 功能调用      | 否 | 指令编码         |
-| `1 << 1`   | CTXMEM   | 访问核内地址空间故障 | 否 | 访存地址         |
-| `1 << 2`   | CTXREG   | 非法上下文寄存器访问 | 否 | 指令编码         |
-
-> shareability、inner/outer cacheability 等进阶属性留待多核 SMP 阶段再定义。当前单核 MVP 仅需 prefetchable 和 coherent 位即可满足。
 
 ### ctx16 - hart management
 
@@ -495,20 +472,64 @@ ctx7 管理物理存储器（Physical Memory, PM）区域，最多支持 64 个�
 | `1 << 2`   | CTXREG   | 非法上下文寄存器访问 | 否 | 指令编码         |
 | `1 << 8`   | IPI       | 核间中断      | 可 |                  |
 
-### ctx17 - timer/counter
+### ctx17 - last level cache
+
+最后一级缓存（LLC）管理，跨 hart 共享。
 
 **专有寄存器表**
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
-| 9 | 0 | watchdog pending | ctx17_watchdog_pending | 0 | RW | 待处理看门狗中断源，写0清位 |
-| 9 | 1 | watchdog mask | ctx17_watchdog_mask | — | RW | 看门狗掩码，0=可触发，1=屏蔽 |
-| 9 | 7 | watchdog ctrl | ctx17_watchdog_ctrl | 0 | RW | bit0=enable，bit1=mode，bit2=dir |
-| 9 | 8-15 | watchdog regs | ctx17_watchdog_regs[0..7] | 0 | RW | 看门狗计数器 |
-| 10 | 0 | timer pending | ctx17_timer_pending | 0 | RW | 待处理定时器中断源，写0清位 |
-| 10 | 1 | timer mask | ctx17_timer_mask | — | RW | 定时器掩码，0=可触发，1=屏蔽 |
-| 10 | 7 | timer ctrl | ctx17_timer_ctrl | 0 | RW | bit0=enable，bit1=mode，bit2=dir |
-| 10 | 8-15 | timer regs | ctx17_timer_regs[0..7] | 0 | RW | 定时器计数器 |
+| 8 | 0 | llc exist | ctx17_llc_exist | — | RO | 硬件设置，指示是否有 LLC |
+| 8 | 8 | llc ctrl | ctx17_llc_ctrl | 0 | WO | bit0=invalid all LLC |
+
+**异常原因表**
+
+| excp cause id | 名称     | 触发条件      | 是否可屏蔽 | excp cause info |
+| --------   | ------ | --------- | ---------- | ---------    |
+| `1 << 0`   | CTXTRAP  | 功能调用      | 否 | 指令编码         |
+| `1 << 1`   | CTXMEM   | 访问核内地址空间故障 | 否 | 访存地址         |
+| `1 << 2`   | CTXREG   | 非法上下文寄存器访问 | 否 | 指令编码         |
+
+### ctx18 - memory management
+
+ctx7 管理物理存储器（Physical Memory, PM）区域，最多支持 64 个不连续 PM 区域。PM 仅指普通 DRAM 存储器，与 device 或 MMIO 无关——device 的存储空间由各设备上下文环境自行管理。
+
+**专有寄存器表**
+
+| cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
+|----|----|---------|---------|--------|------|------|
+| 8 | 0 | pm exist | ctx18_pm_exist | — | RO | 硬件设置，指示PM区域是否存在 |
+| 12 | 0-63 | pm start | ctx18_pm_start[0..63] | 0 | RW | PM区域起始物理地址 |
+| 13 | 0-63 | pm size | ctx18_pm_size[0..63] | 0 | RW | PM区域大小（0=未使用） |
+| 14 | 0-63 | pm attr | ctx18_pm_attr[0..63] | 0 | RW | bit0=prefetchable，bit1=coherent |
+
+多个 PM 区域可以不连续。若区域地址重叠，按编号小的优先级高。硬件访问物理地址时，按 PM 编号从 0 开始匹配，匹配到的第一个区域的属性决定该访问的行为（预取策略、Cache 一致性等）。
+
+**异常原因表**
+
+| excp cause id | 名称     | 触发条件      | 是否可屏蔽 | excp cause info |
+| --------   | ------ | --------- | ---------- | ---------    |
+| `1 << 0`   | CTXTRAP  | 功能调用      | 否 | 指令编码         |
+| `1 << 1`   | CTXMEM   | 访问核内地址空间故障 | 否 | 访存地址         |
+| `1 << 2`   | CTXREG   | 非法上下文寄存器访问 | 否 | 指令编码         |
+
+> shareability、inner/outer cacheability 等进阶属性留待多核 SMP 阶段再定义。当前单核 MVP 仅需 prefetchable 和 coherent 位即可满足。
+
+### ctx19 - timer/counter
+
+**专有寄存器表**
+
+| cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
+|----|----|---------|---------|--------|------|------|
+| 9 | 0 | watchdog pending | ctx19_watchdog_pending | 0 | RW | 待处理看门狗中断源，写0清位 |
+| 9 | 1 | watchdog mask | ctx19_watchdog_mask | — | RW | 看门狗掩码，0=可触发，1=屏蔽 |
+| 9 | 7 | watchdog ctrl | ctx19_watchdog_ctrl | 0 | RW | bit0=enable，bit1=mode，bit2=dir |
+| 9 | 8-15 | watchdog regs | ctx19_watchdog_regs[0..7] | 0 | RW | 看门狗计数器 |
+| 10 | 0 | timer pending | ctx19_timer_pending | 0 | RW | 待处理定时器中断源，写0清位 |
+| 10 | 1 | timer mask | ctx19_timer_mask | — | RW | 定时器掩码，0=可触发，1=屏蔽 |
+| 10 | 7 | timer ctrl | ctx19_timer_ctrl | 0 | RW | bit0=enable，bit1=mode，bit2=dir |
+| 10 | 8-15 | timer regs | ctx19_timer_regs[0..7] | 0 | RW | 定时器计数器 |
 
 **异常原因表**
 
@@ -570,7 +591,7 @@ UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。若寄存器
 
 ## 5. 异常进入与异常退出
 
-trap 指令可以在任意运行模式下执行，陷入到任意已定义上下文环境中。若 ctxN 为 reserved 上下文（ctx8-15、ctx18-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 U-mode/B-mode 直接进入 ctx3-ctx63 的上下文环境，则需要在这些上下文环境的 TRAP 处理中，检查 `ctxN_excp_prev_run_mode`，如果异常前的运行模式为 U-mode/B-mode，则可按非法指令进行处理。
+trap 指令可以在任意运行模式下执行，陷入到任意已定义上下文环境中。若 ctxN 为 reserved 上下文（ctx8-15、ctx20-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 U-mode/B-mode 直接进入 ctx3-ctx63 的上下文环境，则需要在这些上下文环境的 TRAP 处理中，检查 `ctxN_excp_prev_run_mode`，如果异常前的运行模式为 U-mode/B-mode，则可按非法指令进行处理。
 
 escape/ctxld/ctxst/ctx2rd/ctx2rc 指令同理：若 ctxN 为 reserved 上下文，均触发 ILLI 异常。
 
@@ -583,7 +604,7 @@ escape 指令的第一个参数会指定 ctxN，通常该参数应该和当前�
 X-mode（任意运行模式）下发生异常时，硬件自动执行以下操作序列：
 
 1. **确定上下文环境**：
-   - Trap/escape/ctxld/ctxst/ctx2rd/ctx2rc 指令触发的异常：根据指令的 ctxN 参数作为目标上下文；若 ctxN 为 reserved 上下文（ctx8-15、ctx18-61），则触发 ILLI 异常，进入 ctx0-ctx3
+   - Trap/escape/ctxld/ctxst/ctx2rd/ctx2rc 指令触发的异常：根据指令的 ctxN 参数作为目标上下文；若 ctxN 为 reserved 上下文（ctx8-15、ctx20-61），则触发 ILLI 异常，进入 ctx0-ctx3
    - 其它指令执行触发的同步异常：根据发生异常前的运行模式（U-mode/B-mode/S-mode/H-mode）分别判断进入 ctx0/ctx1/ctx2/ctx3 上下文环境
    - 访存触发的同步异常（页缺失/权限等 MMU 异常）：判断应进入 ctx4 上下文环境
    - CTXMEM（核内地址空间非法访问，仅在对应 PTBR 未开启时触发）：根据核内地址高 6 位 bits[47:42] 指定的 ctxN 作为目标上下文
@@ -613,7 +634,7 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
 //     异常原因表中 `1 << n` 的 n 即位索引，cause = 1 << n。
 // 1. 确定上下文环境
 if instruction ∈ {TRAP, ESCAPE, CTXLD, CTXST, CTX2RD, CTX2RC}:
-    if ctxN ∈ {8..15, 18..61}:
+    if ctxN ∈ {7..15, 20..61}:
         cause      <= ILLI
         temp_ctx_num <= sync_ctx
     else:

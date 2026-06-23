@@ -212,7 +212,7 @@ A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新
 | ctx | 名称 | 说明 |
 |-----|------|------|
 | ctx0-ctx3 | user/jail/supervisor/hypervisor monitor | 分别处理对应运行模式下的同步异常：U-mode→ctx0、J-mode→ctx1、S-mode→ctx2、H-mode→ctx3 |
-| ctx4 | address translation | 地址转换部件，管理页表 |
+| ctx4 | page table walker | 地址转换部件，管理页表 |
 | ctx5 | TLB management | TLB 管理，提供 TLB 刷新/无效化等操作 |
 | ctx6 | cache organization | Cache 管理，提供指令和数据 Cache 的控制 |
 | ctx7-ctx15 | reserved | 保留，未定义。trap/escape/ctxld/ctxst/ctx2rd/ctx2rc 指定该上下文时触发 ILLI 异常 |
@@ -368,7 +368,7 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 | `1 << 11`  | RASOF   | RAS上溢     | 否 | 准备压栈的返回地址                   |
 | `1 << 12`  | RASUF   | RAS下溢     | 否 | 全零（无效）                      |
 
-### ctx4 - address translation
+### ctx4 - page table walker
 
 **专有寄存器表**
 

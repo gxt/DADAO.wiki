@@ -67,28 +67,28 @@ escape  ctxN, imms18
 操作数类型为：`crrr`
 
 ```simrisc
-ctx2rd    ctxN, cghb, rchc, rdhd
-ctx2rc    ctxN, cghb, rchc, rdhd
+cfx2rd    ctxN, cghb, rchc, rdhd
+cfx2rc    ctxN, cghb, rchc, rdhd
 ```
 
 其中，ctxN指定上下文编号，cghb和rchc指定该上下文的寄存器组和寄存器号。
-ctx2rc 是将 rdhd 的值设置到 ctxN-cghb-rchc 中。
-ctx2rd 是将 ctxN-cghb-rchc 的值设置到 rdhd 中。
+cfx2rc 是将 rdhd 的值设置到 ctxN-cghb-rchc 中。
+cfx2rd 是将 ctxN-cghb-rchc 的值设置到 rdhd 中。
 
-读写不存在的 ctxN-cghb-rchc 组合时触发 CTXREG 异常；ctxN 为 reserved 上下文（ctx8-15、ctx20-61）时触发 ILLI 异常；读写权限不匹配时，触发非法指令异常（ILLI）。
+读写不存在的 ctxN-cghb-rchc 组合时触发 CFXREG 异常；ctxN 为 reserved 上下文（cfx8-15、cfx20-61）时触发 ILLI 异常；读写权限不匹配时，触发非法指令异常（ILLI）。
 
-> **注意**：ctx2rd/ctx2rc 的数据通路仅连接 rd 寄存器组。若需要将 rb 或 rf 寄存器的值写入上下文寄存器，须先通过 `setrd rdxx, rbyy` 或 `setrd rdxx, rfyy` 中转至 rd 寄存器。
+> **注意**：cfx2rd/cfx2rc 的数据通路仅连接 rd 寄存器组。若需要将 rb 或 rf 寄存器的值写入上下文寄存器，须先通过 `setrd rdxx, rbyy` 或 `setrd rdxx, rfyy` 中转至 rd 寄存器。
 
-为简化汇编代码的编写，寄存器传输指令支持一种简化的操作数写法，将 `ctxN, cghb, rchc` 三个参数合并为 `ctxN_regname` 的形式，其中 `regname` 为寄存器名称（即 SEE 文档 regname 列中的名称）。汇编器会根据寄存器名称自动查找对应的 cg 和 rc 编号，展开为标准的三个操作数格式。
+为简化汇编代码的编写，寄存器传输指令支持一种简化的操作数写法，将 `ctxN, cghb, rchc` 三个参数合并为 `cfxN_regname` 的形式，其中 `regname` 为寄存器名称（即 SEE 文档 regname 列中的名称）。汇编器会根据寄存器名称自动查找对应的 cg 和 rc 编号，展开为标准的三个操作数格式。
 
 ```simrisc
 ; 简化写法（推荐）
-ctx2rd  ctx0_excp_cause_ip, rd2    ; 读取ctx0的excp_cause_ip到rd2
-ctx2rc  ctx63_power_ctrl, rd2      ; 将rd2写入ctx63的power control寄存器
+cfx2rd  cfx0_excp_cause_ip, rd2    ; 读取ctx0的excp_cause_ip到rd2
+cfx2rc  cfx63_power_ctrl, rd2      ; 将rd2写入ctx63的power control寄存器
 
 ; 等价的标准写法
-ctx2rd  ctx0, 5, 3, rd2
-ctx2rc  ctx63, 8, 1, rd2
+cfx2rd  cfx0, 5, 3, rd2
+cfx2rc  cfx63, 8, 1, rd2
 ```
 
 这种简化写法使代码更具可读性，程序员无需记忆每个寄存器的cg和rc编号，直接通过寄存器名称即可定位目标寄存器。
@@ -100,17 +100,17 @@ ctx2rc  ctx63, 8, 1, rd2
 操作数类型为：`crii`
 
 ```simrisc
-ctxld    ctxN, rbhb, immu12
-ctxst    ctxN, rbhb, immu12
+cfxld    ctxN, rbhb, immu12
+cfxst    ctxN, rbhb, immu12
 ```
 
 其中：
 - ctxN 指定上下文编号。
 - rbhb 指定内存地址，要求 64 字节对齐。
 - 传输长度 = immu12 × 64 字节。
-- 内部存储侧的目标块由 `ctxN_sram_block_sel`（cg7 rc0）选择，块内起始偏移由 `ctxN_sram_addr`（cg7 rc1）指定（均需 64 字节对齐）。
-- ctxld：将内存数据传输到上下文的内部存储中。
-- ctxst：将上下文的内部存储数据传输到内存中。
+- 内部存储侧的目标块由 `cfxN_sram_block_sel`（cg7 rc0）选择，块内起始偏移由 `cfxN_sram_addr`（cg7 rc1）指定（均需 64 字节对齐）。
+- cfxld：将内存数据传输到上下文的内部存储中。
+- cfxst：将上下文的内部存储数据传输到内存中。
 
 ## 原子指令
 

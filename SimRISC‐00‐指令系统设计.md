@@ -88,7 +88,7 @@ SimRISC 0.3版本的指令opcode布局如下：
 | 0101-1xxx     | ftmadd-rrrr   | fomadd-rrrr   | stt-rf-rrii   | sto-rf-rrii   |               |               | stmt-rf-rrri  | stmo-rf-rrri  |
 | 0110-0xxx     |               |               |               |               | jump-iiii     | jump-rrii     |               | ldmo-ra-rrri  |
 | 0110-1xxx     |               |               |               |               | call-iiii     | call-rrii     | ret-riii      | stmo-ra-rrri  |
-| 0111-0xxx     | MISC-AMO      |               | ctx2rd-crrr   | ctx2rc-crrr   | ctxld-crii    | ctxst-crii    | trap-ciii     | escape-ciii   |
+| 0111-0xxx     | MISC-AMO      |               | cfx2rd-crrr   | cfx2rc-crrr   | cfxld-crii    | cfxst-crii    | trap-ciii     | escape-ciii   |
 | 0111-1xxx     |               |               |               |               |               |               |               |               |
 
 ### MISC-Norm指令编码

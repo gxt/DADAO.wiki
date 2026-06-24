@@ -6,28 +6,28 @@
 
 ## 1. hypv mode 寄存器
 
-每个上下文环境中针对超管模式（hypv）有以下 6 个寄存器（cg=3）。这部分寄存器的读写，只有当前运行环境是 hypv 时才能进行，否则触发非法指令异常。
+每个核芯功能扩展中针对超管模式（hypv）有以下 6 个寄存器（cg=3）。这部分寄存器的读写，只有当前运行环境是 hypv 时才能进行，否则触发非法指令异常。
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
-| 3 | 1 | hypv global ctx mask | ctx_⟨name⟩_hypv_global_ctx_mask | 全1 | RW | 全局上下文环境掩码，0=可触发，1=屏蔽 |
-| 3 | 8 | hypv switch run mode | ctx_⟨name⟩_hypv_switch_run_mode | 3 (hypv) | RW | 从hypv陷入时切换的运行模式 |
-| 3 | 9 | hypv switch ctx mask | ctx_⟨name⟩_hypv_switch_ctx_mask | 全1 | RW | 从hypv陷入时采用的异常掩码，0=可触发，1=屏蔽 |
-| 3 | 10 | hypv excp vector | ctx_⟨name⟩_hypv_excp_vector | 0 | RW | 从hypv陷入时的异常向量入口地址 |
-| 3 | 11 | hypv excp mask | ctx_⟨name⟩_hypv_excp_cause_mask | 全1 | RW | 异常原因掩码，0=可触发，1=屏蔽 |
-| 3 | 12 | hypv cg reg delegation | ctx_⟨name⟩_hypv_cg_reg_deleg | 全1 | RW | cg访问授权，bit=0时允许supv访问。bit3固定为1 |
+| 3 | 1 | hypv global cfx mask | cfx_⟨name⟩_hypv_global_cfx_mask | 全1 | RW | 全局核芯功能扩展掩码，0=可触发，1=屏蔽 |
+| 3 | 8 | hypv switch run mode | cfx_⟨name⟩_hypv_switch_run_mode | 3 (hypv) | RW | 从hypv陷入时切换的运行模式 |
+| 3 | 9 | hypv switch cfx mask | cfx_⟨name⟩_hypv_switch_cfx_mask | 全1 | RW | 从hypv陷入时采用的异常掩码，0=可触发，1=屏蔽 |
+| 3 | 10 | hypv excp vector | cfx_⟨name⟩_hypv_excp_vector | 0 | RW | 从hypv陷入时的异常向量入口地址 |
+| 3 | 11 | hypv excp mask | cfx_⟨name⟩_hypv_excp_cause_mask | 全1 | RW | 异常原因掩码，0=可触发，1=屏蔽 |
+| 3 | 12 | hypv cg reg delegation | cfx_⟨name⟩_hypv_cg_reg_deleg | 全1 | RW | cg访问授权，bit=0时允许supv访问。bit3固定为1 |
 
-`hypv global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
+`hypv global` 开头的寄存器为全局寄存器，即所有核芯功能扩展共享同一个寄存器。
 
 ## 2. hmon 异常原因表
 
-hmon 为 hypv 下的同步异常处理上下文，处理 hypv 下的同步异常。hmon 上下文环境的寄存器的读写，只有当前运行环境是 hypv 时才能进行，否则触发非法指令异常。
+hmon 为 hypv 下的同步异常处理上下文，处理 hypv 下的同步异常。hmon 核芯功能扩展的寄存器的读写，只有当前运行环境是 hypv 时才能进行，否则触发非法指令异常。
 
 | excp cause id | 名称      | 触发条件      | 是否可屏蔽 | excp cause info                |
 | --------   | ------  | --------- | ---------- | ---------                   |
-| `1 << 0`   | CTXTRAP | 功能调用      | 否 | 指令编码                        |
-| `1 << 1`   | CTXMEM  | 访问核内地址空间故障 | 否 | 访存地址                        |
-| `1 << 2`   | CTXREG  | 非法上下文寄存器访问 | 否 | 指令编码                        |
+| `1 << 0`   | CFXTRAP | 功能调用      | 否 | 指令编码                        |
+| `1 << 1`   | CFXMEM  | 访问核内地址空间故障 | 否 | 访存地址                        |
+| `1 << 2`   | CFXREG  | 非法上下文寄存器访问 | 否 | 指令编码                        |
 | `1 << 8`   | ILLI    | 非法指令      | 否 | 指令编码                        |
 | `1 << 9`   | UNDI    | 未定义指令     | 否 | 指令编码                        |
 | `1 << 10`  | FPEXCP  | 浮点异常      | 可 | 异常结果（浮点运算部件给出，通常为qNaN或sNaN） |
@@ -40,42 +40,42 @@ umon/jmon/smon 的异常原因编码与此表基本一致，在触发条件上�
 
 硬件复位后：
 
-1. 运行模式初始化为 hypv，`inner_ctx_num` 初始化为 ctx63，`inner_ctx_mask` 初始化为全 1（当前运行掩码屏蔽所有上下文环境；可通过 trap 或 escape 流程更新）
-2. 所有 `global_ctx_mask` 初始化为全 1（所有上下文环境被屏蔽，无法触发异常）
-3. `inner_inst_pointer` 跳转到 ctx63 的 `hypv_excp_vector` 指示的地址（初始值为 `0xffff_ffff_0000`，为 DDR 未初始化前硬件可直接执行指令的一段地址空间）
+1. 运行模式初始化为 hypv，`inner_cfx_num` 初始化为 cfx63，`inner_cfx_mask` 初始化为全 1（当前运行掩码屏蔽所有核芯功能扩展；可通过 trap 或 escape 流程更新）
+2. 所有 `global_cfx_mask` 初始化为全 1（所有核芯功能扩展被屏蔽，无法触发异常）
+3. `inner_inst_pointer` 跳转到 cfx63 的 `hypv_excp_vector` 指示的地址（初始值为 `0xffff_ffff_0000`，为 DDR 未初始化前硬件可直接执行指令的一段地址空间）
 
-hypv 引导代码完成最小初始化后，通过 ctx63 切换到 supv：
+hypv 引导代码完成最小初始化后，通过 cfx63 切换到 supv：
 
 ```simrisc
-; 清除各 ctx 的 cg reg delegation，允许 supv 访问所有 cg（cg3 固定禁止）
+; 清除各 cfx 的 cg reg delegation，允许 supv 访问所有 cg（cg3 固定禁止）
 setrd   rd2, ~(1<<3)
-ctx2rc  ctx0_h_mode_cg_reg_deleg, rd2
-ctx2rc  ctx1_h_mode_cg_reg_deleg, rd2
-ctx2rc  ctx2_h_mode_cg_reg_deleg, rd2
-ctx2rc  ctx_ptw_h_mode_cg_reg_deleg, rd2
-ctx2rc  ctx_tlb_h_mode_cg_reg_deleg, rd2
-ctx2rc  ctx_cache_h_mode_cg_reg_deleg, rd2
-ctx2rc  ctx_hart_h_mode_cg_reg_deleg, rd2
-ctx2rc  ctx_llc_h_mode_cg_reg_deleg, rd2
-ctx2rc  ctx_phymem_h_mode_cg_reg_deleg, rd2
-ctx2rc  ctx_timer_h_mode_cg_reg_deleg, rd2
-ctx2rc  ctx_uart_h_mode_cg_reg_deleg, rd2
-ctx2rc  ctx_power_h_mode_cg_reg_deleg, rd2
+cfx2rc  cfx0_h_mode_cg_reg_deleg, rd2
+cfx2rc  cfx1_h_mode_cg_reg_deleg, rd2
+cfx2rc  cfx2_h_mode_cg_reg_deleg, rd2
+cfx2rc  cfx_ptw_h_mode_cg_reg_deleg, rd2
+cfx2rc  cfx_tlb_h_mode_cg_reg_deleg, rd2
+cfx2rc  cfx_cache_h_mode_cg_reg_deleg, rd2
+cfx2rc  cfx_hart_h_mode_cg_reg_deleg, rd2
+cfx2rc  cfx_llc_h_mode_cg_reg_deleg, rd2
+cfx2rc  cfx_phymem_h_mode_cg_reg_deleg, rd2
+cfx2rc  cfx_timer_h_mode_cg_reg_deleg, rd2
+cfx2rc  cfx_uart_h_mode_cg_reg_deleg, rd2
+cfx2rc  cfx_power_h_mode_cg_reg_deleg, rd2
 
 ; 设置ctx63的excp_prev_run_mode为supv
 setrd   rd2, 2
-ctx2rc  ctx_power_excp_prev_run_mode, rd2
+cfx2rc  cfx_power_excp_prev_run_mode, rd2
 
-; 设置excp_prev_ctx_mask为全1（不允许任何上下文发生异常）
+; 设置excp_prev_cfx_mask为全1（不允许任何上下文发生异常）
 setrd   rd2, -1
-ctx2rc  ctx_power_excp_prev_ctx_mask, rd2
+cfx2rc  cfx_power_excp_prev_cfx_mask, rd2
 
 ; 设置excp_cause_ip为supv入口物理地址
 setrd   rd2, target_addr
-ctx2rc  ctx_power_excp_cause_ip, rd2
+cfx2rc  cfx_power_excp_cause_ip, rd2
 
 ; 执行 escape 跳转到 supv 入口，切换到 supv
-escape  ctx63, 0
+escape  cfx63, 0
 ```
 
 > 完整的引导移交约定（含传参寄存器）见 HBI 文档 §3。

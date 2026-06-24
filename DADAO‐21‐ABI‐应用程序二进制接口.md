@@ -444,22 +444,22 @@ Dadao中的octa是64位，即8字节，而gas中的.octa定义的数据是16字�
 ```simrisc
 ; 进程切换示例：invalid 已申请的私有 PTBR（最多 16 个）
 setrd   rd2, 0                     ; 循环变量
-ctx5_inv_loop:
+cfx5_inv_loop:
     ; 仅 invalid PTBR 0-15
     slo    rd3, rd2, 42
-    ctx2rc ctx5_tlb_addr_start, rd3
+    cfx2rc cfx5_tlb_addr_start, rd3
     setrd  rd3, 2^42               ; 集合内全部 VA 空间
-    ctx2rc ctx5_tlb_addr_size, rd3
+    cfx2rc cfx5_tlb_addr_size, rd3
     setrd  rd4, 2                  ; bit1 = invalid by addr range
-    ctx2rc ctx5_tlb_control, rd4
+    cfx2rc cfx5_tlb_control, rd4
     add    rd2, rd2, 1
     setrd  rd3, 16
-    brlt   rd2, rd3, ctx5_inv_loop
+    brlt   rd2, rd3, cfx5_inv_loop
 ```
 
 ## 系统调用规范
 
-系统调用通过 `trap ctxN, immu18` 指令发起，其中 `ctxN` 指定目标上下文环境，`immu18` 为硬件事务编号（功能编号）。
+系统调用通过 `trap ctxN, immu18` 指令发起，其中 `ctxN` 指定目标核芯功能扩展，`immu18` 为硬件事务编号（功能编号）。
 
 系统调用号存放在 RD15 寄存器中，参数使用 RD16 - RD31、RB16 - RB31 和 RF16 - RF31 传参，返回值放在 RD31 寄存器中。参数按类型分配到对应 寄存器组，三组寄存器各自独立计数。
 

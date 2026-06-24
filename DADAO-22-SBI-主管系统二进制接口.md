@@ -2,7 +2,7 @@
 
 > **版本：0.1（草案）**——本文档为 SBI 设计的初始草案，后续会有较大更改。
 
-SBI 定义不同上下文环境之间的功能调用。大部分功能调用在同一运行模式（主管模式）进行，仅少数需要访问特权硬件资源的服务才会提升到 H-mode 执行。
+SBI 定义不同核芯功能扩展之间的功能调用。大部分功能调用在同一运行模式（主管模式）进行，仅少数需要访问特权硬件资源的服务才会提升到 H-mode 执行。
 
 `trap ctxN, immu18` 中 ctxN 即为服务提供者，immu18 为功能编号。每个上下文独立提供一组功能，按照实际需求进行调用。
 
@@ -41,82 +41,82 @@ SBI 定义不同上下文环境之间的功能调用。大部分功能调用在�
 
 调用方的参数寄存器（rd16-rd31、rb16-rb31、rf16-rf31）为临时寄存器，被嵌套调用可能修改。被调方如需在嵌套调用中保留这些值，应自行保存至栈或暂存寄存器（cg6）。
 
-**被调方运行模式**：陷入后的实际运行模式由固件预先配置的 `ctxN_*_switch_run_mode` 寄存器决定。
+**被调方运行模式**：陷入后的实际运行模式由固件预先配置的 `cfxN_*_switch_run_mode` 寄存器决定。
 
-## 2. 系统信息（ctx2）
+## 2. 系统信息（cfx2）
 
-ctx2 提供 SBI 版本查询和上下文探测。
+cfx2 提供 SBI 版本查询和上下文探测。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
 | 0 | SBI_GET_VERSION | — | rd31 = version | 返回 SBI 版本号：`(major << 24) \| minor`，当前 0.1 = `0x00000001` |
-| 1 | SBI_PROBE_CTX | rd16 = ctx | rd31 = func_map | 探测 ctx 支持的 SBI 功能位图（bit i = 1 表示 func i 可用）。rd31=0 表示 ctx 不存在或无 SBI 功能 |
+| 1 | SBI_PROBE_CFX | rd16 = cfx | rd31 = func_map | 探测 cfx 支持的 SBI 功能位图（bit i = 1 表示 func i 可用）。rd31=0 表示 cfx 不存在或无 SBI 功能 |
 
 ### 初始化
 
 ```simrisc
-; 设置 ctx2 的 S-mode 异常向量
-setrd   rd2, ctx2_s_mode_excp_handler
-ctx2rc  ctx2_s_mode_excp_vector, rd2
+; 设置 cfx2 的 S-mode 异常向量
+setrd   rd2, cfx2_s_mode_excp_handler
+cfx2rc  cfx2_s_mode_excp_vector, rd2
 
-; 允许 ctx2 从 S-mode 触发
-ctx2rd  ctx2_s_mode_global_ctx_mask, rd2
+; 允许 cfx2 从 S-mode 触发
+cfx2rd  cfx2_s_mode_global_cfx_mask, rd2
 setrd   rd3, ~(1<<2)
 and     rd2, rd2, rd3
-ctx2rc  ctx2_s_mode_global_ctx_mask, rd2
+cfx2rc  cfx2_s_mode_global_cfx_mask, rd2
 ```
 
 异常入口处理：
 
 ```simrisc
-ctx2_s_mode_excp_handler:
-    ctx2rd  ctx2_excp_cause_id, rd2
-    setrd   rd3, 1                                 ; CTXTRAP (1<<0)
-    brne    rd2, rd3, ctx2_unknown
+cfx2_s_mode_excp_handler:
+    cfx2rd  cfx2_excp_cause_id, rd2
+    setrd   rd3, 1                                 ; CFXTRAP (1<<0)
+    brne    rd2, rd3, cfx2_unknown
 
-    ctx2rd  ctx2_excp_cause_info, rd2
+    cfx2rd  cfx2_excp_cause_info, rd2
     setrd   rd3, 0x3FFFF
     and     rd2, rd2, rd3
     setrd   rd3, 0
-    breq    rd2, rd3, ctx2_get_version              ; func 0
+    breq    rd2, rd3, cfx2_get_version              ; func 0
     setrd   rd3, 1
-    breq    rd2, rd3, ctx2_probe_ctx                ; func 1
+    breq    rd2, rd3, cfx2_probe_ctx                ; func 1
 
-ctx2_unknown:
-    escape  ctx2, 1
+cfx2_unknown:
+    escape  cfx2, 1
 ```
 
 ### 内部实现代码
 
 ```simrisc
-ctx2_get_version:
+cfx2_get_version:
     setrd   rd31, 0x00000001                        ; v0.1
-    escape  ctx2, 1
+    escape  cfx2, 1
 
-ctx2_probe_ctx:
-    ; rd16 = ctx（调用方传入）
-    ; 根据硬件实现返回目标 ctx 的功能位图
+cfx2_probe_ctx:
+    ; rd16 = cfx（调用方传入）
+    ; 根据硬件实现返回目标 cfx 的功能位图
     setrd   rd31, 0                                 ; 占位
-    escape  ctx2, 1
+    escape  cfx2, 1
 ```
 
 ### 功能调用示例
 
 ```simrisc
 #define SBI_GET_VERSION  0
-#define SBI_PROBE_CTX    1
+#define SBI_PROBE_CFX    1
 
 ; 获取 SBI 版本
-trap    ctx2, SBI_GET_VERSION
+trap    cfx2, SBI_GET_VERSION
 
-; 探测 ctx16 的功能
+; 探测 cfx16 的功能
 setrd   rd16, 16
-trap    ctx2, SBI_PROBE_CTX
+trap    cfx2, SBI_PROBE_CFX
 ```
 
-## 3. 地址转换（ctx4）
+## 3. 地址转换（cfx4）
 
-ctx4 为地址转换部件，管理页表和 PTBR。
+cfx4 为地址转换部件，管理页表和 PTBR。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
@@ -127,9 +127,9 @@ ctx4 为地址转换部件，管理页表和 PTBR。
 | 4 | SBI_SET_PTE | rd16 = level, rd17 = idx, rb16 = pte | — | 设置 level 页表（1=L1, 2=L2）中第 idx 个 PTE |
 | 5 | SBI_VA2PA | rb16 = va | rd31 = pa | 将虚拟地址翻译为物理地址。成功时 rd31 >= 0 为物理地址，失败时 rd31 < 0 为错误码 |
 
-## 4. TLB管理（ctx5）
+## 4. TLB管理（cfx5）
 
-ctx5 为 TLB 管理部件，提供 TLB 无效化服务。
+cfx5 为 TLB 管理部件，提供 TLB 无效化服务。
 
 | immu18 | 名称 | 入参 | 说明 |
 |--------|------|------|------|
@@ -138,48 +138,48 @@ ctx5 为 TLB 管理部件，提供 TLB 无效化服务。
 ### 初始化
 
 ```simrisc
-; 设置 ctx5 的 S-mode 异常向量，允许 S-mode 内核调用
-setrd   rd2, ctx5_s_mode_excp_handler
-ctx2rc  ctx5_s_mode_excp_vector, rd2
+; 设置 cfx5 的 S-mode 异常向量，允许 S-mode 内核调用
+setrd   rd2, cfx5_s_mode_excp_handler
+cfx2rc  cfx5_s_mode_excp_vector, rd2
 
-; 允许 ctx5 从 S-mode 触发（清除 global_ctx_mask 对应位）
-ctx2rd  ctx2_s_mode_global_ctx_mask, rd2
+; 允许 cfx5 从 S-mode 触发（清除 global_cfx_mask 对应位）
+cfx2rd  cfx2_s_mode_global_cfx_mask, rd2
 setrd   rd3, ~(1<<5)
 and     rd2, rd2, rd3
-ctx2rc  ctx2_s_mode_global_ctx_mask, rd2
+cfx2rc  cfx2_s_mode_global_cfx_mask, rd2
 ```
 
 异常入口处理——从 `excp_cause_info` 获取 trap 指令的 immu18 功能码并分发：
 
 ```simrisc
-ctx5_s_mode_excp_handler:
-    ctx2rd  ctx5_excp_cause_id, rd2
-    setrd   rd3, 1                                 ; CTXTRAP (1<<0)
-    brne    rd2, rd3, ctx5_unknown
+cfx5_s_mode_excp_handler:
+    cfx2rd  cfx5_excp_cause_id, rd2
+    setrd   rd3, 1                                 ; CFXTRAP (1<<0)
+    brne    rd2, rd3, cfx5_unknown
 
-    ctx2rd  ctx5_excp_cause_info, rd2              ; 获取 trap 指令编码
+    cfx2rd  cfx5_excp_cause_info, rd2              ; 获取 trap 指令编码
     setrd   rd3, 0x3FFFF                            ; 掩码提取 immu18（低 18 位）
     and     rd2, rd2, rd3
     setrd   rd3, 0
-    breq    rd2, rd3, ctx5_invalidate              ; func 0
+    breq    rd2, rd3, cfx5_invalidate              ; func 0
 
-ctx5_unknown:
-    escape  ctx5, 1                                ; 未知功能码，直接返回
+cfx5_unknown:
+    escape  cfx5, 1                                ; 未知功能码，直接返回
 ```
 
 ### 内部实现代码
 
-分发后的功能实现——通过 ctx_tlb_control 触发操作，ctx_tlb_addr_start/size 指定地址范围：
+分发后的功能实现——通过 cfx_tlb_control 触发操作，cfx_tlb_addr_start/size 指定地址范围：
 
 ```simrisc
-ctx5_invalidate:
+cfx5_invalidate:
     ; rb16 = start, rd16 = size（由调用方通过 trap 传入）
-    ctx2rc  ctx_tlb_addr_size, rd16
-    setrd   rd2, rb16                               ; rb→rd 中转（ctx2rc 源操作数须为 rd）
-    ctx2rc  ctx_tlb_addr_start, rd2
+    cfx2rc  cfx_tlb_addr_size, rd16
+    setrd   rd2, rb16                               ; rb→rd 中转（cfx2rc 源操作数须为 rd）
+    cfx2rc  cfx_tlb_addr_start, rd2
     setrd   rd2, 1 << 1                              ; bit1 = invalid tlb by addr range
-    ctx2rc  ctx_tlb_control, rd2
-    escape  ctx5, 1
+    cfx2rc  cfx_tlb_control, rd2
+    escape  cfx5, 1
 ```
 
 ### 功能调用示例
@@ -190,17 +190,17 @@ ctx5_invalidate:
 ; 使虚拟地址 addr 对应的 64K 区域 TLB 表项无效
 setrb   rb16, addr
 setrd   rd16, 65536                              ; 64K
-trap    ctx5, SBI_TLB_INVALIDATE
+trap    cfx5, SBI_TLB_INVALIDATE
 
 ; 使对应 ptbr 的所有 TLB 表项无效
 setrb   rb16, 0
 setrd   rd16, 2^42                               ; 集合内全部 VA 空间
-trap    ctx5, SBI_TLB_INVALIDATE
+trap    cfx5, SBI_TLB_INVALIDATE
 ```
 
-## 5. Cache管理（ctx6）
+## 5. Cache管理（cfx6）
 
-ctx6 为 Cache 管理部件，提供 I-Cache 和 D-Cache 的无效化和刷新。
+cfx6 为 Cache 管理部件，提供 I-Cache 和 D-Cache 的无效化和刷新。
 
 | immu18 | 名称 | 入参 | 说明 |
 |--------|------|------|------|
@@ -208,26 +208,26 @@ ctx6 为 Cache 管理部件，提供 I-Cache 和 D-Cache 的无效化和刷新�
 | 1 | SBI_CACHE_DC_INVALID | — | 无效化所有 D-Cache |
 | 2 | SBI_CACHE_DC_FLUSH | — | 刷新所有 D-Cache（写回脏数据后无效化） |
 
-## 6. Hart管理（ctx16）
+## 6. Hart管理（cfx16）
 
-ctx16 为 Hart 管理部件，提供 hart ID 和本地计数。
+cfx16 为 Hart 管理部件，提供 hart ID 和本地计数。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
 | 0 | SBI_HART_GET_ID | — | rd31 = id | 返回当前 hart 编号 |
 
 
-## 7. LLC管理（ctx17）
+## 7. LLC管理（cfx17）
 
-ctx17 为最后一级缓存管理部件，跨 hart 共享。
+cfx17 为最后一级缓存管理部件，跨 hart 共享。
 
 | immu18 | 名称 | 入参 | 说明 |
 |--------|------|------|------|
 | 0 | SBI_LLC_INVALID | — | 无效化所有 LLC |
 
-## 8. 物理存储器管理（ctx18）
+## 8. 物理存储器管理（cfx18）
 
-ctx18 为存储器管理部件，S-mode 可查询 H-mode 固件设置的物理存储器区域配置。
+cfx18 为存储器管理部件，S-mode 可查询 H-mode 固件设置的物理存储器区域配置。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
@@ -236,9 +236,9 @@ ctx18 为存储器管理部件，S-mode 可查询 H-mode 固件设置的物理�
 | 2 | SBI_MEM_GET_PM_SIZE | rd16 = idx | rd31 = size | 查询第 idx 个 PM 区域的大小 |
 | 3 | SBI_MEM_GET_PM_ATTR | rd16 = idx | rd31 = attr | 查询第 idx 个 PM 区域的属性 |
 
-## 9. 定时器/计数器（ctx19）
+## 9. 定时器/计数器（cfx19）
 
-ctx19 为定时器/计数器，提供定时器服务。
+cfx19 为定时器/计数器，提供定时器服务。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
@@ -248,67 +248,67 @@ ctx19 为定时器/计数器，提供定时器服务。
 ### 初始化
 
 ```simrisc
-; 设置 ctx19 的 S-mode 异常向量
-setrd   rd2, ctx_timer_s_mode_excp_handler
-ctx2rc  ctx_timer_s_mode_excp_vector, rd2
+; 设置 cfx19 的 S-mode 异常向量
+setrd   rd2, cfx_timer_s_mode_excp_handler
+cfx2rc  cfx_timer_s_mode_excp_vector, rd2
 
-; 允许 ctx19 从 S-mode 触发
-ctx2rd  ctx2_s_mode_global_ctx_mask, rd2
+; 允许 cfx19 从 S-mode 触发
+cfx2rd  cfx2_s_mode_global_cfx_mask, rd2
 setrd   rd3, ~(1<<16)
 and     rd2, rd2, rd3
-ctx2rc  ctx2_s_mode_global_ctx_mask, rd2
+cfx2rc  cfx2_s_mode_global_cfx_mask, rd2
 ```
 
 异常入口处理：
 
 ```simrisc
-ctx_timer_s_mode_excp_handler:
-    ctx2rd  ctx_timer_excp_cause_id, rd2
+cfx_timer_s_mode_excp_handler:
+    cfx2rd  cfx_timer_excp_cause_id, rd2
 
-    ; CTXTRAP (1<<0) → SBI 功能调用
+    ; CFXTRAP (1<<0) → SBI 功能调用
     setrd   rd3, 1
-    breq    rd2, rd3, ctx_timer_trap_dispatch
+    breq    rd2, rd3, cfx_timer_trap_dispatch
 
     setrd   rd3, 512
 
     ; TIMER (1<<10) → 定时器中断
     setrd   rd3, 1024
-    breq    rd2, rd3, ctx_timer_int
+    breq    rd2, rd3, cfx_timer_int
 
-ctx_timer_unknown:
-    escape  ctx19, 1
+cfx_timer_unknown:
+    escape  cfx19, 1
 
-ctx_timer_trap_dispatch:
-    ctx2rd  ctx_timer_excp_cause_info, rd2
+cfx_timer_trap_dispatch:
+    cfx2rd  cfx_timer_excp_cause_info, rd2
     setrd   rd3, 0x3FFFF                            ; 掩码提取 immu18
     and     rd2, rd2, rd3
     setrd   rd3, 0
-    breq    rd2, rd3, ctx_timer_set_timer               ; func 0
+    breq    rd2, rd3, cfx_timer_set_timer               ; func 0
     setrd   rd3, 1
-    breq    rd2, rd3, ctx_timer_get_time                ; func 1
-    escape  ctx19, 1
+    breq    rd2, rd3, cfx_timer_get_time                ; func 1
+    escape  cfx19, 1
 ```
 
 ### 内部实现代码
 
 ```simrisc
-ctx_timer_set_timer:
+cfx_timer_set_timer:
     ; rd16 = timeout（调用方传入）
     ; 写入计数值，设置为递减 one-shot 模式并启动
-    ctx2rc  ctx_timer_regs[0], rd16
+    cfx2rc  cfx_timer_regs[0], rd16
     setrd   rd2, 1                                      ; bit0=enable, bit1=one-shot, bit2=decrement
-    ctx2rc  ctx_timer_ctrl, rd2
-    escape  ctx19, 1
+    cfx2rc  cfx_timer_ctrl, rd2
+    escape  cfx19, 1
 
-ctx_timer_get_time:
-    ctx2rd  ctx_hart_cycle_lo, rd31                    ; 返回值在 rd31
-    escape  ctx19, 1
+cfx_timer_get_time:
+    cfx2rd  cfx_hart_cycle_lo, rd31                    ; 返回值在 rd31
+    escape  cfx19, 1
 
-    escape  ctx19, 0
+    escape  cfx19, 0
 
-ctx_timer_int:
+cfx_timer_int:
     ; 处理定时器中断
-    escape  ctx19, 0
+    escape  cfx19, 0
 ```
 
 ### 功能调用示例
@@ -319,15 +319,15 @@ ctx_timer_int:
 
 ; 设置定时器在 timeout 周期后触发
 setrd   rd16, timeout
-trap    ctx19, SBI_SET_TIMER
+trap    cfx19, SBI_SET_TIMER
 
 ; 读取当前周期计数
-trap    ctx19, SBI_GET_TIME
+trap    cfx19, SBI_GET_TIME
 ; 返回值在 rd31
 
-## 10. 串口控制台（ctx62）
+## 10. 串口控制台（cfx62）
 
-ctx62 为 UART 控制器，提供控制台输入输出。
+cfx62 为 UART 控制器，提供控制台输入输出。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
@@ -339,74 +339,74 @@ ctx62 为 UART 控制器，提供控制台输入输出。
 ### 初始化
 
 ```simrisc
-; 设置 ctx62 的 S-mode 异常向量
-setrd   rd2, ctx_uart_s_mode_excp_handler
-ctx2rc  ctx_uart_s_mode_excp_vector, rd2
+; 设置 cfx62 的 S-mode 异常向量
+setrd   rd2, cfx_uart_s_mode_excp_handler
+cfx2rc  cfx_uart_s_mode_excp_vector, rd2
 
-; 允许 ctx62 从 S-mode 触发
-ctx2rd  ctx2_s_mode_global_ctx_mask, rd2
+; 允许 cfx62 从 S-mode 触发
+cfx2rd  cfx2_s_mode_global_cfx_mask, rd2
 setrd   rd3, ~(1<<62)
 and     rd2, rd2, rd3
-ctx2rc  ctx2_s_mode_global_ctx_mask, rd2
+cfx2rc  cfx2_s_mode_global_cfx_mask, rd2
 ```
 
 异常入口处理：
 
 ```simrisc
-ctx_uart_s_mode_excp_handler:
-    ctx2rd  ctx_uart_excp_cause_id, rd2
+cfx_uart_s_mode_excp_handler:
+    cfx2rd  cfx_uart_excp_cause_id, rd2
 
-    ; CTXTRAP (1<<0) → SBI 功能调用
+    ; CFXTRAP (1<<0) → SBI 功能调用
     setrd   rd3, 1
-    breq    rd2, rd3, ctx_uart_trap_dispatch
+    breq    rd2, rd3, cfx_uart_trap_dispatch
 
     ; UART 中断（1<<32..63）
     ; 通过 uart_pending 寄存器判断具体中断源并处理
-    ctx2rd  ctx_uart_pending, rd3
+    cfx2rd  cfx_uart_pending, rd3
     ; 此处根据 pending 位处理对应 UART
-    escape  ctx62, 0
+    escape  cfx62, 0
 
-ctx_uart_trap_dispatch:
-    ctx2rd  ctx_uart_excp_cause_info, rd2
+cfx_uart_trap_dispatch:
+    cfx2rd  cfx_uart_excp_cause_info, rd2
     setrd   rd3, 0x3FFFF
     and     rd2, rd2, rd3
     setrd   rd3, 0
-    breq    rd2, rd3, ctx_uart_putchar                 ; func 0
+    breq    rd2, rd3, cfx_uart_putchar                 ; func 0
     setrd   rd3, 1
-    breq    rd2, rd3, ctx_uart_getchar                 ; func 1
+    breq    rd2, rd3, cfx_uart_getchar                 ; func 1
     setrd   rd3, 2
-    breq    rd2, rd3, ctx_uart_write                   ; func 2
+    breq    rd2, rd3, cfx_uart_write                   ; func 2
     setrd   rd3, 3
-    breq    rd2, rd3, ctx_uart_read                    ; func 3
+    breq    rd2, rd3, cfx_uart_read                    ; func 3
 
-ctx_uart_unknown:
-    escape  ctx62, 1
+cfx_uart_unknown:
+    escape  cfx62, 1
 ```
 
 ### 内部实现代码
 
 ```simrisc
-ctx_uart_putchar:
+cfx_uart_putchar:
     ; rd16 = ch（调用方传入）
-    ctx2rc  ctx_uart_uart0_regs[0], rd16              ; 写 UART 发送寄存器
-    escape  ctx62, 1
+    cfx2rc  cfx_uart_uart0_regs[0], rd16              ; 写 UART 发送寄存器
+    escape  cfx62, 1
 
-ctx_uart_getchar:
+cfx_uart_getchar:
     ; 从 UART 接收寄存器读取字符
-    ctx2rd  ctx_uart_uart0_regs[1], rd31
-    escape  ctx62, 1
+    cfx2rd  cfx_uart_uart0_regs[1], rd31
+    escape  cfx62, 1
 
-ctx_uart_write:
+cfx_uart_write:
     ; rb16 = buf, rd16 = len
     ; 循环写入 len 字节（此处省略循环实现）
     setrd   rd31, 0
-    escape  ctx62, 1
+    escape  cfx62, 1
 
-ctx_uart_read:
+cfx_uart_read:
     ; rb16 = buf, rd16 = len
     ; 循环读取 len 字节（此处省略循环实现）
     setrd   rd31, 0
-    escape  ctx62, 1
+    escape  cfx62, 1
 ```
 
 ### 功能调用示例
@@ -419,16 +419,16 @@ ctx_uart_read:
 
 ; 写入字符 'A'
 setrd   rd16, 65
-trap    ctx62, SBI_CONSOLE_PUTCHAR
+trap    cfx62, SBI_CONSOLE_PUTCHAR
 
 ; 读取字符
-trap    ctx62, SBI_CONSOLE_GETCHAR
+trap    cfx62, SBI_CONSOLE_GETCHAR
 ; 返回值在 rd31
 ```
 
-## 11. 系统控制（ctx63）
+## 11. 系统控制（cfx63）
 
-ctx63 为电源管理，提供关机和重启服务。ctx63 需要 H-mode 权限操作 `power_ctrl` 寄存器，固件应将其 `switch_run_mode` 配置为 H-mode。
+cfx63 为电源管理，提供关机和重启服务。cfx63 需要 H-mode 权限操作 `power_ctrl` 寄存器，固件应将其 `switch_run_mode` 配置为 H-mode。
 
 | immu18 | 名称 | 入参 | 说明 |
 |--------|------|------|------|
@@ -439,69 +439,69 @@ ctx63 为电源管理，提供关机和重启服务。ctx63 需要 H-mode 权限
 ### 初始化
 
 ```simrisc
-; 设置 ctx63 的 S-mode 异常向量
-setrd   rd2, ctx_power_s_mode_excp_handler
-ctx2rc  ctx_power_s_mode_excp_vector, rd2
+; 设置 cfx63 的 S-mode 异常向量
+setrd   rd2, cfx_power_s_mode_excp_handler
+cfx2rc  cfx_power_s_mode_excp_vector, rd2
 
-; 允许 ctx63 从 S-mode 触发（清除 global_ctx_mask 对应位）
-ctx2rd  ctx2_s_mode_global_ctx_mask, rd2
+; 允许 cfx63 从 S-mode 触发（清除 global_cfx_mask 对应位）
+cfx2rd  cfx2_s_mode_global_cfx_mask, rd2
 setrd   rd3, ~(1<<63)
 and     rd2, rd2, rd3
-ctx2rc  ctx2_s_mode_global_ctx_mask, rd2
+cfx2rc  cfx2_s_mode_global_cfx_mask, rd2
 ```
 
 异常入口处理：
 
 ```simrisc
-ctx_power_s_mode_excp_handler:
-    ctx2rd  ctx_power_excp_cause_id, rd2
+cfx_power_s_mode_excp_handler:
+    cfx2rd  cfx_power_excp_cause_id, rd2
 
-    ; CTXTRAP (1<<0) → SBI 功能调用
+    ; CFXTRAP (1<<0) → SBI 功能调用
     setrd   rd3, 1
-    breq    rd2, rd3, ctx_power_trap_dispatch
+    breq    rd2, rd3, cfx_power_trap_dispatch
 
     ; POWEROFF (1<<8) → 硬件关机
     setrd   rd3, 256
-    breq    rd2, rd3, ctx_power_shutdown
+    breq    rd2, rd3, cfx_power_shutdown
 
     ; HARD RESET (1<<9) → 硬件硬复位
     setrd   rd3, 512
-    breq    rd2, rd3, ctx_power_hard_reset
+    breq    rd2, rd3, cfx_power_hard_reset
 
     ; SOFT RESET (1<<10) → 软复位
     setrd   rd3, 1024
-    breq    rd2, rd3, ctx_power_soft_reset
+    breq    rd2, rd3, cfx_power_soft_reset
 
-ctx_power_unknown:
-    escape  ctx63, 1
+cfx_power_unknown:
+    escape  cfx63, 1
 
-ctx_power_trap_dispatch:
-    ctx2rd  ctx_power_excp_cause_info, rd2
+cfx_power_trap_dispatch:
+    cfx2rd  cfx_power_excp_cause_info, rd2
     setrd   rd3, 0x3FFFF                            ; 掩码提取 immu18
     and     rd2, rd2, rd3
     setrd   rd3, 0
-    breq    rd2, rd3, ctx_power_shutdown                ; func 0
+    breq    rd2, rd3, cfx_power_shutdown                ; func 0
     setrd   rd3, 1
-    breq    rd2, rd3, ctx_power_hard_reset              ; func 1
+    breq    rd2, rd3, cfx_power_hard_reset              ; func 1
     setrd   rd3, 2
-    breq    rd2, rd3, ctx_power_soft_reset              ; func 2
-    escape  ctx63, 1
+    breq    rd2, rd3, cfx_power_soft_reset              ; func 2
+    escape  cfx63, 1
 ```
 
 ### 内部实现代码
 
 ```simrisc
-ctx_power_shutdown:
+cfx_power_shutdown:
     setrd   rd2, 1                                  ; bit0 = 关机
-    ctx2rc  ctx_power_ctrl, rd2                   ; 不返回
+    cfx2rc  cfx_power_ctrl, rd2                   ; 不返回
 
-ctx_power_hard_reset:
+cfx_power_hard_reset:
     setrd   rd2, 2                                  ; bit1 = 硬复位
-    ctx2rc  ctx_power_ctrl, rd2                   ; 不返回
+    cfx2rc  cfx_power_ctrl, rd2                   ; 不返回
 
-ctx_power_soft_reset:
+cfx_power_soft_reset:
     setrd   rd2, 4                                  ; bit2 = 软复位
-    ctx2rc  ctx_power_ctrl, rd2                   ; 不返回
+    cfx2rc  cfx_power_ctrl, rd2                   ; 不返回
 ```
 
 ### 功能调用示例
@@ -512,50 +512,50 @@ ctx_power_soft_reset:
 #define SBI_SYSTEM_SOFT_RESET   2
 
 ; 关闭系统电源
-trap    ctx63, SBI_SYSTEM_SHUTDOWN
+trap    cfx63, SBI_SYSTEM_SHUTDOWN
 
 ; 硬复位
-trap    ctx63, SBI_SYSTEM_HARD_RESET
+trap    cfx63, SBI_SYSTEM_HARD_RESET
 
 ; 软复位
-trap    ctx63, SBI_SYSTEM_SOFT_RESET
+trap    cfx63, SBI_SYSTEM_SOFT_RESET
 ```
 
 ## 12. 代码示例
 
 ### 示例：主管系统异常向量
 
-ctx0-ctx3 为运行模式 monitor，配置方式同上（设置异常向量 + 清除 global_ctx_mask）。
+cfx0-cfx3 为运行模式 monitor，配置方式同上（设置异常向量 + 清除 global_cfx_mask）。
 
 ```simrisc
 ; ===== 系统初始化 =====
 os_init:
     ; 设置ctx0的U-mode异常向量（从U-mode陷入时跳转到ctx0_u_mode_excp_handler）
-    setrd   rd2, ctx0_u_mode_excp_handler
-    ctx2rc  ctx0_u_mode_excp_vector, rd2
+    setrd   rd2, cfx0_u_mode_excp_handler
+    cfx2rc  cfx0_u_mode_excp_vector, rd2
 
     ; 允许ctx0从U-mode触发ctx2
-    ctx2rd  ctx2_u_mode_global_ctx_mask, rd2
+    cfx2rd  cfx2_u_mode_global_cfx_mask, rd2
     setrd   rd3, ~(1<<0)
     and     rd2, rd2, rd3
-    ctx2rc  ctx2_u_mode_global_ctx_mask, rd2
+    cfx2rc  cfx2_u_mode_global_cfx_mask, rd2
 ```
 
 ```simrisc
-; ===== ctx0异常向量入口（U-mode） =====
-ctx0_u_mode_excp_handler:
+; ===== cfx0异常向量入口（U-mode） =====
+cfx0_u_mode_excp_handler:
     ; 读取异常原因
-    ctx2rd  ctx0_excp_cause_id, rd2
+    cfx2rd  cfx0_excp_cause_id, rd2
 
     ; 判断异常类型并分发
     setrd   rd3, 1
-    breq    rd2, rd3, syscall_handler               ; CTXTRAP (1<<0)
+    breq    rd2, rd3, syscall_handler               ; CFXTRAP (1<<0)
     setrd   rd3, 256
     breq    rd2, rd3, illi_handler                  ; ILLI (1<<8)
     setrd   rd3, 1024
     breq    rd2, rd3, fpexcp_handler                ; FPEXCP (1<<10)
     ; 默认：未处理异常
-    escape  ctx0, 1
+    escape  cfx0, 1
 ```
 
 syscall_handler、illi_handler、fpexcp_handler 等具体处理函数由操作系统实现。

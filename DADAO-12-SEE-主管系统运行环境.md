@@ -209,20 +209,23 @@ A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新
 
 处理器资源划分为64个核芯功能扩展，外设资源及IO空间亦通过核芯功能扩展进行统一管理。
 
-| cfx | 名称 | 说明 |
-|-----|------|------|
-| cfx0-cfx3 | user/jail/supervisor/hypervisor monitor | 分别处理对应运行模式下的同步异常：U-mode→cfx0、J-mode→cfx1、S-mode→cfx2、H-mode→cfx3 |
-| cfx4 | page table walker | 地址转换部件，管理页表 |
-| cfx5 | TLB management | TLB 管理，提供 TLB 刷新/无效化等操作 |
-| cfx6 | cache organization | Cache 管理，提供指令和数据 Cache 的控制 |
-| cfx7-cfx15 | reserved | 保留，未定义。trap/escape/cfxld/cfxst/cfx2rd/cfx2rc 指定该核芯功能扩展时触发 ILLI 异常 |
-| cfx16 | hart management | Hart 管理，提供 hart ID 和本地计数 |
-| cfx17 | last level cache | 最后一级缓存管理，跨 hart 共享 |
-| cfx18 | physical memory management | 物理存储器管理，定义物理存储器的属性和存储序 |
-| cfx19 | timer/counter | 定时器/计数器，提供本地定时器 |
-| cfx20-cfx61 | reserved | 保留，未定义。trap/escape/cfxld/cfxst/cfx2rd/cfx2rc 指定该核芯功能扩展时触发 ILLI 异常 |
-| cfx62 | uart | 串口控制器，最多支持32个UART |
-| cfx63 | power management | 电源管理，支持halt/poweroff |
+| 编号 | 缩写 | 说明 |
+|:---:|------|------|
+| 0 | umon | 处理 user 模式下的同步异常 |
+| 1 | jmon | 处理 jail 模式下的同步异常 |
+| 2 | smon | 处理 supv 模式下的同步异常 |
+| 3 | hmon | 处理 hypv 模式下的同步异常 |
+| 4 | ptw | 页表步进，管理页表 |
+| 5 | tlb | TLB 管理 |
+| 6 | cache | Cache 管理 |
+| 7-15 | reserved | 保留，未定义 |
+| 16 | hart | Hart 管理，hart ID 和本地计数 |
+| 17 | llc | 最后一级缓存，跨 hart 共享 |
+| 18 | phymem | 物理存储器管理 |
+| 19 | timer | 定时器/计数器 |
+| 20-61 | reserved | 保留，未定义 |
+| 62 | uart | 串口控制器 |
+| 63 | power | 电源管理 |
 
 所有资源管理都在某个核芯功能扩展中进行，因此，异常的进入和退出也都隶属于某个核芯功能扩展。
 

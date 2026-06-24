@@ -444,17 +444,17 @@ Dadao中的octa是64位，即8字节，而gas中的.octa定义的数据是16字�
 ```simrisc
 ; 进程切换示例：invalid 已申请的私有 PTBR（最多 16 个）
 setrd   rd2, 0                     ; 循环变量
-cfx5_inv_loop:
+cfx_tlb_inv_loop:
     ; 仅 invalid PTBR 0-15
     slo    rd3, rd2, 42
-    cfx2rc cfx5_tlb_addr_start, rd3
+    cfx2rc cfx_tlb_tlb_addr_start, rd3
     setrd  rd3, 2^42               ; 集合内全部 VA 空间
-    cfx2rc cfx5_tlb_addr_size, rd3
+    cfx2rc cfx_tlb_tlb_addr_size, rd3
     setrd  rd4, 2                  ; bit1 = invalid by addr range
-    cfx2rc cfx5_tlb_control, rd4
+    cfx2rc cfx_tlb_tlb_control, rd4
     add    rd2, rd2, 1
     setrd  rd3, 16
-    brlt   rd2, rd3, cfx5_inv_loop
+    brlt   rd2, rd3, cfx_tlb_inv_loop
 ```
 
 ## 系统调用规范

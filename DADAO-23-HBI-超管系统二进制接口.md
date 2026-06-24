@@ -27,15 +27,15 @@ H-mode 引导代码完成最小初始化后，按以下流程将控制权移交 
 ```simrisc
 ; 设置 cfx-power 的 excp_prev_run_mode 为 S-mode（值 2）
 setrd   rd2, 2
-cfx2rc  cfx63_excp_prev_run_mode, rd2
+cfx2rc  cfx_power_excp_prev_run_mode, rd2
 
 ; 设置 excp_prev_cfx_mask 为全 1（不允许任何核芯功能扩展发生异常）
 setrd   rd2, -1
-cfx2rc  cfx63_excp_prev_cfx_mask, rd2
+cfx2rc  cfx_power_excp_prev_cfx_mask, rd2
 
 ; 设置 excp_cause_ip 为 S-mode 入口物理地址（尚未开启 ptbr，应为物理地址）
 setrd   rd2, target_addr
-cfx2rc  cfx63_excp_cause_ip, rd2
+cfx2rc  cfx_power_excp_cause_ip, rd2
 
 ; 传递设备树或硬件信息指针（0 表示无）
 setrb   rb16, fdt_addr

@@ -79,12 +79,12 @@ cfx2rd 是将 ctxN-cghb-rchc 的值设置到 rdhd 中。
 
 > **注意**：cfx2rd/cfx2rc 的数据通路仅连接 rd 寄存器组。若需要将 rb 或 rf 寄存器的值写入核芯功能扩展寄存器，须先通过 `setrd rdxx, rbyy` 或 `setrd rdxx, rfyy` 中转至 rd 寄存器。
 
-为简化汇编代码的编写，寄存器传输指令支持一种简化的操作数写法，将 `ctxN, cghb, rchc` 三个参数合并为 `cfxN_regname` 的形式，其中 `regname` 为寄存器名称（即 SEE 文档 regname 列中的名称）。汇编器会根据寄存器名称自动查找对应的 cg 和 rc 编号，展开为标准的三个操作数格式。
+为简化汇编代码的编写，寄存器传输指令支持一种简化的操作数写法，将 `ctxN, cghb, rchc` 三个参数合并为 `cfx_⟨name⟩_regname` 的形式，其中 `regname` 为寄存器名称（即 SEE 文档 regname 列中的名称）。汇编器会根据寄存器名称自动查找对应的 cg 和 rc 编号，展开为标准的三个操作数格式。
 
 ```simrisc
 ; 简化写法（推荐）
 cfx2rd  cfx0_excp_cause_ip, rd2    ; 读取ctx0的excp_cause_ip到rd2
-cfx2rc  cfx63_power_ctrl, rd2      ; 将rd2写入ctx63的power control寄存器
+cfx2rc  cfx_power_power_ctrl, rd2      ; 将rd2写入ctx63的power control寄存器
 
 ; 等价的标准写法
 cfx2rd  cfx0, 5, 3, rd2
@@ -108,7 +108,7 @@ cfxst    ctxN, rbhb, immu12
 - ctxN 指定核芯功能扩展编号。
 - rbhb 指定内存地址，要求 64 字节对齐。
 - 传输长度 = immu12 × 64 字节。
-- 内部存储侧的目标块由 `cfxN_sram_block_sel`（cg7 rc0）选择，块内起始偏移由 `cfxN_sram_addr`（cg7 rc1）指定（均需 64 字节对齐）。
+- 内部存储侧的目标块由 `cfx_⟨name⟩_sram_block_sel`（cg7 rc0）选择，块内起始偏移由 `cfx_⟨name⟩_sram_addr`（cg7 rc1）指定（均需 64 字节对齐）。
 - cfxld：将内存数据传输到核芯功能扩展的内部存储中。
 - cfxst：将核芯功能扩展的内部存储数据传输到内存中。
 

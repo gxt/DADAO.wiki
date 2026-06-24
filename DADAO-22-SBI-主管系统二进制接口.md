@@ -139,8 +139,8 @@ cfx-tlb 为 TLB 管理部件，提供 TLB 无效化服务。
 
 ```simrisc
 ; 设置 cfx-tlb 的 S-mode 异常向量，允许 S-mode 内核调用
-setrd   rd2, cfx5_s_mode_excp_handler
-cfx2rc  cfx5_s_mode_excp_vector, rd2
+setrd   rd2, cfx_tlb_s_mode_excp_handler
+cfx2rc  cfx_tlb_s_mode_excp_vector, rd2
 
 ; 允许 cfx-tlb 从 S-mode 触发（清除 global_cfx_mask 对应位）
 cfx2rd  cfx2_s_mode_global_cfx_mask, rd2
@@ -152,18 +152,18 @@ cfx2rc  cfx2_s_mode_global_cfx_mask, rd2
 异常入口处理——从 `excp_cause_info` 获取 trap 指令的 immu18 功能码并分发：
 
 ```simrisc
-cfx5_s_mode_excp_handler:
-    cfx2rd  cfx5_excp_cause_id, rd2
+cfx_tlb_s_mode_excp_handler:
+    cfx2rd  cfx_tlb_excp_cause_id, rd2
     setrd   rd3, 1                                 ; CFXTRAP (1<<0)
-    brne    rd2, rd3, cfx5_unknown
+    brne    rd2, rd3, cfx_tlb_unknown
 
-    cfx2rd  cfx5_excp_cause_info, rd2              ; 获取 trap 指令编码
+    cfx2rd  cfx_tlb_excp_cause_info, rd2              ; 获取 trap 指令编码
     setrd   rd3, 0x3FFFF                            ; 掩码提取 immu18（低 18 位）
     and     rd2, rd2, rd3
     setrd   rd3, 0
-    breq    rd2, rd3, cfx5_invalidate              ; func 0
+    breq    rd2, rd3, cfx_tlb_invalidate              ; func 0
 
-cfx5_unknown:
+cfx_tlb_unknown:
     escape cfx5, 1                                ; 未知功能码，直接返回
 ```
 
@@ -172,7 +172,7 @@ cfx5_unknown:
 分发后的功能实现——通过 cfx_tlb_control 触发操作，cfx_tlb_addr_start/size 指定地址范围：
 
 ```simrisc
-cfx5_invalidate:
+cfx_tlb_invalidate:
     ; rb16 = start, rd16 = size（由调用方通过 trap 传入）
     cfx2rc  cfx_tlb_addr_size, rd16
     setrd   rd2, rb16                               ; rb→rd 中转（cfx2rc 源操作数须为 rd）

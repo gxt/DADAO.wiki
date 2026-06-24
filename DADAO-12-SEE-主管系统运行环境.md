@@ -218,8 +218,8 @@ A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新
 | ctx7-ctx15 | reserved | 保留，未定义。trap/escape/ctxld/ctxst/ctx2rd/ctx2rc 指定该上下文时触发 ILLI 异常 |
 | ctx16 | hart management | Hart 管理，提供 hart ID 和本地计数 |
 | ctx17 | last level cache | 最后一级缓存管理，跨 hart 共享 |
-| ctx18 | memory management | 存储器管理，定义物理存储器的属性和存储序 |
-| ctx19 | timer/counter | 定时器/计数器，提供本地定时器和看门狗 |
+| ctx18 | physical memory management | 物理存储器管理，定义物理存储器的属性和存储序 |
+| ctx19 | timer/counter | 定时器/计数器，提供本地定时器 |
 | ctx20-ctx61 | reserved | 保留，未定义。trap/escape/ctxld/ctxst/ctx2rd/ctx2rc 指定该上下文时触发 ILLI 异常 |
 | ctx62 | uart | 串口控制器，最多支持32个UART |
 | ctx63 | power management | 电源管理，支持halt/poweroff |
@@ -457,11 +457,11 @@ TLB 操作的目标集合由 `tlb_addr_start[47:42]` 指定，集合内的 VA �
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
-| 8 | 0 | hart id | ctx16_hart_id | — | RO | 硬件设置，hart 编号（0-based） |
-| 8 | 2 | cycle lo | ctx16_cycle_lo | 0 | RO | 本地周期数低64位 |
-| 8 | 3 | cycle hi | ctx16_cycle_hi | 0 | RO | 本地周期数高64位 |
-| 8 | 4 | insn lo | ctx16_insn_lo | 0 | RO | 指令计数低64位 |
-| 8 | 5 | insn hi | ctx16_insn_hi | 0 | RO | 指令计数高64位 |
+| 8 | 0 | hart id | ctx_hart_hart_id | — | RO | 硬件设置，hart 编号（0-based） |
+| 8 | 2 | cycle lo | ctx_hart_cycle_lo | 0 | RO | 本地周期数低64位 |
+| 8 | 3 | cycle hi | ctx_hart_cycle_hi | 0 | RO | 本地周期数高64位 |
+| 8 | 4 | insn lo | ctx_hart_insn_lo | 0 | RO | 指令计数低64位 |
+| 8 | 5 | insn hi | ctx_hart_insn_hi | 0 | RO | 指令计数高64位 |
 
 **异常原因表**
 
@@ -480,8 +480,8 @@ TLB 操作的目标集合由 `tlb_addr_start[47:42]` 指定，集合内的 VA �
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
-| 8 | 0 | llc exist | ctx17_llc_exist | — | RO | 硬件设置，指示是否有 LLC |
-| 8 | 8 | llc ctrl | ctx17_llc_ctrl | 0 | WO | bit0=invalid all LLC |
+| 8 | 0 | llc exist | ctx_llc_exist | — | RO | 硬件设置，指示是否有 LLC |
+| 8 | 8 | llc ctrl | ctx_llc_ctrl | 0 | WO | bit0=invalid all LLC |
 
 **异常原因表**
 
@@ -491,7 +491,7 @@ TLB 操作的目标集合由 `tlb_addr_start[47:42]` 指定，集合内的 VA �
 | `1 << 1`   | CTXMEM   | 访问核内地址空间故障 | 否 | 访存地址         |
 | `1 << 2`   | CTXREG   | 非法上下文寄存器访问 | 否 | 指令编码         |
 
-### ctx18 - memory management
+### ctx18 - physical memory management
 
 ctx7 管理物理存储器（Physical Memory, PM）区域，最多支持 64 个不连续 PM 区域。PM 仅指普通 DRAM 存储器，与 device 或 MMIO 无关——device 的存储空间由各设备上下文环境自行管理。
 
@@ -499,10 +499,10 @@ ctx7 管理物理存储器（Physical Memory, PM）区域，最多支持 64 个�
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
-| 8 | 0 | pm exist | ctx18_pm_exist | — | RO | 硬件设置，指示PM区域是否存在 |
-| 12 | 0-63 | pm start | ctx18_pm_start[0..63] | 0 | RW | PM区域起始物理地址 |
-| 13 | 0-63 | pm size | ctx18_pm_size[0..63] | 0 | RW | PM区域大小（0=未使用） |
-| 14 | 0-63 | pm attr | ctx18_pm_attr[0..63] | 0 | RW | bit0=prefetchable，bit1=coherent |
+| 8 | 0 | phymem exist | ctx_phymem_exist | — | RO | 硬件设置，指示PM区域是否存在 |
+| 12 | 0-63 | phymem start | ctx_phymem_start[0..63] | 0 | RW | PM区域起始物理地址 |
+| 13 | 0-63 | phymem size | ctx_phymem_size[0..63] | 0 | RW | PM区域大小（0=未使用） |
+| 14 | 0-63 | phymem attr | ctx_phymem_attr[0..63] | 0 | RW | bit0=prefetchable，bit1=coherent |
 
 多个 PM 区域可以不连续。若区域地址重叠，按编号小的优先级高。硬件访问物理地址时，按 PM 编号从 0 开始匹配，匹配到的第一个区域的属性决定该访问的行为（预取策略、Cache 一致性等）。
 
@@ -522,14 +522,10 @@ ctx7 管理物理存储器（Physical Memory, PM）区域，最多支持 64 个�
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
-| 9 | 0 | watchdog pending | ctx19_watchdog_pending | 0 | RW | 待处理看门狗中断源，写0清位 |
-| 9 | 1 | watchdog mask | ctx19_watchdog_mask | — | RW | 看门狗掩码，0=可触发，1=屏蔽 |
-| 9 | 7 | watchdog ctrl | ctx19_watchdog_ctrl | 0 | RW | bit0=enable，bit1=mode，bit2=dir |
-| 9 | 8-15 | watchdog regs | ctx19_watchdog_regs[0..7] | 0 | RW | 看门狗计数器 |
-| 10 | 0 | timer pending | ctx19_timer_pending | 0 | RW | 待处理定时器中断源，写0清位 |
-| 10 | 1 | timer mask | ctx19_timer_mask | — | RW | 定时器掩码，0=可触发，1=屏蔽 |
-| 10 | 7 | timer ctrl | ctx19_timer_ctrl | 0 | RW | bit0=enable，bit1=mode，bit2=dir |
-| 10 | 8-15 | timer regs | ctx19_timer_regs[0..7] | 0 | RW | 定时器计数器 |
+| 10 | 0 | timer pending | ctx_timer_pending | 0 | RW | 待处理定时器中断源，写0清位 |
+| 10 | 1 | timer mask | ctx_timer_mask | — | RW | 定时器掩码，0=可触发，1=屏蔽 |
+| 10 | 7 | timer ctrl | ctx_timer_ctrl | 0 | RW | bit0=enable，bit1=mode，bit2=dir |
+| 10 | 8-15 | timer regs | ctx_timer_regs[0..7] | 0 | RW | 定时器计数器 |
 
 **异常原因表**
 
@@ -538,7 +534,6 @@ ctx7 管理物理存储器（Physical Memory, PM）区域，最多支持 64 个�
 | `1 << 0`   | CTXTRAP     | 功能调用      | 否 |
 | `1 << 1`   | CTXMEM      | 访问核内地址空间故障 | 否 |
 | `1 << 2`   | CTXREG      | 非法上下文寄存器访问 | 否 |
-| `1 << 9`   | WATCHDOG    | 本地看门狗     | 可 |
 | `1 << 10`  | TIMER       | 本地定时器     | 可 |
 
 ### ctx62 - uart

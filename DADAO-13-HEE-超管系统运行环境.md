@@ -55,10 +55,10 @@ ctx2rc  ctx2_h_mode_cg_reg_deleg, rd2
 ctx2rc  ctx_ptw_h_mode_cg_reg_deleg, rd2
 ctx2rc  ctx_tlb_h_mode_cg_reg_deleg, rd2
 ctx2rc  ctx_cache_h_mode_cg_reg_deleg, rd2
-ctx2rc  ctx16_h_mode_cg_reg_deleg, rd2
-ctx2rc  ctx17_h_mode_cg_reg_deleg, rd2
-ctx2rc  ctx18_h_mode_cg_reg_deleg, rd2
-ctx2rc  ctx19_h_mode_cg_reg_deleg, rd2
+ctx2rc  ctx_hart_h_mode_cg_reg_deleg, rd2
+ctx2rc  ctx_llc_h_mode_cg_reg_deleg, rd2
+ctx2rc  ctx_phymem_h_mode_cg_reg_deleg, rd2
+ctx2rc  ctx_timer_h_mode_cg_reg_deleg, rd2
 ctx2rc  ctx62_h_mode_cg_reg_deleg, rd2
 ctx2rc  ctx63_h_mode_cg_reg_deleg, rd2
 

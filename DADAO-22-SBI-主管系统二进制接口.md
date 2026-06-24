@@ -225,7 +225,7 @@ ctx17 为最后一级缓存管理部件，跨 hart 共享。
 |--------|------|------|------|
 | 0 | SBI_LLC_INVALID | — | 无效化所有 LLC |
 
-## 8. 存储器管理（ctx18）
+## 8. 物理存储器管理（ctx18）
 
 ctx18 为存储器管理部件，S-mode 可查询 H-mode 固件设置的物理存储器区域配置。
 
@@ -249,8 +249,8 @@ ctx19 为定时器/计数器，提供定时器服务。
 
 ```simrisc
 ; 设置 ctx19 的 S-mode 异常向量
-setrd   rd2, ctx19_s_mode_excp_handler
-ctx2rc  ctx19_s_mode_excp_vector, rd2
+setrd   rd2, ctx_timer_s_mode_excp_handler
+ctx2rc  ctx_timer_s_mode_excp_vector, rd2
 
 ; 允许 ctx19 从 S-mode 触发
 ctx2rd  ctx2_s_mode_global_ctx_mask, rd2
@@ -262,55 +262,51 @@ ctx2rc  ctx2_s_mode_global_ctx_mask, rd2
 异常入口处理：
 
 ```simrisc
-ctx19_s_mode_excp_handler:
-    ctx2rd  ctx19_excp_cause_id, rd2
+ctx_timer_s_mode_excp_handler:
+    ctx2rd  ctx_timer_excp_cause_id, rd2
 
     ; CTXTRAP (1<<0) → SBI 功能调用
     setrd   rd3, 1
-    breq    rd2, rd3, ctx19_trap_dispatch
+    breq    rd2, rd3, ctx_timer_trap_dispatch
 
-    ; WATCHDOG (1<<9) → 看门狗中断
     setrd   rd3, 512
-    breq    rd2, rd3, ctx19_watchdog
 
     ; TIMER (1<<10) → 定时器中断
     setrd   rd3, 1024
-    breq    rd2, rd3, ctx19_timer
+    breq    rd2, rd3, ctx_timer_int
 
-ctx19_unknown:
+ctx_timer_unknown:
     escape  ctx19, 1
 
-ctx19_trap_dispatch:
-    ctx2rd  ctx19_excp_cause_info, rd2
+ctx_timer_trap_dispatch:
+    ctx2rd  ctx_timer_excp_cause_info, rd2
     setrd   rd3, 0x3FFFF                            ; 掩码提取 immu18
     and     rd2, rd2, rd3
     setrd   rd3, 0
-    breq    rd2, rd3, ctx19_set_timer               ; func 0
+    breq    rd2, rd3, ctx_timer_set_timer               ; func 0
     setrd   rd3, 1
-    breq    rd2, rd3, ctx19_get_time                ; func 1
+    breq    rd2, rd3, ctx_timer_get_time                ; func 1
     escape  ctx19, 1
 ```
 
 ### 内部实现代码
 
 ```simrisc
-ctx19_set_timer:
+ctx_timer_set_timer:
     ; rd16 = timeout（调用方传入）
     ; 写入计数值，设置为递减 one-shot 模式并启动
-    ctx2rc  ctx19_timer_regs[0], rd16
+    ctx2rc  ctx_timer_regs[0], rd16
     setrd   rd2, 1                                      ; bit0=enable, bit1=one-shot, bit2=decrement
-    ctx2rc  ctx19_timer_ctrl, rd2
+    ctx2rc  ctx_timer_ctrl, rd2
     escape  ctx19, 1
 
-ctx19_get_time:
-    ctx2rd  ctx19_cycle_lo, rd31                    ; 返回值在 rd31
+ctx_timer_get_time:
+    ctx2rd  ctx_hart_cycle_lo, rd31                    ; 返回值在 rd31
     escape  ctx19, 1
 
-ctx19_watchdog:
-    ; 处理看门狗中断
     escape  ctx19, 0
 
-ctx19_timer:
+ctx_timer_int:
     ; 处理定时器中断
     escape  ctx19, 0
 ```

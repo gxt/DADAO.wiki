@@ -178,9 +178,9 @@ A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新
 
 操作系统在切换进程时须执行以下步骤：
 
-1. 通过 cfx5 将旧进程的 PTBR 对应 TLB 集合 invalid（`tlb_addr_start[47:42]` = 旧 PTBR 编号，`tlb_addr_size` = 2^42）
-2. 通过 cfx4 设置新进程的 PTBR（`SBI_SET_PTBR`）
-3. 通过 cfx5 使能新 PTBR 的 TLB（设置 `cfx_tlb_enable` 对应位置 1）
+1. 通过 cfx-tlb 将旧进程的 PTBR 对应 TLB 集合 invalid（`tlb_addr_start[47:42]` = 旧 PTBR 编号，`tlb_addr_size` = 2^42）
+2. 通过 cfx-ptw 设置新进程的 PTBR（`SBI_SET_PTBR`）
+3. 通过 cfx-tlb 使能新 PTBR 的 TLB（设置 `cfx_tlb_enable` 对应位置 1）
 4. 保存和恢复暂存寄存器（cg6）
 
 #### 1.2.6 异常检查优先级
@@ -230,7 +230,7 @@ A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新
 所有资源管理都在某个核芯功能扩展中进行，因此，异常的进入和退出也都隶属于某个核芯功能扩展。
 
 - 指令执行过程中，核芯触发的同步异常，根据指令执行时的运行模式，分别由 cfx0-cfx3 进行异常处理
-- 地址转换过程中，地址转换部件触发的异常，由 cfx4 进行异常处理
+- 地址转换过程中，地址转换部件触发的异常，由 cfx-ptw 进行异常处理
 - 外部中断触发的异常，根据中断源，分别由相应的核芯功能扩展进行处理
 
 多核系统中各资源的作用域：
@@ -371,7 +371,7 @@ cg8-cg63 为专有寄存器设计，不同的核芯功能扩展设计规范不�
 | `1 << 11`  | RASOF   | RAS上溢     | 否 | 准备压栈的返回地址                   |
 | `1 << 12`  | RASUF   | RAS下溢     | 否 | 全零（无效）                      |
 
-### cfx4 - page table walker
+### cfx-ptw - page table walker
 
 **专有寄存器表**
 
@@ -409,7 +409,7 @@ cg8-cg63 为专有寄存器设计，不同的核芯功能扩展设计规范不�
 | `1 << 22`  | DGPFTRAP | 数据读写普通页小页缺失 | 否 | 读写地址         |
 | `1 << 23`  | DSPFTRAP | 数据读写超页小页缺失 | 否 | 读写地址         |
 
-### cfx5 - TLB management
+### cfx-tlb - TLB management
 
 **专有寄存器表**
 
@@ -433,7 +433,7 @@ TLB 操作的目标集合由 `tlb_addr_start[47:42]` 指定，集合内的 VA �
 | `1 << 1`   | CFXMEM   | 访问核内地址空间故障 | 否 | 访存地址         |
 | `1 << 2`   | CFXREG   | 非法核芯功能扩展寄存器访问 | 否 | 指令编码         |
 
-### cfx6 - cache organization
+### cfx-cache - cache organization
 
 **专有寄存器表**
 
@@ -452,9 +452,9 @@ TLB 操作的目标集合由 `tlb_addr_start[47:42]` 指定，集合内的 VA �
 | `1 << 2`   | CFXREG   | 非法核芯功能扩展寄存器访问 | 否 | 指令编码         |
 
 
-### cfx16 - hart management
+### cfx-hart - hart management
 
-管理独立的指令流水线（hart）。多核时每个 hart 有独立的 cfx16。
+管理独立的指令流水线（hart）。多核时每个 hart 有独立的 cfx-hart。
 
 **专有寄存器表**
 
@@ -475,7 +475,7 @@ TLB 操作的目标集合由 `tlb_addr_start[47:42]` 指定，集合内的 VA �
 | `1 << 2`   | CFXREG   | 非法核芯功能扩展寄存器访问 | 否 | 指令编码         |
 | `1 << 8`   | IPI       | 核间中断      | 可 |                  |
 
-### cfx17 - last level cache
+### cfx-llc - last level cache
 
 最后一级缓存（LLC）管理，跨 hart 共享。
 
@@ -494,7 +494,7 @@ TLB 操作的目标集合由 `tlb_addr_start[47:42]` 指定，集合内的 VA �
 | `1 << 1`   | CFXMEM   | 访问核内地址空间故障 | 否 | 访存地址         |
 | `1 << 2`   | CFXREG   | 非法核芯功能扩展寄存器访问 | 否 | 指令编码         |
 
-### cfx18 - physical memory management
+### cfx-phymem - physical memory management
 
 cfx7 管理物理存储器（Physical Memory, PM）区域，最多支持 64 个不连续 PM 区域。PM 仅指普通 DRAM 存储器，与 device 或 MMIO 无关——device 的存储空间由各设备核芯功能扩展自行管理。
 
@@ -519,7 +519,7 @@ cfx7 管理物理存储器（Physical Memory, PM）区域，最多支持 64 个�
 
 > shareability、inner/outer cacheability 等进阶属性留待多核 SMP 阶段再定义。当前单核 MVP 仅需 prefetchable 和 coherent 位即可满足。
 
-### cfx19 - timer/counter
+### cfx-timer - timer/counter
 
 **专有寄存器表**
 
@@ -539,7 +539,7 @@ cfx7 管理物理存储器（Physical Memory, PM）区域，最多支持 64 个�
 | `1 << 2`   | CFXREG      | 非法核芯功能扩展寄存器访问 | 否 |
 | `1 << 10`  | TIMER       | 本地定时器     | 可 |
 
-### cfx62 - uart
+### cfx-uart - uart
 
 **专有寄存器表**
 
@@ -567,7 +567,7 @@ UART寄存器的读写操作通过 `cfx2rd`/`cfx2rc` 指令完成。若寄存器
 | ...        | ...     | ...        | 可 |                  |
 | `1 << 63`  | UART31  | UART31中断   | 可 |                  |
 
-### cfx63 - power management
+### cfx-power - power management
 
 **专有寄存器表**
 
@@ -589,7 +589,7 @@ UART寄存器的读写操作通过 `cfx2rd`/`cfx2rc` 指令完成。若寄存器
 
 ## 5. 异常进入与异常退出
 
-trap 指令可以在任意运行模式下执行，陷入到任意已定义核芯功能扩展中。若 ctxN 为 reserved 核芯功能扩展（cfx8-15、cfx20-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 U-mode/J-mode 直接进入 cfx3-cfx63 的核芯功能扩展，则需要在这些核芯功能扩展的 TRAP 处理中，检查 `cfxN_excp_prev_run_mode`，如果异常前的运行模式为 U-mode/J-mode，则可按非法指令进行处理。
+trap 指令可以在任意运行模式下执行，陷入到任意已定义核芯功能扩展中。若 ctxN 为 reserved 核芯功能扩展（cfx8-15、cfx20-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 U-mode/J-mode 直接进入 cfx3-cfx-power 的核芯功能扩展，则需要在这些核芯功能扩展的 TRAP 处理中，检查 `cfxN_excp_prev_run_mode`，如果异常前的运行模式为 U-mode/J-mode，则可按非法指令进行处理。
 
 escape/cfxld/cfxst/cfx2rd/cfx2rc 指令同理：若 ctxN 为 reserved 核芯功能扩展，均触发 ILLI 异常。
 
@@ -604,7 +604,7 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
 1. **确定核芯功能扩展**：
    - Trap/escape/cfxld/cfxst/cfx2rd/cfx2rc 指令触发的异常：根据指令的 ctxN 参数作为目标核芯功能扩展；若 ctxN 为 reserved 核芯功能扩展（cfx8-15、cfx20-61），则触发 ILLI 异常，进入 cfx0-cfx3
    - 其它指令执行触发的同步异常：根据发生异常前的运行模式（U-mode/J-mode/S-mode/H-mode）分别判断进入 cfx0/cfx1/cfx2/cfx3 核芯功能扩展
-   - 访存触发的同步异常（页缺失/权限等 MMU 异常）：判断应进入 cfx4 核芯功能扩展
+   - 访存触发的同步异常（页缺失/权限等 MMU 异常）：判断应进入 cfx-ptw 核芯功能扩展
    - CFXMEM（核内地址空间非法访问，仅在对应 PTBR 未开启时触发）：根据核内地址高 6 位 bits[47:42] 指定的 ctxN 作为目标核芯功能扩展
    - 异步中断：根据中断源判断进入对应的核芯功能扩展
 2. **判断是否为不可屏蔽异常**：检查 `cfxN_excp_cause_nonmaskable` 对应位，若置1则该异常不可屏蔽，跳过步骤3-5直接进入步骤6
@@ -647,7 +647,7 @@ elif mem_access:
     if cause == CFXMEM:                         // 核内地址空间异常 → addr[47:42]
         temp_cfx_num  <= addr[47:42]
     else:
-        temp_cfx_num  <= 4                      // MMU异常 → cfx4
+        temp_cfx_num  <= 4                      // MMU异常 → cfx-ptw
 else:
     temp_cfx_num          <= intr_ctx               // 异步中断 → 硬件固定路由
 

@@ -109,14 +109,14 @@ cfx2_probe_ctx:
 ; 获取 SBI 版本
 trap    cfx2, SBI_GET_VERSION
 
-; 探测 cfx16 的功能
+; 探测 cfx-hart 的功能
 setrd   rd16, 16
 trap    cfx2, SBI_PROBE_CFX
 ```
 
-## 3. 地址转换（cfx4）
+## 3. 地址转换（cfx-ptw）
 
-cfx4 为地址转换部件，管理页表和 PTBR。
+cfx-ptw 为地址转换部件，管理页表和 PTBR。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
@@ -127,9 +127,9 @@ cfx4 为地址转换部件，管理页表和 PTBR。
 | 4 | SBI_SET_PTE | rd16 = level, rd17 = idx, rb16 = pte | — | 设置 level 页表（1=L1, 2=L2）中第 idx 个 PTE |
 | 5 | SBI_VA2PA | rb16 = va | rd31 = pa | 将虚拟地址翻译为物理地址。成功时 rd31 >= 0 为物理地址，失败时 rd31 < 0 为错误码 |
 
-## 4. TLB管理（cfx5）
+## 4. TLB管理（cfx-tlb）
 
-cfx5 为 TLB 管理部件，提供 TLB 无效化服务。
+cfx-tlb 为 TLB 管理部件，提供 TLB 无效化服务。
 
 | immu18 | 名称 | 入参 | 说明 |
 |--------|------|------|------|
@@ -138,11 +138,11 @@ cfx5 为 TLB 管理部件，提供 TLB 无效化服务。
 ### 初始化
 
 ```simrisc
-; 设置 cfx5 的 S-mode 异常向量，允许 S-mode 内核调用
+; 设置 cfx-tlb 的 S-mode 异常向量，允许 S-mode 内核调用
 setrd   rd2, cfx5_s_mode_excp_handler
 cfx2rc  cfx5_s_mode_excp_vector, rd2
 
-; 允许 cfx5 从 S-mode 触发（清除 global_cfx_mask 对应位）
+; 允许 cfx-tlb 从 S-mode 触发（清除 global_cfx_mask 对应位）
 cfx2rd  cfx2_s_mode_global_cfx_mask, rd2
 setrd   rd3, ~(1<<5)
 and     rd2, rd2, rd3
@@ -164,7 +164,7 @@ cfx5_s_mode_excp_handler:
     breq    rd2, rd3, cfx5_invalidate              ; func 0
 
 cfx5_unknown:
-    escape  cfx5, 1                                ; 未知功能码，直接返回
+    escape cfx5, 1                                ; 未知功能码，直接返回
 ```
 
 ### 内部实现代码
@@ -179,7 +179,7 @@ cfx5_invalidate:
     cfx2rc  cfx_tlb_addr_start, rd2
     setrd   rd2, 1 << 1                              ; bit1 = invalid tlb by addr range
     cfx2rc  cfx_tlb_control, rd2
-    escape  cfx5, 1
+    escape cfx5, 1
 ```
 
 ### 功能调用示例
@@ -190,17 +190,17 @@ cfx5_invalidate:
 ; 使虚拟地址 addr 对应的 64K 区域 TLB 表项无效
 setrb   rb16, addr
 setrd   rd16, 65536                              ; 64K
-trap    cfx5, SBI_TLB_INVALIDATE
+trap    cfx-tlb, SBI_TLB_INVALIDATE
 
 ; 使对应 ptbr 的所有 TLB 表项无效
 setrb   rb16, 0
 setrd   rd16, 2^42                               ; 集合内全部 VA 空间
-trap    cfx5, SBI_TLB_INVALIDATE
+trap    cfx-tlb, SBI_TLB_INVALIDATE
 ```
 
-## 5. Cache管理（cfx6）
+## 5. Cache管理（cfx-cache）
 
-cfx6 为 Cache 管理部件，提供 I-Cache 和 D-Cache 的无效化和刷新。
+cfx-cache 为 Cache 管理部件，提供 I-Cache 和 D-Cache 的无效化和刷新。
 
 | immu18 | 名称 | 入参 | 说明 |
 |--------|------|------|------|
@@ -208,26 +208,26 @@ cfx6 为 Cache 管理部件，提供 I-Cache 和 D-Cache 的无效化和刷新�
 | 1 | SBI_CACHE_DC_INVALID | — | 无效化所有 D-Cache |
 | 2 | SBI_CACHE_DC_FLUSH | — | 刷新所有 D-Cache（写回脏数据后无效化） |
 
-## 6. Hart管理（cfx16）
+## 6. Hart管理（cfx-hart）
 
-cfx16 为 Hart 管理部件，提供 hart ID 和本地计数。
+cfx-hart 为 Hart 管理部件，提供 hart ID 和本地计数。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
 | 0 | SBI_HART_GET_ID | — | rd31 = id | 返回当前 hart 编号 |
 
 
-## 7. LLC管理（cfx17）
+## 7. LLC管理（cfx-llc）
 
-cfx17 为最后一级缓存管理部件，跨 hart 共享。
+cfx-llc 为最后一级缓存管理部件，跨 hart 共享。
 
 | immu18 | 名称 | 入参 | 说明 |
 |--------|------|------|------|
 | 0 | SBI_LLC_INVALID | — | 无效化所有 LLC |
 
-## 8. 物理存储器管理（cfx18）
+## 8. 物理存储器管理（cfx-phymem）
 
-cfx18 为存储器管理部件，S-mode 可查询 H-mode 固件设置的物理存储器区域配置。
+cfx-phymem 为存储器管理部件，S-mode 可查询 H-mode 固件设置的物理存储器区域配置。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
@@ -236,9 +236,9 @@ cfx18 为存储器管理部件，S-mode 可查询 H-mode 固件设置的物理�
 | 2 | SBI_MEM_GET_PM_SIZE | rd16 = idx | rd31 = size | 查询第 idx 个 PM 区域的大小 |
 | 3 | SBI_MEM_GET_PM_ATTR | rd16 = idx | rd31 = attr | 查询第 idx 个 PM 区域的属性 |
 
-## 9. 定时器/计数器（cfx19）
+## 9. 定时器/计数器（cfx-timer）
 
-cfx19 为定时器/计数器，提供定时器服务。
+cfx-timer 为定时器/计数器，提供定时器服务。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
@@ -248,11 +248,11 @@ cfx19 为定时器/计数器，提供定时器服务。
 ### 初始化
 
 ```simrisc
-; 设置 cfx19 的 S-mode 异常向量
+; 设置 cfx-timer 的 S-mode 异常向量
 setrd   rd2, cfx_timer_s_mode_excp_handler
 cfx2rc  cfx_timer_s_mode_excp_vector, rd2
 
-; 允许 cfx19 从 S-mode 触发
+; 允许 cfx-timer 从 S-mode 触发
 cfx2rd  cfx2_s_mode_global_cfx_mask, rd2
 setrd   rd3, ~(1<<16)
 and     rd2, rd2, rd3
@@ -276,7 +276,7 @@ cfx_timer_s_mode_excp_handler:
     breq    rd2, rd3, cfx_timer_int
 
 cfx_timer_unknown:
-    escape  cfx19, 1
+    escape cfx19, 1
 
 cfx_timer_trap_dispatch:
     cfx2rd  cfx_timer_excp_cause_info, rd2
@@ -286,7 +286,7 @@ cfx_timer_trap_dispatch:
     breq    rd2, rd3, cfx_timer_set_timer               ; func 0
     setrd   rd3, 1
     breq    rd2, rd3, cfx_timer_get_time                ; func 1
-    escape  cfx19, 1
+    escape cfx19, 1
 ```
 
 ### 内部实现代码
@@ -298,17 +298,17 @@ cfx_timer_set_timer:
     cfx2rc  cfx_timer_regs[0], rd16
     setrd   rd2, 1                                      ; bit0=enable, bit1=one-shot, bit2=decrement
     cfx2rc  cfx_timer_ctrl, rd2
-    escape  cfx19, 1
+    escape cfx19, 1
 
 cfx_timer_get_time:
     cfx2rd  cfx_hart_cycle_lo, rd31                    ; 返回值在 rd31
-    escape  cfx19, 1
+    escape cfx19, 1
 
-    escape  cfx19, 0
+    escape cfx19, 0
 
 cfx_timer_int:
     ; 处理定时器中断
-    escape  cfx19, 0
+    escape cfx19, 0
 ```
 
 ### 功能调用示例
@@ -319,15 +319,15 @@ cfx_timer_int:
 
 ; 设置定时器在 timeout 周期后触发
 setrd   rd16, timeout
-trap    cfx19, SBI_SET_TIMER
+trap    cfx-timer, SBI_SET_TIMER
 
 ; 读取当前周期计数
-trap    cfx19, SBI_GET_TIME
+trap    cfx-timer, SBI_GET_TIME
 ; 返回值在 rd31
 
-## 10. 串口控制台（cfx62）
+## 10. 串口控制台（cfx-uart）
 
-cfx62 为 UART 控制器，提供控制台输入输出。
+cfx-uart 为 UART 控制器，提供控制台输入输出。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
@@ -339,11 +339,11 @@ cfx62 为 UART 控制器，提供控制台输入输出。
 ### 初始化
 
 ```simrisc
-; 设置 cfx62 的 S-mode 异常向量
+; 设置 cfx-uart 的 S-mode 异常向量
 setrd   rd2, cfx_uart_s_mode_excp_handler
 cfx2rc  cfx_uart_s_mode_excp_vector, rd2
 
-; 允许 cfx62 从 S-mode 触发
+; 允许 cfx-uart 从 S-mode 触发
 cfx2rd  cfx2_s_mode_global_cfx_mask, rd2
 setrd   rd3, ~(1<<62)
 and     rd2, rd2, rd3
@@ -364,7 +364,7 @@ cfx_uart_s_mode_excp_handler:
     ; 通过 uart_pending 寄存器判断具体中断源并处理
     cfx2rd  cfx_uart_pending, rd3
     ; 此处根据 pending 位处理对应 UART
-    escape  cfx62, 0
+    escape cfx62, 0
 
 cfx_uart_trap_dispatch:
     cfx2rd  cfx_uart_excp_cause_info, rd2
@@ -380,7 +380,7 @@ cfx_uart_trap_dispatch:
     breq    rd2, rd3, cfx_uart_read                    ; func 3
 
 cfx_uart_unknown:
-    escape  cfx62, 1
+    escape cfx62, 1
 ```
 
 ### 内部实现代码
@@ -389,24 +389,24 @@ cfx_uart_unknown:
 cfx_uart_putchar:
     ; rd16 = ch（调用方传入）
     cfx2rc  cfx_uart_uart0_regs[0], rd16              ; 写 UART 发送寄存器
-    escape  cfx62, 1
+    escape cfx62, 1
 
 cfx_uart_getchar:
     ; 从 UART 接收寄存器读取字符
     cfx2rd  cfx_uart_uart0_regs[1], rd31
-    escape  cfx62, 1
+    escape cfx62, 1
 
 cfx_uart_write:
     ; rb16 = buf, rd16 = len
     ; 循环写入 len 字节（此处省略循环实现）
     setrd   rd31, 0
-    escape  cfx62, 1
+    escape cfx62, 1
 
 cfx_uart_read:
     ; rb16 = buf, rd16 = len
     ; 循环读取 len 字节（此处省略循环实现）
     setrd   rd31, 0
-    escape  cfx62, 1
+    escape cfx62, 1
 ```
 
 ### 功能调用示例
@@ -419,16 +419,16 @@ cfx_uart_read:
 
 ; 写入字符 'A'
 setrd   rd16, 65
-trap    cfx62, SBI_CONSOLE_PUTCHAR
+trap    cfx-uart, SBI_CONSOLE_PUTCHAR
 
 ; 读取字符
-trap    cfx62, SBI_CONSOLE_GETCHAR
+trap    cfx-uart, SBI_CONSOLE_GETCHAR
 ; 返回值在 rd31
 ```
 
-## 11. 系统控制（cfx63）
+## 11. 系统控制（cfx-power）
 
-cfx63 为电源管理，提供关机和重启服务。cfx63 需要 H-mode 权限操作 `power_ctrl` 寄存器，固件应将其 `switch_run_mode` 配置为 H-mode。
+cfx-power 为电源管理，提供关机和重启服务。cfx-power 需要 H-mode 权限操作 `power_ctrl` 寄存器，固件应将其 `switch_run_mode` 配置为 H-mode。
 
 | immu18 | 名称 | 入参 | 说明 |
 |--------|------|------|------|
@@ -439,11 +439,11 @@ cfx63 为电源管理，提供关机和重启服务。cfx63 需要 H-mode 权限
 ### 初始化
 
 ```simrisc
-; 设置 cfx63 的 S-mode 异常向量
+; 设置 cfx-power 的 S-mode 异常向量
 setrd   rd2, cfx_power_s_mode_excp_handler
 cfx2rc  cfx_power_s_mode_excp_vector, rd2
 
-; 允许 cfx63 从 S-mode 触发（清除 global_cfx_mask 对应位）
+; 允许 cfx-power 从 S-mode 触发（清除 global_cfx_mask 对应位）
 cfx2rd  cfx2_s_mode_global_cfx_mask, rd2
 setrd   rd3, ~(1<<63)
 and     rd2, rd2, rd3
@@ -473,7 +473,7 @@ cfx_power_s_mode_excp_handler:
     breq    rd2, rd3, cfx_power_soft_reset
 
 cfx_power_unknown:
-    escape  cfx63, 1
+    escape cfx63, 1
 
 cfx_power_trap_dispatch:
     cfx2rd  cfx_power_excp_cause_info, rd2
@@ -485,7 +485,7 @@ cfx_power_trap_dispatch:
     breq    rd2, rd3, cfx_power_hard_reset              ; func 1
     setrd   rd3, 2
     breq    rd2, rd3, cfx_power_soft_reset              ; func 2
-    escape  cfx63, 1
+    escape cfx63, 1
 ```
 
 ### 内部实现代码
@@ -512,13 +512,13 @@ cfx_power_soft_reset:
 #define SBI_SYSTEM_SOFT_RESET   2
 
 ; 关闭系统电源
-trap    cfx63, SBI_SYSTEM_SHUTDOWN
+trap    cfx-power, SBI_SYSTEM_SHUTDOWN
 
 ; 硬复位
-trap    cfx63, SBI_SYSTEM_HARD_RESET
+trap    cfx-power, SBI_SYSTEM_HARD_RESET
 
 ; 软复位
-trap    cfx63, SBI_SYSTEM_SOFT_RESET
+trap    cfx-power, SBI_SYSTEM_SOFT_RESET
 ```
 
 ## 12. 代码示例

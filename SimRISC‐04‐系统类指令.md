@@ -88,7 +88,7 @@ cfx2rc  cfx63_power_ctrl, rd2      ; 将rd2写入ctx63的power control寄存器
 
 ; 等价的标准写法
 cfx2rd  cfx0, 5, 3, rd2
-cfx2rc  cfx63, 8, 1, rd2
+cfx2rc  cfx-power, 8, 1, rd2
 ```
 
 这种简化写法使代码更具可读性，程序员无需记忆每个寄存器的cg和rc编号，直接通过寄存器名称即可定位目标寄存器。

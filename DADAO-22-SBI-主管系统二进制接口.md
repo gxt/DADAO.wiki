@@ -4,11 +4,11 @@
 
 SBI 定义不同核芯功能扩展之间的功能调用。大部分功能调用在同一运行模式（主管模式）进行，仅少数需要访问特权硬件资源的服务才会提升到 H-mode 执行。
 
-`trap ctxN, immu18` 中 ctxN 即为服务提供者，immu18 为功能编号。每个核芯功能扩展独立提供一组功能，按照实际需求进行调用。
+`trap cfxN, immu18` 中 cfxN 即为服务提供者，immu18 为功能编号。每个核芯功能扩展独立提供一组功能，按照实际需求进行调用。
 
 ## 1. 调用约定
 
-**发起与返回**：调用方执行 `trap ctxN, immu18` 陷入目标核芯功能扩展；被调方通过 `escape ctxN, 1` 返回，跳转到 trap 指令的下一条指令（`excp_cause_ip + 4`）。
+**发起与返回**：调用方执行 `trap cfxN, immu18` 陷入目标核芯功能扩展；被调方通过 `escape cfxN, 1` 返回，跳转到 trap 指令的下一条指令（`excp_cause_ip + 4`）。
 
 **参数传递**：与 ABI 传参规范一致。
 
@@ -80,7 +80,7 @@ cfx2_s_mode_excp_handler:
     setrd   rd3, 0
     breq    rd2, rd3, cfx2_get_version              ; func 0
     setrd   rd3, 1
-    breq    rd2, rd3, cfx2_probe_ctx                ; func 1
+    breq    rd2, rd3, cfx2_probe_cfx                ; func 1
 
 cfx2_unknown:
     escape  cfx2, 1
@@ -93,7 +93,7 @@ cfx2_get_version:
     setrd   rd31, 0x00000001                        ; v0.1
     escape  cfx2, 1
 
-cfx2_probe_ctx:
+cfx2_probe_cfx:
     ; rd16 = cfx（调用方传入）
     ; 根据硬件实现返回目标 cfx 的功能位图
     setrd   rd31, 0                                 ; 占位
@@ -530,11 +530,11 @@ cfx0-cfx3 为运行模式 monitor，配置方式同上（设置异常向量 + �
 ```simrisc
 ; ===== 系统初始化 =====
 os_init:
-    ; 设置ctx0的U-mode异常向量（从U-mode陷入时跳转到ctx0_u_mode_excp_handler）
+    ; 设置cfx0的U-mode异常向量（从U-mode陷入时跳转到cfx0_u_mode_excp_handler）
     setrd   rd2, cfx0_u_mode_excp_handler
     cfx2rc  cfx0_u_mode_excp_vector, rd2
 
-    ; 允许ctx0从U-mode触发ctx2
+    ; 允许cfx0从U-mode触发cfx2
     cfx2rd  cfx2_u_mode_global_cfx_mask, rd2
     setrd   rd3, ~(1<<0)
     and     rd2, rd2, rd3
@@ -562,4 +562,4 @@ syscall_handler、illi_handler、fpexcp_handler 等具体处理函数由操作�
 
 ## 13. 扩展
 
-新增硬件核芯功能扩展时，按其 ctxN 在本文档中新增对应章节，定义 immu18 功能码表即可。保留 immu18 值 0x3FFFF（最大）用于将来可能的 "SBI 协议版本协商" 功能。
+新增硬件核芯功能扩展时，按其 cfxN 在本文档中新增对应章节，定义 immu18 功能码表即可。保留 immu18 值 0x3FFFF（最大）用于将来可能的 "SBI 协议版本协商" 功能。

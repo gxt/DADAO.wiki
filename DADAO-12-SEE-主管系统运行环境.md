@@ -48,7 +48,7 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
 
 **第二步：TLB 查找**
 
-- 若 `ctx5_tlb_enable` 对应位置 1，则查 TLB。以 `VA[47:42]` 选择对应 TLB 集合，集合内以 L1 index（`VA[41:29]`）作为索引键。
+- 若 `ctx_tlb_enable` 对应位置 1，则查 TLB。以 `VA[47:42]` 选择对应 TLB 集合，集合内以 L1 index（`VA[41:29]`）作为索引键。
 - 若 TLB 命中且权限符合，则跳过第三步（页表步进），直接进入第四步（形成最终物理地址）。
 - 若 TLB 未命中，则继续执行第三步。步进完成后将结果填入对应集合的 TLB。
 
@@ -88,7 +88,7 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
 
 **第二步：TLB 查找**
 
-- 若 `ctx5_tlb_enable` 对应位置 1，则查 TLB。以 `VA[47:42]` 选择对应 TLB 集合，集合内以 L1 index（`VA[41:29]`）和 L2 index（`VA[28:16]`）作为索引键。
+- 若 `ctx_tlb_enable` 对应位置 1，则查 TLB。以 `VA[47:42]` 选择对应 TLB 集合，集合内以 L1 index（`VA[41:29]`）和 L2 index（`VA[28:16]`）作为索引键。
 - 若 TLB 命中且权限符合，则跳过第三步（页表步进），直接进入第四步（形成最终物理地址）。
 - 若 TLB 未命中，则继续执行第三步。步进完成后将结果填入对应集合的 TLB。
 
@@ -180,7 +180,7 @@ A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新
 
 1. 通过 ctx5 将旧进程的 PTBR 对应 TLB 集合 invalid（`tlb_addr_start[47:42]` = 旧 PTBR 编号，`tlb_addr_size` = 2^42）
 2. 通过 ctx4 设置新进程的 PTBR（`SBI_SET_PTBR`）
-3. 通过 ctx5 使能新 PTBR 的 TLB（设置 `ctx5_tlb_enable` 对应位置 1）
+3. 通过 ctx5 使能新 PTBR 的 TLB（设置 `ctx_tlb_enable` 对应位置 1）
 4. 保存和恢复暂存寄存器（cg6）
 
 #### 1.2.6 异常检查优先级
@@ -242,53 +242,53 @@ A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新
 
 cg0-cg7 为共有寄存器设计，不同的上下文环境设计规范相同。`X-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享此类寄存器。
 
-### U-mode 寄存器
+### user mode 寄存器
 
-每个上下文环境中针对用户模式（U-mode）有以下5个寄存器（cg=0）：
-
-| cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
-|----|----|---------|---------|--------|------|------|
-| 0 | 1 | U-mode global ctx mask | ctxN_u_mode_global_ctx_mask | 全1 | RW | 全局上下文环境掩码，0=可触发，1=屏蔽 |
-| 0 | 8 | U-mode switch run mode | ctxN_u_mode_switch_run_mode | 2 (S-mode) | RW | 从U-mode陷入时切换的运行模式 |
-| 0 | 9 | U-mode switch ctx mask | ctxN_u_mode_switch_ctx_mask | 全1 | RW | 从U-mode陷入时采用的异常掩码，0=可触发，1=屏蔽 |
-| 0 | 10 | U-mode excp vector | ctxN_u_mode_excp_vector | 0 | RW | 从U-mode陷入时的异常向量入口地址 |
-| 0 | 11 | U-mode excp cause mask | ctxN_u_mode_excp_cause_mask | 全1 | RW | U-mode异常原因掩码，0=可触发，1=屏蔽 |
-
-`U-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
-
-为支持用户程序通过系统调用陷入操作系统内核，硬件应至少支持 `ctx0_u_mode_*` 这一组寄存器或 `ctx2_u_mode_*` 这一组寄存器。
-
-### J-mode 寄存器
-
-J-mode 为受限用户模式监狱，MVP 阶段与 U-mode 行为一致。受限规则（如禁止指令、二阶段翻译等）留待后续版本定义。
-
-每个上下文环境中针对监狱模式（J-mode）有以下5个寄存器（cg=1）：
+每个上下文环境中针对用户模式（user）有以下5个寄存器（cg=0）：
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
-| 1 | 1 | J-mode global ctx mask | ctxN_b_mode_global_ctx_mask | 全1 | RW | 全局上下文环境掩码，0=可触发，1=屏蔽 |
-| 1 | 8 | J-mode switch run mode | ctxN_b_mode_switch_run_mode | 2 (S-mode) | RW | 从J-mode陷入时切换的运行模式 |
-| 1 | 9 | J-mode switch ctx mask | ctxN_b_mode_switch_ctx_mask | 全1 | RW | 从J-mode陷入时采用的异常掩码，0=可触发，1=屏蔽 |
-| 1 | 10 | J-mode excp vector | ctxN_b_mode_excp_vector | 0 | RW | 从J-mode陷入时的异常向量入口地址 |
-| 1 | 11 | J-mode excp cause mask | ctxN_b_mode_excp_cause_mask | 全1 | RW | J-mode异常原因掩码，0=可触发，1=屏蔽 |
+| 0 | 1 | user global ctx mask | ctx_⟨name⟩_user_global_ctx_mask | 全1 | RW | 全局上下文环境掩码，0=可触发，1=屏蔽 |
+| 0 | 8 | user switch run mode | ctx_⟨name⟩_user_switch_run_mode | 2 (S-mode) | RW | 从U-mode陷入时切换的运行模式 |
+| 0 | 9 | user switch ctx mask | ctx_⟨name⟩_user_switch_ctx_mask | 全1 | RW | 从U-mode陷入时采用的异常掩码，0=可触发，1=屏蔽 |
+| 0 | 10 | user excp vector | ctx_⟨name⟩_user_excp_vector | 0 | RW | 从U-mode陷入时的异常向量入口地址 |
+| 0 | 11 | user excp mask | ctx_⟨name⟩_user_excp_cause_mask | 全1 | RW | U-mode异常原因掩码，0=可触发，1=屏蔽 |
 
-`J-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
+`user global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
 
-### S-mode 寄存器
+为支持用户程序通过系统调用陷入操作系统内核，硬件应至少支持 `ctx_umon_user_*` 这一组寄存器或 `ctx_smon_user_*` 这一组寄存器。
 
-每个上下文环境中针对主管模式（S-mode）有以下5个寄存器（cg=2）：
+### jail mode 寄存器
+
+jail mode 为受限用户模式，MVP 阶段与 user mode 行为一致。受限规则（如禁止指令、二阶段翻译等）留待后续版本定义。
+
+每个上下文环境中针对监狱模式（jail）有以下5个寄存器（cg=1）：
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
-| 2 | 1 | S-mode global ctx mask | ctxN_s_mode_global_ctx_mask | 全1 | RW | 全局上下文环境掩码，0=可触发，1=屏蔽 |
-| 2 | 8 | S-mode switch run mode | ctxN_s_mode_switch_run_mode | 2 (S-mode) | RW | 从S-mode陷入时切换的运行模式 |
-| 2 | 9 | S-mode switch ctx mask | ctxN_s_mode_switch_ctx_mask | 全1 | RW | 从S-mode陷入时采用的异常掩码，0=可触发，1=屏蔽 |
-| 2 | 10 | S-mode excp vector | ctxN_s_mode_excp_vector | 0 | RW | 从S-mode陷入时的异常向量入口地址 |
-| 2 | 11 | S-mode excp cause mask | ctxN_s_mode_excp_cause_mask | 全1 | RW | S-mode异常原因掩码，0=可触发，1=屏蔽 |
+| 1 | 1 | jail global ctx mask | ctx_⟨name⟩_jail_global_ctx_mask | 全1 | RW | 全局上下文环境掩码，0=可触发，1=屏蔽 |
+| 1 | 8 | jail switch run mode | ctx_⟨name⟩_jail_switch_run_mode | 2 (supv) | RW | 从jail陷入时切换的运行模式 |
+| 1 | 9 | jail switch ctx mask | ctx_⟨name⟩_jail_switch_ctx_mask | 全1 | RW | 从jail陷入时采用的异常掩码，0=可触发，1=屏蔽 |
+| 1 | 10 | jail excp vector | ctx_⟨name⟩_jail_excp_vector | 0 | RW | 从jail陷入时的异常向量入口地址 |
+| 1 | 11 | jail excp mask | ctx_⟨name⟩_jail_excp_cause_mask | 全1 | RW | 异常原因掩码，0=可触发，1=屏蔽 |
 
-`S-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
+`jail global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
 
-### H-mode 寄存器
+### supv mode 寄存器
+
+每个上下文环境中针对主管模式（supv）有以下5个寄存器（cg=2）：
+
+| cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
+|----|----|---------|---------|--------|------|------|
+| 2 | 1 | supv global ctx mask | ctx_⟨name⟩_supv_global_ctx_mask | 全1 | RW | 全局上下文环境掩码，0=可触发，1=屏蔽 |
+| 2 | 8 | supv switch run mode | ctx_⟨name⟩_supv_switch_run_mode | 2 (supv) | RW | 从supv陷入时切换的运行模式 |
+| 2 | 9 | supv switch ctx mask | ctx_⟨name⟩_supv_switch_ctx_mask | 全1 | RW | 从supv陷入时采用的异常掩码，0=可触发，1=屏蔽 |
+| 2 | 10 | supv excp vector | ctx_⟨name⟩_supv_excp_vector | 0 | RW | 从supv陷入时的异常向量入口地址 |
+| 2 | 11 | supv excp mask | ctx_⟨name⟩_supv_excp_cause_mask | 全1 | RW | 异常原因掩码，0=可触发，1=屏蔽 |
+
+`supv global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
+
+### hypv mode 寄存器
 
 H-mode 寄存器（cg=3）定义见 HEE 文档 §1。
 
@@ -412,11 +412,11 @@ cg8-cg63 为专有寄存器设计，不同的上下文环境设计规范不同�
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
-| 8 | 0 | tlb exist | ctx5_tlb_exist | — | RO | 硬件设置，指示对应VA空间是否有TLB |
-| 8 | 8 | tlb enable | ctx5_tlb_enable | 同 tlb_exist | RW | 软件配置，0=关闭，1=开启 |
-| 12 | 0 | tlb control | ctx5_tlb_control | 0 | WO | bit0=invalid all；bit1=invalid by addr range |
-| 12 | 2 | tlb addr start | ctx5_tlb_addr_start | 0 | RW | TLB操作的起始虚拟地址 |
-| 12 | 3 | tlb addr size | ctx5_tlb_addr_size | 64K | RW | TLB操作的地址范围大小 |
+| 8 | 0 | tlb exist | ctx_tlb_exist | — | RO | 硬件设置，指示对应VA空间是否有TLB |
+| 8 | 8 | tlb enable | ctx_tlb_enable | 同 tlb_exist | RW | 软件配置，0=关闭，1=开启 |
+| 12 | 0 | tlb control | ctx_tlb_control | 0 | WO | bit0=invalid all；bit1=invalid by addr range |
+| 12 | 2 | tlb addr start | ctx_tlb_addr_start | 0 | RW | TLB操作的起始虚拟地址 |
+| 12 | 3 | tlb addr size | ctx_tlb_addr_size | 64K | RW | TLB操作的地址范围大小 |
 
 TLB 按虚拟地址的 VA[47:42]（PTBR 索引）划分为 64 个独立集合，每个集合对应一个 PTBR 的 TLB 表项。硬件实现可简化集合数量，但必须与软件约定一致。
 
@@ -436,9 +436,9 @@ TLB 操作的目标集合由 `tlb_addr_start[47:42]` 指定，集合内的 VA �
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
-| 8 | 0 | cache exist | ctx6_cache_exist | — | RO | 硬件设置，指示对应VA空间是否有cache |
-| 8 | 8 | cache enable | ctx6_cache_enable | 同 cache_exist | RW | 软件配置，0=关闭，1=开启 |
-| 8 | 9 | cache ctrl | ctx6_cache_ctrl | 0 | WO | bit0=invalid icache；bit1=invalid dcache；bit2=flush dcache |
+| 8 | 0 | cache exist | ctx_cache_exist | — | RO | 硬件设置，指示对应VA空间是否有cache |
+| 8 | 8 | cache enable | ctx_cache_enable | 同 cache_exist | RW | 软件配置，0=关闭，1=开启 |
+| 8 | 9 | cache ctrl | ctx_cache_ctrl | 0 | WO | bit0=invalid icache；bit1=invalid dcache；bit2=flush dcache |
 
 **异常原因表**
 

@@ -169,16 +169,16 @@ ctx5_unknown:
 
 ### 内部实现代码
 
-分发后的功能实现——通过 ctx5_tlb_control 触发操作，ctx5_tlb_addr_start/size 指定地址范围：
+分发后的功能实现——通过 ctx_tlb_control 触发操作，ctx_tlb_addr_start/size 指定地址范围：
 
 ```simrisc
 ctx5_invalidate:
     ; rb16 = start, rd16 = size（由调用方通过 trap 传入）
-    ctx2rc  ctx5_tlb_addr_size, rd16
+    ctx2rc  ctx_tlb_addr_size, rd16
     setrd   rd2, rb16                               ; rb→rd 中转（ctx2rc 源操作数须为 rd）
-    ctx2rc  ctx5_tlb_addr_start, rd2
+    ctx2rc  ctx_tlb_addr_start, rd2
     setrd   rd2, 1 << 1                              ; bit1 = invalid tlb by addr range
-    ctx2rc  ctx5_tlb_control, rd2
+    ctx2rc  ctx_tlb_control, rd2
     escape  ctx5, 1
 ```
 

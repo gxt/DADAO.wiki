@@ -4,24 +4,24 @@
 
 本文档定义 DADAO 超管系统运行环境（Hypervisor Execution Environment, HEE）的体系结构规范。
 
-## 1. H-mode 寄存器
+## 1. hypv mode 寄存器
 
-每个上下文环境中针对超管模式（H-mode）有以下 6 个寄存器（cg=3）。这部分寄存器的读写，只有当前运行环境是 H-mode 时才能进行，否则触发非法指令异常。
+每个上下文环境中针对超管模式（hypv）有以下 6 个寄存器（cg=3）。这部分寄存器的读写，只有当前运行环境是 hypv 时才能进行，否则触发非法指令异常。
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
-| 3 | 1 | H-mode global ctx mask | ctxN_h_mode_global_ctx_mask | 全1 | RW | 全局上下文环境掩码，0=可触发，1=屏蔽 |
-| 3 | 8 | H-mode switch run mode | ctxN_h_mode_switch_run_mode | 3 (H-mode) | RW | 从H-mode陷入时切换的运行模式 |
-| 3 | 9 | H-mode switch ctx mask | ctxN_h_mode_switch_ctx_mask | 全1 | RW | 从H-mode陷入时采用的异常掩码，0=可触发，1=屏蔽 |
-| 3 | 10 | H-mode excp vector | ctxN_h_mode_excp_vector | 0 | RW | 从H-mode陷入时的异常向量入口地址 |
-| 3 | 11 | H-mode excp cause mask | ctxN_h_mode_excp_cause_mask | 全1 | RW | H-mode异常原因掩码，0=可触发，1=屏蔽 |
-| 3 | 12 | H-mode cg reg delegation | ctxN_h_mode_cg_reg_deleg | 全1 | RW | cg访问授权，bit=0时允许S-mode访问。bit3固定为1 |
+| 3 | 1 | hypv global ctx mask | ctx_⟨name⟩_hypv_global_ctx_mask | 全1 | RW | 全局上下文环境掩码，0=可触发，1=屏蔽 |
+| 3 | 8 | hypv switch run mode | ctx_⟨name⟩_hypv_switch_run_mode | 3 (hypv) | RW | 从hypv陷入时切换的运行模式 |
+| 3 | 9 | hypv switch ctx mask | ctx_⟨name⟩_hypv_switch_ctx_mask | 全1 | RW | 从hypv陷入时采用的异常掩码，0=可触发，1=屏蔽 |
+| 3 | 10 | hypv excp vector | ctx_⟨name⟩_hypv_excp_vector | 0 | RW | 从hypv陷入时的异常向量入口地址 |
+| 3 | 11 | hypv excp mask | ctx_⟨name⟩_hypv_excp_cause_mask | 全1 | RW | 异常原因掩码，0=可触发，1=屏蔽 |
+| 3 | 12 | hypv cg reg delegation | ctx_⟨name⟩_hypv_cg_reg_deleg | 全1 | RW | cg访问授权，bit=0时允许supv访问。bit3固定为1 |
 
-`H-mode global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
+`hypv global` 开头的寄存器为全局寄存器，即所有上下文环境共享同一个寄存器。
 
-## 2. ctx3 异常原因表
+## 2. hmon 异常原因表
 
-ctx3 为 H-mode monitor，处理 H-mode 下的同步异常。ctx3 上下文环境的寄存器的读写，只有当前运行环境是 H-mode 时才能进行，否则触发非法指令异常。
+hmon 为 hypv 下的同步异常处理上下文，处理 hypv 下的同步异常。hmon 上下文环境的寄存器的读写，只有当前运行环境是 hypv 时才能进行，否则触发非法指令异常。
 
 | excp cause id | 名称      | 触发条件      | 是否可屏蔽 | excp cause info                |
 | --------   | ------  | --------- | ---------- | ---------                   |
@@ -34,34 +34,35 @@ ctx3 为 H-mode monitor，处理 H-mode 下的同步异常。ctx3 上下文环�
 | `1 << 11`  | RASOF   | RAS上溢     | 否 | 准备压栈的返回地址                   |
 | `1 << 12`  | RASUF   | RAS下溢     | 否 | 全零（无效）                      |
 
-ctx0-ctx2 的异常原因编码与此表基本一致，在触发条件上有所区别。
+umon/jmon/smon 的异常原因编码与此表基本一致，在触发条件上有所区别。
 
 ## 3. 启动和硬件复位后的行为
 
 硬件复位后：
 
-1. 运行模式初始化为 H-mode，`inner_ctx_num` 初始化为 ctx63，`inner_ctx_mask` 初始化为全 1（当前运行掩码屏蔽所有上下文环境；可通过 trap 或 escape 流程更新）
+1. 运行模式初始化为 hypv，`inner_ctx_num` 初始化为 ctx63，`inner_ctx_mask` 初始化为全 1（当前运行掩码屏蔽所有上下文环境；可通过 trap 或 escape 流程更新）
 2. 所有 `global_ctx_mask` 初始化为全 1（所有上下文环境被屏蔽，无法触发异常）
-3. `inner_inst_pointer` 跳转到 ctx63 的 `H-mode_excp_vector` 指示的地址（初始值为 `0xffff_ffff_0000`，为 DDR 未初始化前硬件可直接执行指令的一段地址空间）
+3. `inner_inst_pointer` 跳转到 ctx63 的 `hypv_excp_vector` 指示的地址（初始值为 `0xffff_ffff_0000`，为 DDR 未初始化前硬件可直接执行指令的一段地址空间）
 
-H-mode 引导代码完成最小初始化后，通过 ctx63 切换到 S-mode：
+hypv 引导代码完成最小初始化后，通过 ctx63 切换到 supv：
 
 ```simrisc
-; 清除各 ctx 的 cg reg delegation，允许 S-mode 访问所有 cg（cg3 固定禁止）
+; 清除各 ctx 的 cg reg delegation，允许 supv 访问所有 cg（cg3 固定禁止）
 setrd   rd2, ~(1<<3)
 ctx2rc  ctx0_h_mode_cg_reg_deleg, rd2
 ctx2rc  ctx1_h_mode_cg_reg_deleg, rd2
 ctx2rc  ctx2_h_mode_cg_reg_deleg, rd2
-ctx2rc  ctx4_h_mode_cg_reg_deleg, rd2
-ctx2rc  ctx5_h_mode_cg_reg_deleg, rd2
-ctx2rc  ctx6_h_mode_cg_reg_deleg, rd2
-ctx2rc  ctx18_h_mode_cg_reg_deleg, rd2
+ctx2rc  ctx_ptw_h_mode_cg_reg_deleg, rd2
+ctx2rc  ctx_tlb_h_mode_cg_reg_deleg, rd2
+ctx2rc  ctx_cache_h_mode_cg_reg_deleg, rd2
 ctx2rc  ctx16_h_mode_cg_reg_deleg, rd2
+ctx2rc  ctx17_h_mode_cg_reg_deleg, rd2
+ctx2rc  ctx18_h_mode_cg_reg_deleg, rd2
 ctx2rc  ctx19_h_mode_cg_reg_deleg, rd2
 ctx2rc  ctx62_h_mode_cg_reg_deleg, rd2
 ctx2rc  ctx63_h_mode_cg_reg_deleg, rd2
 
-; 设置ctx63的excp_prev_run_mode为S-mode
+; 设置ctx63的excp_prev_run_mode为supv
 setrd   rd2, 2
 ctx2rc  ctx63_excp_prev_run_mode, rd2
 
@@ -69,11 +70,11 @@ ctx2rc  ctx63_excp_prev_run_mode, rd2
 setrd   rd2, -1
 ctx2rc  ctx63_excp_prev_ctx_mask, rd2
 
-; 设置excp_cause_ip为主管模式入口地址
+; 设置excp_cause_ip为supv入口物理地址
 setrd   rd2, target_addr
 ctx2rc  ctx63_excp_cause_ip, rd2
 
-; 执行 escape 跳转到主管模式入口，切换到主管模式
+; 执行 escape 跳转到 supv 入口，切换到 supv
 escape  ctx63, 0
 ```
 

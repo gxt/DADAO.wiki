@@ -21,13 +21,13 @@
 
 ## 2. hmon 异常原因表
 
-hmon 为 hypv 下的同步异常处理上下文，处理 hypv 下的同步异常。hmon 核芯功能扩展的寄存器的读写，只有当前运行环境是 hypv 时才能进行，否则触发非法指令异常。
+hmon 为 hypv 下的同步异常处理核芯功能扩展，处理 hypv 下的同步异常。hmon 核芯功能扩展的寄存器的读写，只有当前运行环境是 hypv 时才能进行，否则触发非法指令异常。
 
 | excp cause id | 名称      | 触发条件      | 是否可屏蔽 | excp cause info                |
 | --------   | ------  | --------- | ---------- | ---------                   |
 | `1 << 0`   | CFXTRAP | 功能调用      | 否 | 指令编码                        |
 | `1 << 1`   | CFXMEM  | 访问核内地址空间故障 | 否 | 访存地址                        |
-| `1 << 2`   | CFXREG  | 非法上下文寄存器访问 | 否 | 指令编码                        |
+| `1 << 2`   | CFXREG  | 非法核芯功能扩展寄存器访问 | 否 | 指令编码                        |
 | `1 << 8`   | ILLI    | 非法指令      | 否 | 指令编码                        |
 | `1 << 9`   | UNDI    | 未定义指令     | 否 | 指令编码                        |
 | `1 << 10`  | FPEXCP  | 浮点异常      | 可 | 异常结果（浮点运算部件给出，通常为qNaN或sNaN） |
@@ -66,7 +66,7 @@ cfx2rc  cfx_power_h_mode_cg_reg_deleg, rd2
 setrd   rd2, 2
 cfx2rc  cfx_power_excp_prev_run_mode, rd2
 
-; 设置excp_prev_cfx_mask为全1（不允许任何上下文发生异常）
+; 设置excp_prev_cfx_mask为全1（不允许任何核芯功能扩展发生异常）
 setrd   rd2, -1
 cfx2rc  cfx_power_excp_prev_cfx_mask, rd2
 

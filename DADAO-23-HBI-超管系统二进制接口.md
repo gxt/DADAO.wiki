@@ -2,9 +2,9 @@
 
 > **版本：0.1（草案）**——本文档为 HBI 设计的初始草案，后续会有较大更改。
 
-HBI 定义 H-mode（超管模式）上下文提供的功能调用，供 S-mode 内核或其它上下文请求需要 H-mode 权限的系统服务。
+HBI 定义 H-mode（超管模式）核芯功能扩展提供的功能调用，供 S-mode 内核或其它核芯功能扩展请求需要 H-mode 权限的系统服务。
 
-`trap ctxN, immu18` 中 ctxN 即为服务提供者，immu18 为功能编号。每个上下文独立提供一组功能，按照实际需求进行调用。
+`trap ctxN, immu18` 中 ctxN 即为服务提供者，immu18 为功能编号。每个核芯功能扩展独立提供一组功能，按照实际需求进行调用。
 
 ## 1. 调用约定
 
@@ -29,7 +29,7 @@ H-mode 引导代码完成最小初始化后，按以下流程将控制权移交 
 setrd   rd2, 2
 cfx2rc  cfx63_excp_prev_run_mode, rd2
 
-; 设置 excp_prev_cfx_mask 为全 1（不允许任何上下文发生异常）
+; 设置 excp_prev_cfx_mask 为全 1（不允许任何核芯功能扩展发生异常）
 setrd   rd2, -1
 cfx2rc  cfx63_excp_prev_cfx_mask, rd2
 

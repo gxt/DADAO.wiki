@@ -215,12 +215,12 @@ A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新
 | cfx4 | page table walker | 地址转换部件，管理页表 |
 | cfx5 | TLB management | TLB 管理，提供 TLB 刷新/无效化等操作 |
 | cfx6 | cache organization | Cache 管理，提供指令和数据 Cache 的控制 |
-| cfx7-cfx15 | reserved | 保留，未定义。trap/escape/cfxld/cfxst/cfx2rd/cfx2rc 指定该上下文时触发 ILLI 异常 |
+| cfx7-cfx15 | reserved | 保留，未定义。trap/escape/cfxld/cfxst/cfx2rd/cfx2rc 指定该核芯功能扩展时触发 ILLI 异常 |
 | cfx16 | hart management | Hart 管理，提供 hart ID 和本地计数 |
 | cfx17 | last level cache | 最后一级缓存管理，跨 hart 共享 |
 | cfx18 | physical memory management | 物理存储器管理，定义物理存储器的属性和存储序 |
 | cfx19 | timer/counter | 定时器/计数器，提供本地定时器 |
-| cfx20-cfx61 | reserved | 保留，未定义。trap/escape/cfxld/cfxst/cfx2rd/cfx2rc 指定该上下文时触发 ILLI 异常 |
+| cfx20-cfx61 | reserved | 保留，未定义。trap/escape/cfxld/cfxst/cfx2rd/cfx2rc 指定该核芯功能扩展时触发 ILLI 异常 |
 | cfx62 | uart | 串口控制器，最多支持32个UART |
 | cfx63 | power management | 电源管理，支持halt/poweroff |
 
@@ -312,7 +312,7 @@ H-mode 寄存器（cg=3）定义见 HEE 文档 §1。
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
 | 5 | 0 | excp prev run mode | cfxN_excp_prev_run_mode | 0 | RW | 异常前运行模式，硬件陷入时保存，软件可写 |
-| 5 | 1 | excp prev cfx mask | cfxN_excp_prev_cfx_mask | 0 | RW | 异常前上下文掩码，硬件陷入时保存，软件可写 |
+| 5 | 1 | excp prev cfx mask | cfxN_excp_prev_cfx_mask | 0 | RW | 异常前核芯功能扩展掩码，硬件陷入时保存，软件可写 |
 | 5 | 2 | excp cause id | cfxN_excp_cause_id | 0 | HW | 异常原因编号（one-hot），硬件在异常进入时写入 |
 | 5 | 3 | excp cause ip | cfxN_excp_cause_ip | 0 | RW | 异常发生前的指令指针，硬件陷入时保存，软件可写 |
 | 5 | 4 | excp cause info | cfxN_excp_cause_info | 0 | HW | 发生异常的辅助信息 |
@@ -332,7 +332,7 @@ H-mode 寄存器（cg=3）定义见 HEE 文档 §1。
 
 ### 内部存储（SRAM）
 
-每个核芯功能扩展可根据自身需求实现零个或多个内部存储块（SRAM），用于 cfxld/cfxst 指令在内存与上下文内部之间的批量数据传输。
+每个核芯功能扩展可根据自身需求实现零个或多个内部存储块（SRAM），用于 cfxld/cfxst 指令在内存与核芯功能扩展内部之间的批量数据传输。
 
 - 内部存储块的数量与每块大小由各核芯功能扩展的硬件实现决定，与暂存寄存器（cg6）无关联。
 - 每块为一段连续的字节可寻址空间，大小按 64 字节对齐。
@@ -349,7 +349,7 @@ H-mode 寄存器（cg=3）定义见 HEE 文档 §1。
 
 ## 4. 专有寄存器设计规范
 
-cg8-cg63 为专有寄存器设计，不同的核芯功能扩展设计规范不同。此外，不同上下文的异常编号不同，也在这部分分别说明。
+cg8-cg63 为专有寄存器设计，不同的核芯功能扩展设计规范不同。此外，不同核芯功能扩展的异常编号不同，也在这部分分别说明。
 
 ### cfx0-cfx3 - user/jail/supervisor/hypervisor monitor
 
@@ -361,7 +361,7 @@ cg8-cg63 为专有寄存器设计，不同的核芯功能扩展设计规范不�
 | --------   | ------  | --------- | ---------- | ---------                   |
 | `1 << 0`   | CFXTRAP | 功能调用      | 否 | 指令编码                        |
 | `1 << 1`   | CFXMEM  | 访问核内地址空间故障 | 否 | 访存地址                        |
-| `1 << 2`   | CFXREG   | 非法上下文寄存器访问 | 否 | 指令编码         |
+| `1 << 2`   | CFXREG   | 非法核芯功能扩展寄存器访问 | 否 | 指令编码         |
 | `1 << 8`   | ILLI    | 非法指令      | 否 | 指令编码                        |
 | `1 << 9`   | UNDI    | 未定义指令     | 否 | 指令编码                        |
 | `1 << 10`  | FPEXCP  | 浮点异常      | 可 | 异常结果（浮点运算部件给出，通常为qNaN或sNaN） |
@@ -389,7 +389,7 @@ cg8-cg63 为专有寄存器设计，不同的核芯功能扩展设计规范不�
 | --------   | ------ | --------- | ---------- | ---------    |
 | `1 << 0`   | CFXTRAP  | 功能调用      | 否 | 指令编码         |
 | `1 << 1`   | CFXMEM   | 访问核内地址空间故障 | 否 | 访存地址         |
-| `1 << 2`   | CFXREG   | 非法上下文寄存器访问 | 否 | 指令编码         |
+| `1 << 2`   | CFXREG   | 非法核芯功能扩展寄存器访问 | 否 | 指令编码         |
 | `1 << 8`   | NUPERM   | U-mode无权访问  | 否 | 访存地址         |
 | `1 << 9`   | NBPERM   | J-mode无权访问  | 否 | 访存地址         |
 | `1 << 10`  | NSPERM   | S-mode无权访问  | 否 | 访存地址         |
@@ -428,7 +428,7 @@ TLB 操作的目标集合由 `tlb_addr_start[47:42]` 指定，集合内的 VA �
 | --------   | ------ | --------- | ---------- | ---------    |
 | `1 << 0`   | CFXTRAP  | 功能调用      | 否 | 指令编码         |
 | `1 << 1`   | CFXMEM   | 访问核内地址空间故障 | 否 | 访存地址         |
-| `1 << 2`   | CFXREG   | 非法上下文寄存器访问 | 否 | 指令编码         |
+| `1 << 2`   | CFXREG   | 非法核芯功能扩展寄存器访问 | 否 | 指令编码         |
 
 ### cfx6 - cache organization
 
@@ -446,7 +446,7 @@ TLB 操作的目标集合由 `tlb_addr_start[47:42]` 指定，集合内的 VA �
 | --------   | ------ | --------- | ---------- | ---------    |
 | `1 << 0`   | CFXTRAP  | 功能调用      | 否 | 指令编码         |
 | `1 << 1`   | CFXMEM   | 访问核内地址空间故障 | 否 | 访存地址         |
-| `1 << 2`   | CFXREG   | 非法上下文寄存器访问 | 否 | 指令编码         |
+| `1 << 2`   | CFXREG   | 非法核芯功能扩展寄存器访问 | 否 | 指令编码         |
 
 
 ### cfx16 - hart management
@@ -469,7 +469,7 @@ TLB 操作的目标集合由 `tlb_addr_start[47:42]` 指定，集合内的 VA �
 | --------   | ------ | --------- | ---------- | ---------    |
 | `1 << 0`   | CFXTRAP  | 功能调用      | 否 | 指令编码         |
 | `1 << 1`   | CFXMEM   | 访问核内地址空间故障 | 否 | 访存地址         |
-| `1 << 2`   | CFXREG   | 非法上下文寄存器访问 | 否 | 指令编码         |
+| `1 << 2`   | CFXREG   | 非法核芯功能扩展寄存器访问 | 否 | 指令编码         |
 | `1 << 8`   | IPI       | 核间中断      | 可 |                  |
 
 ### cfx17 - last level cache
@@ -489,7 +489,7 @@ TLB 操作的目标集合由 `tlb_addr_start[47:42]` 指定，集合内的 VA �
 | --------   | ------ | --------- | ---------- | ---------    |
 | `1 << 0`   | CFXTRAP  | 功能调用      | 否 | 指令编码         |
 | `1 << 1`   | CFXMEM   | 访问核内地址空间故障 | 否 | 访存地址         |
-| `1 << 2`   | CFXREG   | 非法上下文寄存器访问 | 否 | 指令编码         |
+| `1 << 2`   | CFXREG   | 非法核芯功能扩展寄存器访问 | 否 | 指令编码         |
 
 ### cfx18 - physical memory management
 
@@ -512,7 +512,7 @@ cfx7 管理物理存储器（Physical Memory, PM）区域，最多支持 64 个�
 | --------   | ------ | --------- | ---------- | ---------    |
 | `1 << 0`   | CFXTRAP  | 功能调用      | 否 | 指令编码         |
 | `1 << 1`   | CFXMEM   | 访问核内地址空间故障 | 否 | 访存地址         |
-| `1 << 2`   | CFXREG   | 非法上下文寄存器访问 | 否 | 指令编码         |
+| `1 << 2`   | CFXREG   | 非法核芯功能扩展寄存器访问 | 否 | 指令编码         |
 
 > shareability、inner/outer cacheability 等进阶属性留待多核 SMP 阶段再定义。当前单核 MVP 仅需 prefetchable 和 coherent 位即可满足。
 
@@ -533,7 +533,7 @@ cfx7 管理物理存储器（Physical Memory, PM）区域，最多支持 64 个�
 | --------   | ------      | --------- | ---------- |
 | `1 << 0`   | CFXTRAP     | 功能调用      | 否 |
 | `1 << 1`   | CFXMEM      | 访问核内地址空间故障 | 否 |
-| `1 << 2`   | CFXREG      | 非法上下文寄存器访问 | 否 |
+| `1 << 2`   | CFXREG      | 非法核芯功能扩展寄存器访问 | 否 |
 | `1 << 10`  | TIMER       | 本地定时器     | 可 |
 
 ### cfx62 - uart
@@ -557,7 +557,7 @@ UART寄存器的读写操作通过 `cfx2rd`/`cfx2rc` 指令完成。若寄存器
 | --------   | ------  | --------- | ---------- | ---------       |
 | `1 << 0`   | CFXTRAP     | 功能调用      | 否 | 指令编码          |
 | `1 << 1`   | CFXMEM  | 访问核内地址空间故障 | 否 | 访存地址 |
-| `1 << 2`   | CFXREG  | 非法上下文寄存器访问 | 否 | 访存地址 |
+| `1 << 2`   | CFXREG  | 非法核芯功能扩展寄存器访问 | 否 | 访存地址 |
 | `1 << 32`  | UART0   | UART0中断    | 可 |                  |
 | `1 << 33`  | UART1   | UART1中断    | 可 |                  |
 | `1 << 34`  | UART2   | UART2中断    | 可 |                  |
@@ -579,16 +579,16 @@ UART寄存器的读写操作通过 `cfx2rd`/`cfx2rc` 指令完成。若寄存器
 | --------   | ------      | --------- | ---------- |
 | `1 << 0`   | CFXTRAP     | 功能调用      | 否 |
 | `1 << 1`   | CFXMEM      | 访问核内地址空间故障 | 否 |
-| `1 << 2`   | CFXREG      | 非法上下文寄存器访问 | 否 |
+| `1 << 2`   | CFXREG      | 非法核芯功能扩展寄存器访问 | 否 |
 | `1 << 8`   | POWEROFF    | 硬件关机      | 否 |
 | `1 << 9`   | HARD RESET  | 硬件重启      | 否 |
 | `1 << 10`  | SOFT RESET  | 软件重启      | 可 |
 
 ## 5. 异常进入与异常退出
 
-trap 指令可以在任意运行模式下执行，陷入到任意已定义核芯功能扩展中。若 ctxN 为 reserved 上下文（cfx8-15、cfx20-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 U-mode/J-mode 直接进入 cfx3-cfx63 的核芯功能扩展，则需要在这些核芯功能扩展的 TRAP 处理中，检查 `cfxN_excp_prev_run_mode`，如果异常前的运行模式为 U-mode/J-mode，则可按非法指令进行处理。
+trap 指令可以在任意运行模式下执行，陷入到任意已定义核芯功能扩展中。若 ctxN 为 reserved 核芯功能扩展（cfx8-15、cfx20-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 U-mode/J-mode 直接进入 cfx3-cfx63 的核芯功能扩展，则需要在这些核芯功能扩展的 TRAP 处理中，检查 `cfxN_excp_prev_run_mode`，如果异常前的运行模式为 U-mode/J-mode，则可按非法指令进行处理。
 
-escape/cfxld/cfxst/cfx2rd/cfx2rc 指令同理：若 ctxN 为 reserved 上下文，均触发 ILLI 异常。
+escape/cfxld/cfxst/cfx2rd/cfx2rc 指令同理：若 ctxN 为 reserved 核芯功能扩展，均触发 ILLI 异常。
 
 escape 指令的第一个参数会指定 ctxN，通常该参数应该和当前的核芯功能扩展编号相同，但是硬件实现并不检查其一致性，因此可以采用不同的核芯功能扩展编号，从而可以跳过多层核芯功能扩展的调用，直接跳到需要返回的指令指针。可以通过检查 `cfxN_trap_num + cfxN_excp_num` 是否与 `cfxN_escape_num` 相同，来判断是否有此类现象存在。
 
@@ -599,10 +599,10 @@ escape 指令的第一个参数会指定 ctxN，通常该参数应该和当前�
 X-mode（任意运行模式）下发生异常时，硬件自动执行以下操作序列：
 
 1. **确定核芯功能扩展**：
-   - Trap/escape/cfxld/cfxst/cfx2rd/cfx2rc 指令触发的异常：根据指令的 ctxN 参数作为目标上下文；若 ctxN 为 reserved 上下文（cfx8-15、cfx20-61），则触发 ILLI 异常，进入 cfx0-cfx3
+   - Trap/escape/cfxld/cfxst/cfx2rd/cfx2rc 指令触发的异常：根据指令的 ctxN 参数作为目标核芯功能扩展；若 ctxN 为 reserved 核芯功能扩展（cfx8-15、cfx20-61），则触发 ILLI 异常，进入 cfx0-cfx3
    - 其它指令执行触发的同步异常：根据发生异常前的运行模式（U-mode/J-mode/S-mode/H-mode）分别判断进入 cfx0/cfx1/cfx2/cfx3 核芯功能扩展
    - 访存触发的同步异常（页缺失/权限等 MMU 异常）：判断应进入 cfx4 核芯功能扩展
-   - CFXMEM（核内地址空间非法访问，仅在对应 PTBR 未开启时触发）：根据核内地址高 6 位 bits[47:42] 指定的 ctxN 作为目标上下文
+   - CFXMEM（核内地址空间非法访问，仅在对应 PTBR 未开启时触发）：根据核内地址高 6 位 bits[47:42] 指定的 ctxN 作为目标核芯功能扩展
    - 异步中断：根据中断源判断进入对应的核芯功能扩展
 2. **判断是否为不可屏蔽异常**：检查 `cfxN_excp_cause_nonmaskable` 对应位，若置1则该异常不可屏蔽，跳过步骤3-5直接进入步骤6
 3. **判断 inner_cfx_mask 是否屏蔽**：检查 `inner_cfx_mask` 第 ctxN 位，若为1则该核芯功能扩展被当前运行掩码屏蔽

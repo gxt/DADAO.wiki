@@ -59,20 +59,20 @@ ctx2rc  ctx_hart_h_mode_cg_reg_deleg, rd2
 ctx2rc  ctx_llc_h_mode_cg_reg_deleg, rd2
 ctx2rc  ctx_phymem_h_mode_cg_reg_deleg, rd2
 ctx2rc  ctx_timer_h_mode_cg_reg_deleg, rd2
-ctx2rc  ctx62_h_mode_cg_reg_deleg, rd2
-ctx2rc  ctx63_h_mode_cg_reg_deleg, rd2
+ctx2rc  ctx_uart_h_mode_cg_reg_deleg, rd2
+ctx2rc  ctx_power_h_mode_cg_reg_deleg, rd2
 
 ; 设置ctx63的excp_prev_run_mode为supv
 setrd   rd2, 2
-ctx2rc  ctx63_excp_prev_run_mode, rd2
+ctx2rc  ctx_power_excp_prev_run_mode, rd2
 
 ; 设置excp_prev_ctx_mask为全1（不允许任何上下文发生异常）
 setrd   rd2, -1
-ctx2rc  ctx63_excp_prev_ctx_mask, rd2
+ctx2rc  ctx_power_excp_prev_ctx_mask, rd2
 
 ; 设置excp_cause_ip为supv入口物理地址
 setrd   rd2, target_addr
-ctx2rc  ctx63_excp_cause_ip, rd2
+ctx2rc  ctx_power_excp_cause_ip, rd2
 
 ; 执行 escape 跳转到 supv 入口，切换到 supv
 escape  ctx63, 0

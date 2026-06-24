@@ -340,8 +340,8 @@ ctx62 为 UART 控制器，提供控制台输入输出。
 
 ```simrisc
 ; 设置 ctx62 的 S-mode 异常向量
-setrd   rd2, ctx62_s_mode_excp_handler
-ctx2rc  ctx62_s_mode_excp_vector, rd2
+setrd   rd2, ctx_uart_s_mode_excp_handler
+ctx2rc  ctx_uart_s_mode_excp_vector, rd2
 
 ; 允许 ctx62 从 S-mode 触发
 ctx2rd  ctx2_s_mode_global_ctx_mask, rd2
@@ -353,56 +353,56 @@ ctx2rc  ctx2_s_mode_global_ctx_mask, rd2
 异常入口处理：
 
 ```simrisc
-ctx62_s_mode_excp_handler:
-    ctx2rd  ctx62_excp_cause_id, rd2
+ctx_uart_s_mode_excp_handler:
+    ctx2rd  ctx_uart_excp_cause_id, rd2
 
     ; CTXTRAP (1<<0) → SBI 功能调用
     setrd   rd3, 1
-    breq    rd2, rd3, ctx62_trap_dispatch
+    breq    rd2, rd3, ctx_uart_trap_dispatch
 
     ; UART 中断（1<<32..63）
     ; 通过 uart_pending 寄存器判断具体中断源并处理
-    ctx2rd  ctx62_uart_pending, rd3
+    ctx2rd  ctx_uart_pending, rd3
     ; 此处根据 pending 位处理对应 UART
     escape  ctx62, 0
 
-ctx62_trap_dispatch:
-    ctx2rd  ctx62_excp_cause_info, rd2
+ctx_uart_trap_dispatch:
+    ctx2rd  ctx_uart_excp_cause_info, rd2
     setrd   rd3, 0x3FFFF
     and     rd2, rd2, rd3
     setrd   rd3, 0
-    breq    rd2, rd3, ctx62_putchar                 ; func 0
+    breq    rd2, rd3, ctx_uart_putchar                 ; func 0
     setrd   rd3, 1
-    breq    rd2, rd3, ctx62_getchar                 ; func 1
+    breq    rd2, rd3, ctx_uart_getchar                 ; func 1
     setrd   rd3, 2
-    breq    rd2, rd3, ctx62_write                   ; func 2
+    breq    rd2, rd3, ctx_uart_write                   ; func 2
     setrd   rd3, 3
-    breq    rd2, rd3, ctx62_read                    ; func 3
+    breq    rd2, rd3, ctx_uart_read                    ; func 3
 
-ctx62_unknown:
+ctx_uart_unknown:
     escape  ctx62, 1
 ```
 
 ### 内部实现代码
 
 ```simrisc
-ctx62_putchar:
+ctx_uart_putchar:
     ; rd16 = ch（调用方传入）
-    ctx2rc  ctx62_uart0_regs[0], rd16              ; 写 UART 发送寄存器
+    ctx2rc  ctx_uart_uart0_regs[0], rd16              ; 写 UART 发送寄存器
     escape  ctx62, 1
 
-ctx62_getchar:
+ctx_uart_getchar:
     ; 从 UART 接收寄存器读取字符
-    ctx2rd  ctx62_uart0_regs[1], rd31
+    ctx2rd  ctx_uart_uart0_regs[1], rd31
     escape  ctx62, 1
 
-ctx62_write:
+ctx_uart_write:
     ; rb16 = buf, rd16 = len
     ; 循环写入 len 字节（此处省略循环实现）
     setrd   rd31, 0
     escape  ctx62, 1
 
-ctx62_read:
+ctx_uart_read:
     ; rb16 = buf, rd16 = len
     ; 循环读取 len 字节（此处省略循环实现）
     setrd   rd31, 0
@@ -440,8 +440,8 @@ ctx63 为电源管理，提供关机和重启服务。ctx63 需要 H-mode 权限
 
 ```simrisc
 ; 设置 ctx63 的 S-mode 异常向量
-setrd   rd2, ctx63_s_mode_excp_handler
-ctx2rc  ctx63_s_mode_excp_vector, rd2
+setrd   rd2, ctx_power_s_mode_excp_handler
+ctx2rc  ctx_power_s_mode_excp_vector, rd2
 
 ; 允许 ctx63 从 S-mode 触发（清除 global_ctx_mask 对应位）
 ctx2rd  ctx2_s_mode_global_ctx_mask, rd2
@@ -453,55 +453,55 @@ ctx2rc  ctx2_s_mode_global_ctx_mask, rd2
 异常入口处理：
 
 ```simrisc
-ctx63_s_mode_excp_handler:
-    ctx2rd  ctx63_excp_cause_id, rd2
+ctx_power_s_mode_excp_handler:
+    ctx2rd  ctx_power_excp_cause_id, rd2
 
     ; CTXTRAP (1<<0) → SBI 功能调用
     setrd   rd3, 1
-    breq    rd2, rd3, ctx63_trap_dispatch
+    breq    rd2, rd3, ctx_power_trap_dispatch
 
     ; POWEROFF (1<<8) → 硬件关机
     setrd   rd3, 256
-    breq    rd2, rd3, ctx63_shutdown
+    breq    rd2, rd3, ctx_power_shutdown
 
     ; HARD RESET (1<<9) → 硬件硬复位
     setrd   rd3, 512
-    breq    rd2, rd3, ctx63_hard_reset
+    breq    rd2, rd3, ctx_power_hard_reset
 
     ; SOFT RESET (1<<10) → 软复位
     setrd   rd3, 1024
-    breq    rd2, rd3, ctx63_soft_reset
+    breq    rd2, rd3, ctx_power_soft_reset
 
-ctx63_unknown:
+ctx_power_unknown:
     escape  ctx63, 1
 
-ctx63_trap_dispatch:
-    ctx2rd  ctx63_excp_cause_info, rd2
+ctx_power_trap_dispatch:
+    ctx2rd  ctx_power_excp_cause_info, rd2
     setrd   rd3, 0x3FFFF                            ; 掩码提取 immu18
     and     rd2, rd2, rd3
     setrd   rd3, 0
-    breq    rd2, rd3, ctx63_shutdown                ; func 0
+    breq    rd2, rd3, ctx_power_shutdown                ; func 0
     setrd   rd3, 1
-    breq    rd2, rd3, ctx63_hard_reset              ; func 1
+    breq    rd2, rd3, ctx_power_hard_reset              ; func 1
     setrd   rd3, 2
-    breq    rd2, rd3, ctx63_soft_reset              ; func 2
+    breq    rd2, rd3, ctx_power_soft_reset              ; func 2
     escape  ctx63, 1
 ```
 
 ### 内部实现代码
 
 ```simrisc
-ctx63_shutdown:
+ctx_power_shutdown:
     setrd   rd2, 1                                  ; bit0 = 关机
-    ctx2rc  ctx63_power_ctrl, rd2                   ; 不返回
+    ctx2rc  ctx_power_ctrl, rd2                   ; 不返回
 
-ctx63_hard_reset:
+ctx_power_hard_reset:
     setrd   rd2, 2                                  ; bit1 = 硬复位
-    ctx2rc  ctx63_power_ctrl, rd2                   ; 不返回
+    ctx2rc  ctx_power_ctrl, rd2                   ; 不返回
 
-ctx63_soft_reset:
+ctx_power_soft_reset:
     setrd   rd2, 4                                  ; bit2 = 软复位
-    ctx2rc  ctx63_power_ctrl, rd2                   ; 不返回
+    ctx2rc  ctx_power_ctrl, rd2                   ; 不返回
 ```
 
 ### 功能调用示例

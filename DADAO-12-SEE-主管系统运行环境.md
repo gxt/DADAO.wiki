@@ -18,11 +18,11 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
 
 | ctxN      | 地址空间起始地址          | 地址空间大小          | regname |
 | --------  | ------      | --------- | ---------- |
-| 63        |  `0xffff_ffff_0000`       | 64KiB             | ctx63_h_mode_excp_vector |
+| 63        |  `0xffff_ffff_0000`       | 64KiB             | ctx_power_h_mode_excp_vector |
 
 说明：
 
-- ctx63_h_mode_excp_vector 为硬件复位后的启动地址，这部分地址空间可由 CPU 直接取指并执行
+- ctx_power_h_mode_excp_vector 为硬件复位后的启动地址，这部分地址空间可由 CPU 直接取指并执行
 - 对核内地址空间进行非法访问时，会触发对应上下文环境的 CTXMEM 异常
 
 ### 1.2 虚实地址转换
@@ -542,12 +542,12 @@ ctx7 管理物理存储器（Physical Memory, PM）区域，最多支持 64 个�
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
-| 8 | 0 | uart pending | ctx62_uart_pending | 0 | RW | 待处理UART中断源，写0清位 |
-| 8 | 1 | uart exist | ctx62_uart_exist | — | RO | 硬件设置，指示UART是否有效 |
-| 32 | 0-63 | uart0 regs | ctx62_uart0_regs[0..63] | — | RW | 参照硬件协议 |
-| 33 | 0-63 | uart1 regs | ctx62_uart1_regs[0..63] | — | RW | 参照硬件协议 |
+| 8 | 0 | uart pending | ctx_uart_pending | 0 | RW | 待处理UART中断源，写0清位 |
+| 8 | 1 | uart exist | ctx_uart_exist | — | RO | 硬件设置，指示UART是否有效 |
+| 32 | 0-63 | uart0 regs | ctx_uart_uart0_regs[0..63] | — | RW | 参照硬件协议 |
+| 33 | 0-63 | uart1 regs | ctx_uart_uart1_regs[0..63] | — | RW | 参照硬件协议 |
 | ... | ... | ... | ... | ... | ... | ... |
-| 63 | 0-63 | uart31 regs | ctx62_uart31_regs[0..63] | — | RW | 参照硬件协议 |
+| 63 | 0-63 | uart31 regs | ctx_uart_uart31_regs[0..63] | — | RW | 参照硬件协议 |
 
 UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。若寄存器的读写宽度为8位或16位，则单独分配一个64位寄存器号。
 
@@ -570,8 +570,8 @@ UART寄存器的读写操作通过 `ctx2rd`/`ctx2rc` 指令完成。若寄存器
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
-| 8 | 0 | pm pending | ctx63_pm_pending | 0 | RW | 待处理电源管理中断源，写0清位 |
-| 8 | 1 | power ctrl | ctx63_power_ctrl | 0 | WO | bit0=关机，bit1=硬复位，bit2=软复位 |
+| 8 | 0 | power pending | ctx_power_pending | 0 | RW | 待处理电源管理中断源，写0清位 |
+| 8 | 1 | power ctrl | ctx_power_ctrl | 0 | WO | bit0=关机，bit1=硬复位，bit2=软复位 |
 
 **异常原因表**
 

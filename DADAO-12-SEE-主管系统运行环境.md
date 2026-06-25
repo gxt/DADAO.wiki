@@ -94,6 +94,7 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
 **第二步：TLB 查找**
 
 - 若 `cfx_tlb_enable` 对应位置 1，则查 TLB。以 `VA[47:42]` 选择对应 TLB 集合，集合内以 L1 index（`VA[41:29]`）作为索引键。
+- TLB 命中时直接检查 PTE 中的 Fragment 位和 R/W/X 权限。Fragment 位为 0 触发对应 PFTRAP 异常，权限不符触发 NRPERM/NWPERM/NXPERM 异常。TLB 产生的这些异常属于 cfx-ptw 异常原因的子集，应通过调用 cfx-ptw 的功能来处理。
 - 若 TLB 命中且权限符合，则跳过第三步（页表步进），直接进入第四步（形成最终物理地址）。
 - 若 TLB 未命中，则继续执行第三步。步进完成后将结果填入对应集合的 TLB。
 
@@ -134,6 +135,7 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
 **第二步：TLB 查找**
 
 - 若 `cfx_tlb_enable` 对应位置 1，则查 TLB。以 `VA[47:42]` 选择对应 TLB 集合，集合内以 L1 index（`VA[41:29]`）和 L2 index（`VA[28:16]`）作为索引键。
+- TLB 命中时直接检查 PTE 中的 Fragment 位和 R/W/X 权限。Fragment 位为 0 触发对应 PFTRAP 异常，权限不符触发 NRPERM/NWPERM/NXPERM 异常。TLB 产生的这些异常属于 cfx-ptw 异常原因的子集，应通过调用 cfx-ptw 的功能来处理。
 - 若 TLB 命中且权限符合，则跳过第三步（页表步进），直接进入第四步（形成最终物理地址）。
 - 若 TLB 未命中，则继续执行第三步。步进完成后将结果填入对应集合的 TLB。
 
@@ -432,6 +434,15 @@ TLB 操作的目标集合由 `tlb_addr_start[47:42]` 指定，集合内的 VA �
 | `1 << 0`   | CFXTRAP  | 功能调用      | 否 | 指令编码         |
 | `1 << 1`   | CFXMEM   | 访问核内地址空间故障 | 否 | 访存地址         |
 | `1 << 2`   | CFXREG   | 非法核芯功能扩展寄存器访问 | 否 | 指令编码         |
+| `1 << 12`  | NXPERM   | 执行不可执行页   | 否 | 取指地址         |
+| `1 << 13`  | NWPERM   | 写不可写页     | 否 | 读写地址         |
+| `1 << 14`  | NRPERM   | 读不可读页     | 否 | 读写地址         |
+| `1 << 18`  | IGPFTRAP | 取指普通页小页缺失 | 否 | 取指地址         |
+| `1 << 19`  | ISPFTRAP | 取指超页小页缺失  | 否 | 取指地址         |
+| `1 << 22`  | DGPFTRAP | 数据读写普通页小页缺失 | 否 | 读写地址         |
+| `1 << 23`  | DSPFTRAP | 数据读写超页小页缺失 | 否 | 读写地址         |
+
+TLB 产生的上述异常是 cfx-ptw 异常原因的子集。TLB handler 应通过调用 cfx-ptw 的功能（如 SBI_VA2PA 等）来处理，并在 ptw 处理完成返回后，根据返回值对 TLB 表项执行相应的 invalid 或填充操作。
 
 ### cfx-cache - cache organization
 

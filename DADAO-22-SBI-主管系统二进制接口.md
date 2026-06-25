@@ -154,17 +154,46 @@ cfx2rc  cfx2_s_mode_global_cfx_mask, rd2
 ```simrisc
 cfx_tlb_s_mode_excp_handler:
     cfx2rd  cfx_tlb_excp_cause_id, rd2
-    setrd   rd3, 1                                 ; CFXTRAP (1<<0)
-    brne    rd2, rd3, cfx_tlb_unknown
 
-    cfx2rd  cfx_tlb_excp_cause_info, rd2              ; 获取 trap 指令编码
-    setrd   rd3, 0x3FFFF                            ; 掩码提取 immu18（低 18 位）
+    ; CFXTRAP (1<<0) → SBI 功能调用
+    setrd   rd3, 1
+    breq    rd2, rd3, cfx_tlb_trap_dispatch
+
+    ; 页表相关异常 → 委托 cfx-ptw 处理
+    setrd   rd3, 1<<12                               ; NXPERM
+    breq    rd2, rd3, cfx_tlb_ptw_delegate
+    setrd   rd3, 1<<13                               ; NWPERM
+    breq    rd2, rd3, cfx_tlb_ptw_delegate
+    setrd   rd3, 1<<14                               ; NRPERM
+    breq    rd2, rd3, cfx_tlb_ptw_delegate
+    setrd   rd3, 1<<18                               ; IGPFTRAP
+    breq    rd2, rd3, cfx_tlb_ptw_delegate
+    setrd   rd3, 1<<19                               ; ISPFTRAP
+    breq    rd2, rd3, cfx_tlb_ptw_delegate
+    setrd   rd3, 1<<22                               ; DGPFTRAP
+    breq    rd2, rd3, cfx_tlb_ptw_delegate
+    setrd   rd3, 1<<23                               ; DSPFTRAP
+    breq    rd2, rd3, cfx_tlb_ptw_delegate
+
+cfx_tlb_unknown:
+    escape cfx5, 1
+
+cfx_tlb_trap_dispatch:
+    cfx2rd  cfx_tlb_excp_cause_info, rd2
+    setrd   rd3, 0x3FFFF
     and     rd2, rd2, rd3
     setrd   rd3, 0
     breq    rd2, rd3, cfx_tlb_invalidate              ; func 0
+    escape cfx5, 1
 
-cfx_tlb_unknown:
-    escape cfx5, 1                                ; 未知功能码，直接返回
+cfx_tlb_ptw_delegate:
+    ; 委托 cfx-ptw 处理页表异常（通过 SBI_VA2PA）
+    ; rd16 包含引起异常的虚拟地址（由硬件写入 excp_cause_info）
+    cfx2rd  cfx_tlb_excp_cause_info, rd16
+    trap    cfx4, 5                                    ; SBI_VA2PA
+    ; 返回后 rd31 = 物理地址（>=0）或错误码（<0）
+    ; 根据结果决定 invalid 或填充 TLB（此处省略）
+    escape cfx5, 1
 ```
 
 ### 内部实现代码
@@ -181,6 +210,8 @@ cfx_tlb_invalidate:
     cfx2rc  cfx_tlb_control, rd2
     escape cfx5, 1
 ```
+
+页表异常委托处理（`cfx_tlb_ptw_delegate`）由 cfx-ptw 完成页表步进，cfx-tlb 根据返回结果 invalid 或填充对应 TLB 表项。
 
 ### 功能调用示例
 

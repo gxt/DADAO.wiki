@@ -56,44 +56,44 @@ cfx2 提供 SBI 版本查询和核芯功能扩展探测。
 
 ```simrisc
 ; 设置 cfx2 的 S-mode 异常向量
-setrd   rd2, cfx2_s_mode_excp_handler
-cfx2rc  cfx2_s_mode_excp_vector, rd2
+setrd   rd2, cfx_smon_supv_excp_handler
+cfx2rc  cfx_smon_supv_excp_vector, rd2
 
 ; 允许 cfx2 从 S-mode 触发
-cfx2rd  cfx2_s_mode_global_cfx_mask, rd2
+cfx2rd  cfx_smon_supv_global_cfx_mask, rd2
 setrd   rd3, ~(1<<2)
 and     rd2, rd2, rd3
-cfx2rc  cfx2_s_mode_global_cfx_mask, rd2
+cfx2rc  cfx_smon_supv_global_cfx_mask, rd2
 ```
 
 异常入口处理：
 
 ```simrisc
-cfx2_s_mode_excp_handler:
-    cfx2rd  cfx2_excp_cause_id, rd2
+cfx_smon_supv_excp_handler:
+    cfx2rd  cfx_smon_excp_cause_id, rd2
     setrd   rd3, 1                                 ; CFXTRAP (1<<0)
-    brne    rd2, rd3, cfx2_unknown
+    brne    rd2, rd3, cfx_smon_unknown
 
-    cfx2rd  cfx2_excp_cause_info, rd2
+    cfx2rd  cfx_smon_excp_cause_info, rd2
     setrd   rd3, 0x3FFFF
     and     rd2, rd2, rd3
     setrd   rd3, 0
-    breq    rd2, rd3, cfx2_get_version              ; func 0
+    breq    rd2, rd3, cfx_smon_get_version              ; func 0
     setrd   rd3, 1
-    breq    rd2, rd3, cfx2_probe_cfx                ; func 1
+    breq    rd2, rd3, cfx_smon_probe_cfx                ; func 1
 
-cfx2_unknown:
+cfx_smon_unknown:
     escape  cfx2, 1
 ```
 
 ### 内部实现代码
 
 ```simrisc
-cfx2_get_version:
+cfx_smon_get_version:
     setrd   rd31, 0x00000001                        ; v0.1
     escape  cfx2, 1
 
-cfx2_probe_cfx:
+cfx_smon_probe_cfx:
     ; rd16 = cfx（调用方传入）
     ; 根据硬件实现返回目标 cfx 的功能位图
     setrd   rd31, 0                                 ; 占位
@@ -139,20 +139,20 @@ cfx-tlb 为 TLB 管理部件，提供 TLB 无效化服务。
 
 ```simrisc
 ; 设置 cfx-tlb 的 S-mode 异常向量，允许 S-mode 内核调用
-setrd   rd2, cfx_tlb_s_mode_excp_handler
-cfx2rc  cfx_tlb_s_mode_excp_vector, rd2
+setrd   rd2, cfx_tlb_supv_excp_handler
+cfx2rc  cfx_tlb_supv_excp_vector, rd2
 
 ; 允许 cfx-tlb 从 S-mode 触发（清除 global_cfx_mask 对应位）
-cfx2rd  cfx2_s_mode_global_cfx_mask, rd2
+cfx2rd  cfx_smon_supv_global_cfx_mask, rd2
 setrd   rd3, ~(1<<5)
 and     rd2, rd2, rd3
-cfx2rc  cfx2_s_mode_global_cfx_mask, rd2
+cfx2rc  cfx_smon_supv_global_cfx_mask, rd2
 ```
 
 异常入口处理——从 `excp_cause_info` 获取 trap 指令的 immu18 功能码并分发：
 
 ```simrisc
-cfx_tlb_s_mode_excp_handler:
+cfx_tlb_supv_excp_handler:
     cfx2rd  cfx_tlb_excp_cause_id, rd2
 
     ; CFXTRAP (1<<0) → SBI 功能调用
@@ -280,20 +280,20 @@ cfx-timer 为定时器/计数器，提供定时器服务。
 
 ```simrisc
 ; 设置 cfx-timer 的 S-mode 异常向量
-setrd   rd2, cfx_timer_s_mode_excp_handler
-cfx2rc  cfx_timer_s_mode_excp_vector, rd2
+setrd   rd2, cfx_timer_supv_excp_handler
+cfx2rc  cfx_timer_supv_excp_vector, rd2
 
 ; 允许 cfx-timer 从 S-mode 触发
-cfx2rd  cfx2_s_mode_global_cfx_mask, rd2
+cfx2rd  cfx_smon_supv_global_cfx_mask, rd2
 setrd   rd3, ~(1<<16)
 and     rd2, rd2, rd3
-cfx2rc  cfx2_s_mode_global_cfx_mask, rd2
+cfx2rc  cfx_smon_supv_global_cfx_mask, rd2
 ```
 
 异常入口处理：
 
 ```simrisc
-cfx_timer_s_mode_excp_handler:
+cfx_timer_supv_excp_handler:
     cfx2rd  cfx_timer_excp_cause_id, rd2
 
     ; CFXTRAP (1<<0) → SBI 功能调用
@@ -371,20 +371,20 @@ cfx-uart 为 UART 控制器，提供控制台输入输出。
 
 ```simrisc
 ; 设置 cfx-uart 的 S-mode 异常向量
-setrd   rd2, cfx_uart_s_mode_excp_handler
-cfx2rc  cfx_uart_s_mode_excp_vector, rd2
+setrd   rd2, cfx_uart_supv_excp_handler
+cfx2rc  cfx_uart_supv_excp_vector, rd2
 
 ; 允许 cfx-uart 从 S-mode 触发
-cfx2rd  cfx2_s_mode_global_cfx_mask, rd2
+cfx2rd  cfx_smon_supv_global_cfx_mask, rd2
 setrd   rd3, ~(1<<62)
 and     rd2, rd2, rd3
-cfx2rc  cfx2_s_mode_global_cfx_mask, rd2
+cfx2rc  cfx_smon_supv_global_cfx_mask, rd2
 ```
 
 异常入口处理：
 
 ```simrisc
-cfx_uart_s_mode_excp_handler:
+cfx_uart_supv_excp_handler:
     cfx2rd  cfx_uart_excp_cause_id, rd2
 
     ; CFXTRAP (1<<0) → SBI 功能调用
@@ -471,20 +471,20 @@ cfx-power 为电源管理，提供关机和重启服务。cfx-power 需要 H-mod
 
 ```simrisc
 ; 设置 cfx-power 的 S-mode 异常向量
-setrd   rd2, cfx_power_s_mode_excp_handler
-cfx2rc  cfx_power_s_mode_excp_vector, rd2
+setrd   rd2, cfx_power_supv_excp_handler
+cfx2rc  cfx_power_supv_excp_vector, rd2
 
 ; 允许 cfx-power 从 S-mode 触发（清除 global_cfx_mask 对应位）
-cfx2rd  cfx2_s_mode_global_cfx_mask, rd2
+cfx2rd  cfx_smon_supv_global_cfx_mask, rd2
 setrd   rd3, ~(1<<63)
 and     rd2, rd2, rd3
-cfx2rc  cfx2_s_mode_global_cfx_mask, rd2
+cfx2rc  cfx_smon_supv_global_cfx_mask, rd2
 ```
 
 异常入口处理：
 
 ```simrisc
-cfx_power_s_mode_excp_handler:
+cfx_power_supv_excp_handler:
     cfx2rd  cfx_power_excp_cause_id, rd2
 
     ; CFXTRAP (1<<0) → SBI 功能调用
@@ -561,22 +561,22 @@ cfx0-cfx3 为运行模式 monitor，配置方式同上（设置异常向量 + �
 ```simrisc
 ; ===== 系统初始化 =====
 os_init:
-    ; 设置cfx0的U-mode异常向量（从U-mode陷入时跳转到cfx0_u_mode_excp_handler）
-    setrd   rd2, cfx0_u_mode_excp_handler
-    cfx2rc  cfx0_u_mode_excp_vector, rd2
+    ; 设置cfx0的U-mode异常向量（从U-mode陷入时跳转到cfx_umon_user_excp_handler）
+    setrd   rd2, cfx_umon_user_excp_handler
+    cfx2rc  cfx_umon_user_excp_vector, rd2
 
     ; 允许cfx0从U-mode触发cfx2
-    cfx2rd  cfx2_u_mode_global_cfx_mask, rd2
+    cfx2rd  cfx_smon_user_global_cfx_mask, rd2
     setrd   rd3, ~(1<<0)
     and     rd2, rd2, rd3
-    cfx2rc  cfx2_u_mode_global_cfx_mask, rd2
+    cfx2rc  cfx_smon_user_global_cfx_mask, rd2
 ```
 
 ```simrisc
 ; ===== cfx0异常向量入口（U-mode） =====
-cfx0_u_mode_excp_handler:
+cfx_umon_user_excp_handler:
     ; 读取异常原因
-    cfx2rd  cfx0_excp_cause_id, rd2
+    cfx2rd  cfx_umon_excp_cause_id, rd2
 
     ; 判断异常类型并分发
     setrd   rd3, 1

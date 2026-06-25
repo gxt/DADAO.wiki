@@ -63,11 +63,11 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
 
 | cfxN      | 地址空间起始地址          | 地址空间大小          | regname |
 | --------  | ------      | --------- | ---------- |
-| 63        |  `0xffff_ffff_0000`       | 64KiB             | cfx_power_h_mode_excp_vector |
+| 63        |  `0xffff_ffff_0000`       | 64KiB             | cfx_power_hypv_excp_vector |
 
 说明：
 
-- cfx_power_h_mode_excp_vector 为硬件复位后的启动地址，这部分地址空间可由 CPU 直接取指并执行
+- cfx_power_hypv_excp_vector 为硬件复位后的启动地址，这部分地址空间可由 CPU 直接取指并执行
 - 对核内地址空间进行非法访问时，会触发对应核芯功能扩展的 CFXMEM 异常
 
 ### 2.2 虚实地址转换

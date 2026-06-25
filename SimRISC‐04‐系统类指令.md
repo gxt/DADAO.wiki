@@ -83,7 +83,7 @@ cfx2rd 是将 cfxN-cghb-rchc 的值设置到 rdhd 中。
 
 ```simrisc
 ; 简化写法（推荐）
-cfx2rd  cfx0_excp_cause_ip, rd2    ; 读取cfx0的excp_cause_ip到rd2
+cfx2rd  cfx_umon_excp_cause_ip, rd2    ; 读取cfx0的excp_cause_ip到rd2
 cfx2rc  cfx_power_power_ctrl, rd2      ; 将rd2写入cfx63的power control寄存器
 
 ; 等价的标准写法

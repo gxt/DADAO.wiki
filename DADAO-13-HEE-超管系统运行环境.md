@@ -49,18 +49,18 @@ hypv 引导代码完成最小初始化后，通过 cfx-power 切换到 supv：
 ```simrisc
 ; 清除各 cfx 的 cg reg delegation，允许 supv 访问所有 cg（cg3 固定禁止）
 setrd   rd2, ~(1<<3)
-cfx2rc  cfx0_h_mode_cg_reg_deleg, rd2
-cfx2rc  cfx1_h_mode_cg_reg_deleg, rd2
-cfx2rc  cfx2_h_mode_cg_reg_deleg, rd2
-cfx2rc  cfx_ptw_h_mode_cg_reg_deleg, rd2
-cfx2rc  cfx_tlb_h_mode_cg_reg_deleg, rd2
-cfx2rc  cfx_cache_h_mode_cg_reg_deleg, rd2
-cfx2rc  cfx_hart_h_mode_cg_reg_deleg, rd2
-cfx2rc  cfx_llc_h_mode_cg_reg_deleg, rd2
-cfx2rc  cfx_phymem_h_mode_cg_reg_deleg, rd2
-cfx2rc  cfx_timer_h_mode_cg_reg_deleg, rd2
-cfx2rc  cfx_uart_h_mode_cg_reg_deleg, rd2
-cfx2rc  cfx_power_h_mode_cg_reg_deleg, rd2
+cfx2rc  cfx_umon_hypv_cg_reg_deleg, rd2
+cfx2rc  cfx_jmon_hypv_cg_reg_deleg, rd2
+cfx2rc  cfx_smon_hypv_cg_reg_deleg, rd2
+cfx2rc  cfx_ptw_hypv_cg_reg_deleg, rd2
+cfx2rc  cfx_tlb_hypv_cg_reg_deleg, rd2
+cfx2rc  cfx_cache_hypv_cg_reg_deleg, rd2
+cfx2rc  cfx_hart_hypv_cg_reg_deleg, rd2
+cfx2rc  cfx_llc_hypv_cg_reg_deleg, rd2
+cfx2rc  cfx_phymem_hypv_cg_reg_deleg, rd2
+cfx2rc  cfx_timer_hypv_cg_reg_deleg, rd2
+cfx2rc  cfx_uart_hypv_cg_reg_deleg, rd2
+cfx2rc  cfx_power_hypv_cg_reg_deleg, rd2
 
 ; 设置cfx63的excp_prev_run_mode为supv
 setrd   rd2, 2

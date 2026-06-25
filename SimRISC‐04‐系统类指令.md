@@ -34,6 +34,12 @@ unimp   0
 特权态指令和用户态指令的指令域说明相类似。
 一个32位的指令会被分解为5个部分：8/6/6/6/6，即op/ha/hb/hc/hd，其中ha专门用来指定核芯功能扩展编号。
 
+指令中核芯功能扩展编号可以有两种写法：
+- `cfx<cfxcode>`：直接使用编号，如 `cfx63`、`cfx0`
+- `cfx_<cfxname>`：使用名称，如 `cfx_power`、`cfx_umon`
+
+汇编器对两种写法等价处理，均编码为 6 位的 cfxcode。
+
 除trap指令外，用户模式或监狱模式下执行其它特权指令，都会触发非法指令异常。
 
 ### 陷入指令
@@ -43,10 +49,10 @@ unimp   0
 操作数类型为：`ciii`
 
 ```simrisc
-trap    cfxcode, immu18
+trap    cfx<cfxcode>, immu18
 ```
 
-其中，cfxcode指定核芯功能扩展编号；immu18指定具体功能编号。
+其中，cfx<cfxcode>指定核芯功能扩展编号；immu18指定具体功能编号。
 
 ### 退出指令
 
@@ -55,10 +61,10 @@ trap    cfxcode, immu18
 操作数类型为：`ciii`
 
 ```simrisc
-escape  cfxcode, imms18
+escape  cfx<cfxcode>, imms18
 ```
 
-其中，cfxcode指定核芯功能扩展编号；imms18指定目标地址偏移（指令字偏移，实际地址 = excp_cause_ip + (imms18 << 2)）。
+其中，cfx<cfxcode>指定核芯功能扩展编号；imms18指定目标地址偏移（指令字偏移，实际地址 = excp_cause_ip + (imms18 << 2)）。
 
 ### 寄存器传输指令
 
@@ -67,15 +73,15 @@ escape  cfxcode, imms18
 操作数类型为：`crrr`
 
 ```simrisc
-cfx2rd    cfxcode, cghb, rchc, rdhd
-cfx2rc    cfxcode, cghb, rchc, rdhd
+cfx2rd    cfx<cfxcode>, cghb, rchc, rdhd
+cfx2rc    cfx<cfxcode>, cghb, rchc, rdhd
 ```
 
-其中，cfxcode指定核芯功能扩展编号，cghb和rchc指定该核芯功能扩展的寄存器组和寄存器号。
-cfx2rc 是将 rdhd 的值设置到 cfxcode-cghb-rchc 中。
-cfx2rd 是将 cfxcode-cghb-rchc 的值设置到 rdhd 中。
+其中，cfx<cfxcode>指定核芯功能扩展编号，cghb和rchc指定该核芯功能扩展的寄存器组和寄存器号。
+cfx2rc 是将 rdhd 的值设置到 cfx<cfxcode>-cghb-rchc 中。
+cfx2rd 是将 cfx<cfxcode>-cghb-rchc 的值设置到 rdhd 中。
 
-读写不存在的 cfxcode-cghb-rchc 组合时触发 CFXREG 异常；cfxcode 为 reserved 核芯功能扩展（cfx8-15、cfx20-61）时触发 ILLI 异常；读写权限不匹配时，触发非法指令异常（ILLI）。
+读写不存在的 cfx<cfxcode>-cghb-rchc 组合时触发 CFXREG 异常；cfx<cfxcode> 为 reserved 核芯功能扩展（8-15、20-61）时触发 ILLI 异常；读写权限不匹配时，触发非法指令异常（ILLI）。
 
 > **注意**：cfx2rd/cfx2rc 的数据通路仅连接 rd 寄存器组。若需要将 rb 或 rf 寄存器的值写入核芯功能扩展寄存器，须先通过 `setrd rdxx, rbyy` 或 `setrd rdxx, rfyy` 中转至 rd 寄存器。
 
@@ -100,12 +106,12 @@ cfx2rc  cfx-power, 8, 1, rd2
 操作数类型为：`crii`
 
 ```simrisc
-cfxld    cfxcode, rbhb, immu12
-cfxst    cfxcode, rbhb, immu12
+cfxld    cfx<cfxcode>, rbhb, immu12
+cfxst    cfx<cfxcode>, rbhb, immu12
 ```
 
 其中：
-- cfxcode 指定核芯功能扩展编号。
+- cfx<cfxcode> 指定核芯功能扩展编号。
 - rbhb 指定内存地址，要求 64 字节对齐。
 - 传输长度 = immu12 × 64 字节。
 - 内部存储侧的目标块由 `cfx_⟨cfxname⟩_sram_block_sel`（cg7 rc0）选择，块内起始偏移由 `cfx_⟨cfxname⟩_sram_addr`（cg7 rc1）指定（均需 64 字节对齐）。

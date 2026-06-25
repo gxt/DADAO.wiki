@@ -17,7 +17,7 @@ DADAO定义了四种运行模式，用两位编码：
 
 处理器核芯主要负责指令执行，所有资源管理划归到某个核芯功能扩展（Core Feature eXtension，简称 `cfx`）中进行，最多支持 64 个核芯功能扩展，外设资源及IO空间亦通过 `cfx` 进行统一管理。
 
-| 编号 | cfxname | 说明 |
+| cfxcode | cfxname | 说明 |
 |:---:|------|------|
 | 0 | umon | 处理 user 模式下的同步异常 |
 | 1 | jmon | 处理 jail 模式下的同步异常 |
@@ -57,11 +57,11 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
 
 ### 2.1 核内地址空间
 
-48 位核内地址的高 6 位（bits[47:42]）指定了核芯功能扩展编号（cfxN）。
+48 位核内地址的高 6 位（bits[47:42]）指定了核芯功能扩展编号（cfxcode）。
 
 已分配的核内地址空间如下：
 
-| cfxN      | 地址空间起始地址          | 地址空间大小          | regname |
+| cfxcode      | 地址空间起始地址          | 地址空间大小          | regname |
 | --------  | ------      | --------- | ---------- |
 | 63        |  `0xffff_ffff_0000`       | 64KiB             | cfx_power_hypv_excp_vector |
 
@@ -600,11 +600,11 @@ UART寄存器的读写操作通过 `cfx2rd`/`cfx2rc` 指令完成。若寄存器
 
 ## 5. 异常进入与异常退出
 
-trap 指令可以在任意运行模式下执行，陷入到任意已定义核芯功能扩展中。若 cfxN 为 reserved 核芯功能扩展（cfx8-15、cfx20-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 U-mode/J-mode 直接进入 cfx3-cfx-power 的核芯功能扩展，则需要在这些核芯功能扩展的 TRAP 处理中，检查 `cfx_⟨cfxname⟩_excp_prev_run_mode`，如果异常前的运行模式为 U-mode/J-mode，则可按非法指令进行处理。
+trap 指令可以在任意运行模式下执行，陷入到任意已定义核芯功能扩展中。若 cfxcode 为 reserved 核芯功能扩展（cfx8-15、cfx20-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 U-mode/J-mode 直接进入 cfx3-cfx-power 的核芯功能扩展，则需要在这些核芯功能扩展的 TRAP 处理中，检查 `cfx_⟨cfxname⟩_excp_prev_run_mode`，如果异常前的运行模式为 U-mode/J-mode，则可按非法指令进行处理。
 
-escape/cfxld/cfxst/cfx2rd/cfx2rc 指令同理：若 cfxN 为 reserved 核芯功能扩展，均触发 ILLI 异常。
+escape/cfxld/cfxst/cfx2rd/cfx2rc 指令同理：若 cfxcode 为 reserved 核芯功能扩展，均触发 ILLI 异常。
 
-escape 指令的第一个参数会指定 cfxN，通常该参数应该和当前的核芯功能扩展编号相同，但是硬件实现并不检查其一致性，因此可以采用不同的核芯功能扩展编号，从而可以跳过多层核芯功能扩展的调用，直接跳到需要返回的指令指针。可以通过检查 `cfx_⟨cfxname⟩_trap_num + cfx_⟨cfxname⟩_excp_num` 是否与 `cfx_⟨cfxname⟩_escape_num` 相同，来判断是否有此类现象存在。
+escape 指令的第一个参数会指定 cfxcode，通常该参数应该和当前的核芯功能扩展编号相同，但是硬件实现并不检查其一致性，因此可以采用不同的核芯功能扩展编号，从而可以跳过多层核芯功能扩展的调用，直接跳到需要返回的指令指针。可以通过检查 `cfx_⟨cfxname⟩_trap_num + cfx_⟨cfxname⟩_excp_num` 是否与 `cfx_⟨cfxname⟩_escape_num` 相同，来判断是否有此类现象存在。
 
 异常嵌套由软件解决：各核芯功能扩展如可能发生同 cfx 嵌套异常，应在进入功能处理函数前保存当前异常现场（`excp_prev_*`、`excp_cause_*`），退出时恢复。硬件不阻止同 cfx 嵌套，但若软件未保存现场，再次进入会覆盖上一次的现场数据。
 
@@ -613,14 +613,14 @@ escape 指令的第一个参数会指定 cfxN，通常该参数应该和当前�
 X-mode（任意运行模式）下发生异常时，硬件自动执行以下操作序列：
 
 1. **确定核芯功能扩展**：
-   - Trap/escape/cfxld/cfxst/cfx2rd/cfx2rc 指令触发的异常：根据指令的 cfxN 参数作为目标核芯功能扩展；若 cfxN 为 reserved 核芯功能扩展（cfx8-15、cfx20-61），则触发 ILLI 异常，进入 cfx0-cfx3
+   - Trap/escape/cfxld/cfxst/cfx2rd/cfx2rc 指令触发的异常：根据指令的 cfxcode 参数作为目标核芯功能扩展；若 cfxcode 为 reserved 核芯功能扩展（cfx8-15、cfx20-61），则触发 ILLI 异常，进入 cfx0-cfx3
    - 其它指令执行触发的同步异常：根据发生异常前的运行模式（U-mode/J-mode/S-mode/H-mode）分别判断进入 cfx0/cfx1/cfx2/cfx3 核芯功能扩展
    - 访存触发的同步异常（页缺失/权限等 MMU 异常）：判断应进入 cfx-ptw 核芯功能扩展
-   - CFXMEM（核内地址空间非法访问，仅在对应 PTBR 未开启时触发）：根据核内地址高 6 位 bits[47:42] 指定的 cfxN 作为目标核芯功能扩展
+   - CFXMEM（核内地址空间非法访问，仅在对应 PTBR 未开启时触发）：根据核内地址高 6 位 bits[47:42] 指定的 cfxcode 作为目标核芯功能扩展
    - 异步中断：根据中断源判断进入对应的核芯功能扩展
 2. **判断是否为不可屏蔽异常**：检查 `cfx_⟨cfxname⟩_excp_cause_nonmaskable` 对应位，若置1则该异常不可屏蔽，跳过步骤3-5直接进入步骤6
-3. **判断 inner_cfx_mask 是否屏蔽**：检查 `inner_cfx_mask` 第 cfxN 位，若为1则该核芯功能扩展被当前运行掩码屏蔽
-4. **判断 global_cfx_mask 是否屏蔽**：检查 `cfx_⟨cfxname⟩_<mode>_global_cfx_mask` 第 cfxN 位，若为1则该核芯功能扩展被屏蔽
+3. **判断 inner_cfx_mask 是否屏蔽**：检查 `inner_cfx_mask` 第 cfxcode 位，若为1则该核芯功能扩展被当前运行掩码屏蔽
+4. **判断 global_cfx_mask 是否屏蔽**：检查 `cfx_⟨cfxname⟩_<mode>_global_cfx_mask` 第 cfxcode 位，若为1则该核芯功能扩展被屏蔽
 5. **判断异常原因是否被屏蔽**：检查 `cfx_⟨cfxname⟩_<mode>_excp_cause_mask` 对应位，若为1则该异常原因被屏蔽
     - 如果异常原因被屏蔽，则忽略此次异常
     - 同步异常若被屏蔽，则引发该异常的指令无法被正确执行，其行为等价于空操作（no-op），将导致软件逻辑不可预测，需审慎配置异常掩码
@@ -636,43 +636,43 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
 
 **中断处理说明**
 
-中断信号为电平触发：硬件源持续有效且 mask 开启时，中断在指令边界检查并触发。mask 解除后若 pending 仍置 1，在下一指令边界触发中断。多个 pending 位同时置 1 或不同 cfx 同时产生中断时，低编号 cfxN 优先。
+中断信号为电平触发：硬件源持续有效且 mask 开启时，中断在指令边界检查并触发。mask 解除后若 pending 仍置 1，在下一指令边界触发中断。多个 pending 位同时置 1 或不同 cfx 同时产生中断时，低编号 cfxcode 优先。
 
 ```
 // 注：伪代码中 cause 为 one-hot 值（如 CFXTRAP = 1<<0 = 1，ILLI = 1<<8 = 256）；
 //     异常原因表中 `1 << n` 的 n 即位索引，cause = 1 << n。
 // 1. 确定核芯功能扩展
 if instruction ∈ {TRAP, ESCAPE, CFXLD, CFXST, CFX2RD, CFX2RC}:
-    if cfxN ∈ {7..15, 20..61}:
+    if cfxcode ∈ {7..15, 20..61}:
         cause      <= ILLI
-        temp_cfx_num <= sync_cfx
+        temp_cfx_code <= sync_cfx
     else:
-        temp_cfx_num <= cfxN
+        temp_cfx_code <= cfxcode
 elif sync:
     case inner_run_mode of
-        U-mode: temp_cfx_num <= 0
-        J-mode: temp_cfx_num <= 1
-        S-mode: temp_cfx_num <= 2
-        H-mode: temp_cfx_num <= 3
+        U-mode: temp_cfx_code <= 0
+        J-mode: temp_cfx_code <= 1
+        S-mode: temp_cfx_code <= 2
+        H-mode: temp_cfx_code <= 3
 elif mem_access:
     if cause == CFXMEM:                         // 核内地址空间异常 → addr[47:42]
-        temp_cfx_num  <= addr[47:42]
+        temp_cfx_code  <= addr[47:42]
     else:
-        temp_cfx_num  <= 4                      // MMU异常 → cfx-ptw
+        temp_cfx_code  <= 4                      // MMU异常 → cfx-ptw
 else:
-    temp_cfx_num          <= intr_cfx               // 异步中断 → 硬件固定路由
+    temp_cfx_code          <= intr_cfx               // 异步中断 → 硬件固定路由
 
 // 2. 判断是否为不可屏蔽异常
 if (cfx_⟨cfxname⟩_excp_cause_nonmaskable & cause) == 0:
 
     // 3. 判断 inner_cfx_mask 是否屏蔽
-    if (inner_cfx_mask & (1 << cfxN)) != 0:
+    if (inner_cfx_mask & (1 << cfxcode)) != 0:
         if sync:  instruction ← nop
         else:     cfx_⟨cfxname⟩_pending ← cfx_⟨cfxname⟩_pending | cause
         return
 
     // 4. 判断 global_cfx_mask 是否屏蔽
-    if (cfx_⟨cfxname⟩_<mode>_global_cfx_mask & (1 << cfxN)) != 0:
+    if (cfx_⟨cfxname⟩_<mode>_global_cfx_mask & (1 << cfxcode)) != 0:
         if sync:  instruction ← nop               // 同步异常被屏蔽 → no-op
         else:     cfx_⟨cfxname⟩_pending ← cfx_⟨cfxname⟩_pending | cause // 异步中断被屏蔽 → pending
         return
@@ -696,7 +696,7 @@ cfx_⟨cfxname⟩_excp_prev_cfx_mask  <= inner_cfx_mask
 // 8. 模式切换
 inner_run_mode           <= cfx_⟨cfxname⟩_<mode>_switch_run_mode
 inner_cfx_mask           <= cfx_⟨cfxname⟩_<mode>_switch_cfx_mask
-inner_cfx_num            <= temp_cfx_num
+inner_cfx_code            <= temp_cfx_code
 
 // 9. 保存异常信息
 cfx_⟨cfxname⟩_excp_cause_ip       <= inner_excp_cause_ip     // 同步异常为触发指令地址，异步中断为下一条指令地址
@@ -709,7 +709,7 @@ inner_inst_pointer           <= cfx_⟨cfxname⟩_<mode>_excp_vector
 
 ### 异常退出流程
 
-通过 `escape` 指令完成异常退出。`escape` 指令编码中指定了核芯功能扩展编号 `cfxN`。下面的步骤和伪代码描述 `escape` 指令的硬件语义：
+通过 `escape` 指令完成异常退出。`escape` 指令编码中指定了核芯功能扩展编号 `cfxcode`。下面的步骤和伪代码描述 `escape` 指令的硬件语义：
 
 1. **恢复核芯功能扩展掩码**：根据 `cfx_⟨cfxname⟩_excp_prev_cfx_mask` 寄存器的值恢复核芯功能扩展掩码
 2. **恢复运行模式**：依据 `cfx_⟨cfxname⟩_excp_prev_run_mode` 还原为异常发生前的运行模式
@@ -731,6 +731,6 @@ imms18 按指令字偏移（×4 字节），常见用法：
 
 | 用例 | 指令 | 返回位置 |
 |------|------|---------|
-| 重新执行触发异常的指令 | `escape cfxN, 0` | cause_ip |
-| 跳过触发指令（继续执行） | `escape cfxN, 1` | cause_ip + 4 |
-| 跳过 N 条指令（N 可为负数表示回退） | `escape cfxN, N` | cause_ip + N×4 |
+| 重新执行触发异常的指令 | `escape cfxcode, 0` | cause_ip |
+| 跳过触发指令（继续执行） | `escape cfxcode, 1` | cause_ip + 4 |
+| 跳过 N 条指令（N 可为负数表示回退） | `escape cfxcode, N` | cause_ip + N×4 |

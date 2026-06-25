@@ -43,10 +43,10 @@ unimp   0
 操作数类型为：`ciii`
 
 ```simrisc
-trap    cfxN, immu18
+trap    cfxcode, immu18
 ```
 
-其中，cfxN指定核芯功能扩展编号；immu18指定具体功能编号。
+其中，cfxcode指定核芯功能扩展编号；immu18指定具体功能编号。
 
 ### 退出指令
 
@@ -55,10 +55,10 @@ trap    cfxN, immu18
 操作数类型为：`ciii`
 
 ```simrisc
-escape  cfxN, imms18
+escape  cfxcode, imms18
 ```
 
-其中，cfxN指定核芯功能扩展编号；imms18指定目标地址偏移（指令字偏移，实际地址 = excp_cause_ip + (imms18 << 2)）。
+其中，cfxcode指定核芯功能扩展编号；imms18指定目标地址偏移（指令字偏移，实际地址 = excp_cause_ip + (imms18 << 2)）。
 
 ### 寄存器传输指令
 
@@ -67,19 +67,19 @@ escape  cfxN, imms18
 操作数类型为：`crrr`
 
 ```simrisc
-cfx2rd    cfxN, cghb, rchc, rdhd
-cfx2rc    cfxN, cghb, rchc, rdhd
+cfx2rd    cfxcode, cghb, rchc, rdhd
+cfx2rc    cfxcode, cghb, rchc, rdhd
 ```
 
-其中，cfxN指定核芯功能扩展编号，cghb和rchc指定该核芯功能扩展的寄存器组和寄存器号。
-cfx2rc 是将 rdhd 的值设置到 cfxN-cghb-rchc 中。
-cfx2rd 是将 cfxN-cghb-rchc 的值设置到 rdhd 中。
+其中，cfxcode指定核芯功能扩展编号，cghb和rchc指定该核芯功能扩展的寄存器组和寄存器号。
+cfx2rc 是将 rdhd 的值设置到 cfxcode-cghb-rchc 中。
+cfx2rd 是将 cfxcode-cghb-rchc 的值设置到 rdhd 中。
 
-读写不存在的 cfxN-cghb-rchc 组合时触发 CFXREG 异常；cfxN 为 reserved 核芯功能扩展（cfx8-15、cfx20-61）时触发 ILLI 异常；读写权限不匹配时，触发非法指令异常（ILLI）。
+读写不存在的 cfxcode-cghb-rchc 组合时触发 CFXREG 异常；cfxcode 为 reserved 核芯功能扩展（cfx8-15、cfx20-61）时触发 ILLI 异常；读写权限不匹配时，触发非法指令异常（ILLI）。
 
 > **注意**：cfx2rd/cfx2rc 的数据通路仅连接 rd 寄存器组。若需要将 rb 或 rf 寄存器的值写入核芯功能扩展寄存器，须先通过 `setrd rdxx, rbyy` 或 `setrd rdxx, rfyy` 中转至 rd 寄存器。
 
-为简化汇编代码的编写，寄存器传输指令支持一种简化的操作数写法，将 `cfxN, cghb, rchc` 三个参数合并为 `cfx_⟨cfxname⟩_regname` 的形式，其中 `regname` 为寄存器名称（即 SEE 文档 regname 列中的名称）。汇编器会根据寄存器名称自动查找对应的 cg 和 rc 编号，展开为标准的三个操作数格式。
+为简化汇编代码的编写，寄存器传输指令支持一种简化的操作数写法，将 `cfxcode, cghb, rchc` 三个参数合并为 `cfx_⟨cfxname⟩_regname` 的形式，其中 `regname` 为寄存器名称（即 SEE 文档 regname 列中的名称）。汇编器会根据寄存器名称自动查找对应的 cg 和 rc 编号，展开为标准的三个操作数格式。
 
 ```simrisc
 ; 简化写法（推荐）
@@ -100,12 +100,12 @@ cfx2rc  cfx-power, 8, 1, rd2
 操作数类型为：`crii`
 
 ```simrisc
-cfxld    cfxN, rbhb, immu12
-cfxst    cfxN, rbhb, immu12
+cfxld    cfxcode, rbhb, immu12
+cfxst    cfxcode, rbhb, immu12
 ```
 
 其中：
-- cfxN 指定核芯功能扩展编号。
+- cfxcode 指定核芯功能扩展编号。
 - rbhb 指定内存地址，要求 64 字节对齐。
 - 传输长度 = immu12 × 64 字节。
 - 内部存储侧的目标块由 `cfx_⟨cfxname⟩_sram_block_sel`（cg7 rc0）选择，块内起始偏移由 `cfx_⟨cfxname⟩_sram_addr`（cg7 rc1）指定（均需 64 字节对齐）。

@@ -4,7 +4,7 @@
 
 HBI 定义 H-mode（超管模式）核芯功能扩展提供的功能调用，供 S-mode 内核或其它核芯功能扩展请求需要 H-mode 权限的系统服务。
 
-`trap cfxN, immu18` 中 cfxN 即为服务提供者，immu18 为功能编号。每个核芯功能扩展独立提供一组功能，按照实际需求进行调用。
+`trap cfxcode, immu18` 中 cfxcode 即为服务提供者，immu18 为功能编号。每个核芯功能扩展独立提供一组功能，按照实际需求进行调用。
 
 ## 1. 调用约定
 
@@ -20,7 +20,7 @@ cfx3 为 H-mode monitor，提供 HBI 版本查询和硬件信息。
 
 ## 3. 引导移交约定
 
-硬件复位后（参见 HEE 文档 §3），CPU 进入 H-mode，`inner_cfx_num` = cfx-power，跳转到 cfx-power 的 `H-mode_excp_vector` 执行 H-mode 引导代码。
+硬件复位后（参见 HEE 文档 §3），CPU 进入 H-mode，`inner_cfx_code` = cfx-power，跳转到 cfx-power 的 `H-mode_excp_vector` 执行 H-mode 引导代码。
 
 H-mode 引导代码完成最小初始化后，按以下流程将控制权移交 S-mode 内核：
 

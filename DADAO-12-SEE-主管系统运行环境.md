@@ -251,11 +251,11 @@ cg0-cg7 为共有寄存器设计，不同的核芯功能扩展设计规范相同
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
-| 0 | 1 | user global cfx mask | cfx_⟨name⟩_user_global_cfx_mask | 全1 | RW | 全局核芯功能扩展掩码，0=可触发，1=屏蔽 |
-| 0 | 8 | user switch run mode | cfx_⟨name⟩_user_switch_run_mode | 2 (S-mode) | RW | 从U-mode陷入时切换的运行模式 |
-| 0 | 9 | user switch cfx mask | cfx_⟨name⟩_user_switch_cfx_mask | 全1 | RW | 从U-mode陷入时采用的异常掩码，0=可触发，1=屏蔽 |
-| 0 | 10 | user excp vector | cfx_⟨name⟩_user_excp_vector | 0 | RW | 从U-mode陷入时的异常向量入口地址 |
-| 0 | 11 | user excp mask | cfx_⟨name⟩_user_excp_cause_mask | 全1 | RW | U-mode异常原因掩码，0=可触发，1=屏蔽 |
+| 0 | 1 | user global cfx mask | cfx_⟨cfxname⟩_user_global_cfx_mask | 全1 | RW | 全局核芯功能扩展掩码，0=可触发，1=屏蔽 |
+| 0 | 8 | user switch run mode | cfx_⟨cfxname⟩_user_switch_run_mode | 2 (S-mode) | RW | 从U-mode陷入时切换的运行模式 |
+| 0 | 9 | user switch cfx mask | cfx_⟨cfxname⟩_user_switch_cfx_mask | 全1 | RW | 从U-mode陷入时采用的异常掩码，0=可触发，1=屏蔽 |
+| 0 | 10 | user excp vector | cfx_⟨cfxname⟩_user_excp_vector | 0 | RW | 从U-mode陷入时的异常向量入口地址 |
+| 0 | 11 | user excp mask | cfx_⟨cfxname⟩_user_excp_cause_mask | 全1 | RW | U-mode异常原因掩码，0=可触发，1=屏蔽 |
 
 `user global` 开头的寄存器为全局寄存器，即所有核芯功能扩展共享同一个寄存器。
 
@@ -269,11 +269,11 @@ jail mode 为受限用户模式，MVP 阶段与 user mode 行为一致。受限�
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
-| 1 | 1 | jail global cfx mask | cfx_⟨name⟩_jail_global_cfx_mask | 全1 | RW | 全局核芯功能扩展掩码，0=可触发，1=屏蔽 |
-| 1 | 8 | jail switch run mode | cfx_⟨name⟩_jail_switch_run_mode | 2 (supv) | RW | 从jail陷入时切换的运行模式 |
-| 1 | 9 | jail switch cfx mask | cfx_⟨name⟩_jail_switch_cfx_mask | 全1 | RW | 从jail陷入时采用的异常掩码，0=可触发，1=屏蔽 |
-| 1 | 10 | jail excp vector | cfx_⟨name⟩_jail_excp_vector | 0 | RW | 从jail陷入时的异常向量入口地址 |
-| 1 | 11 | jail excp mask | cfx_⟨name⟩_jail_excp_cause_mask | 全1 | RW | 异常原因掩码，0=可触发，1=屏蔽 |
+| 1 | 1 | jail global cfx mask | cfx_⟨cfxname⟩_jail_global_cfx_mask | 全1 | RW | 全局核芯功能扩展掩码，0=可触发，1=屏蔽 |
+| 1 | 8 | jail switch run mode | cfx_⟨cfxname⟩_jail_switch_run_mode | 2 (supv) | RW | 从jail陷入时切换的运行模式 |
+| 1 | 9 | jail switch cfx mask | cfx_⟨cfxname⟩_jail_switch_cfx_mask | 全1 | RW | 从jail陷入时采用的异常掩码，0=可触发，1=屏蔽 |
+| 1 | 10 | jail excp vector | cfx_⟨cfxname⟩_jail_excp_vector | 0 | RW | 从jail陷入时的异常向量入口地址 |
+| 1 | 11 | jail excp mask | cfx_⟨cfxname⟩_jail_excp_cause_mask | 全1 | RW | 异常原因掩码，0=可触发，1=屏蔽 |
 
 `jail global` 开头的寄存器为全局寄存器，即所有核芯功能扩展共享同一个寄存器。
 
@@ -283,11 +283,11 @@ jail mode 为受限用户模式，MVP 阶段与 user mode 行为一致。受限�
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
-| 2 | 1 | supv global cfx mask | cfx_⟨name⟩_supv_global_cfx_mask | 全1 | RW | 全局核芯功能扩展掩码，0=可触发，1=屏蔽 |
-| 2 | 8 | supv switch run mode | cfx_⟨name⟩_supv_switch_run_mode | 2 (supv) | RW | 从supv陷入时切换的运行模式 |
-| 2 | 9 | supv switch cfx mask | cfx_⟨name⟩_supv_switch_cfx_mask | 全1 | RW | 从supv陷入时采用的异常掩码，0=可触发，1=屏蔽 |
-| 2 | 10 | supv excp vector | cfx_⟨name⟩_supv_excp_vector | 0 | RW | 从supv陷入时的异常向量入口地址 |
-| 2 | 11 | supv excp mask | cfx_⟨name⟩_supv_excp_cause_mask | 全1 | RW | 异常原因掩码，0=可触发，1=屏蔽 |
+| 2 | 1 | supv global cfx mask | cfx_⟨cfxname⟩_supv_global_cfx_mask | 全1 | RW | 全局核芯功能扩展掩码，0=可触发，1=屏蔽 |
+| 2 | 8 | supv switch run mode | cfx_⟨cfxname⟩_supv_switch_run_mode | 2 (supv) | RW | 从supv陷入时切换的运行模式 |
+| 2 | 9 | supv switch cfx mask | cfx_⟨cfxname⟩_supv_switch_cfx_mask | 全1 | RW | 从supv陷入时采用的异常掩码，0=可触发，1=屏蔽 |
+| 2 | 10 | supv excp vector | cfx_⟨cfxname⟩_supv_excp_vector | 0 | RW | 从supv陷入时的异常向量入口地址 |
+| 2 | 11 | supv excp mask | cfx_⟨cfxname⟩_supv_excp_cause_mask | 全1 | RW | 异常原因掩码，0=可触发，1=屏蔽 |
 
 `supv global` 开头的寄存器为全局寄存器，即所有核芯功能扩展共享同一个寄存器。
 
@@ -301,12 +301,12 @@ H-mode 寄存器（cg=3）定义见 HEE 文档 §1。
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
-| 4 | 0 | cfx id | cfx_⟨name⟩_id | — | RO | 核芯功能扩展标识符 |
-| 4 | 1 | cfx version | cfx_⟨name⟩_version | — | RO | 版本号 |
-| 4 | 2 | cfx trap num | cfx_⟨name⟩_trap_num | 0 | HW | trap指令陷入该核芯功能扩展的次数 |
-| 4 | 3 | cfx excp num | cfx_⟨name⟩_excp_num | 0 | HW | 非trap指令陷入该核芯功能扩展的次数 |
-| 4 | 4 | cfx escape num | cfx_⟨name⟩_escape_num | 0 | HW | escape退出该核芯功能扩展的次数 |
-| 4 | 6 | cfx scratch regs num | cfx_⟨name⟩_scratch_regs_num | — | RO | 暂存寄存器数量，至少2，最多64 |
+| 4 | 0 | cfx id | cfx_⟨cfxname⟩_id | — | RO | 核芯功能扩展标识符 |
+| 4 | 1 | cfx version | cfx_⟨cfxname⟩_version | — | RO | 版本号 |
+| 4 | 2 | cfx trap num | cfx_⟨cfxname⟩_trap_num | 0 | HW | trap指令陷入该核芯功能扩展的次数 |
+| 4 | 3 | cfx excp num | cfx_⟨cfxname⟩_excp_num | 0 | HW | 非trap指令陷入该核芯功能扩展的次数 |
+| 4 | 4 | cfx escape num | cfx_⟨cfxname⟩_escape_num | 0 | HW | escape退出该核芯功能扩展的次数 |
+| 4 | 6 | cfx scratch regs num | cfx_⟨cfxname⟩_scratch_regs_num | — | RO | 暂存寄存器数量，至少2，最多64 |
 
 ### 异常现场寄存器
 
@@ -314,24 +314,24 @@ H-mode 寄存器（cg=3）定义见 HEE 文档 §1。
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
-| 5 | 0 | excp prev run mode | cfx_⟨name⟩_excp_prev_run_mode | 0 | RW | 异常前运行模式，硬件陷入时保存，软件可写 |
-| 5 | 1 | excp prev cfx mask | cfx_⟨name⟩_excp_prev_cfx_mask | 0 | RW | 异常前核芯功能扩展掩码，硬件陷入时保存，软件可写 |
-| 5 | 2 | excp cause id | cfx_⟨name⟩_excp_cause_id | 0 | HW | 异常原因编号（one-hot），硬件在异常进入时写入 |
-| 5 | 3 | excp cause ip | cfx_⟨name⟩_excp_cause_ip | 0 | RW | 异常发生前的指令指针，硬件陷入时保存，软件可写 |
-| 5 | 4 | excp cause info | cfx_⟨name⟩_excp_cause_info | 0 | HW | 发生异常的辅助信息 |
-| 5 | 63 | excp cause nonmaskable | cfx_⟨name⟩_excp_cause_nonmaskable | — | RO | 不可屏蔽异常掩码，硬件根据异常原因表静态设置 |
+| 5 | 0 | excp prev run mode | cfx_⟨cfxname⟩_excp_prev_run_mode | 0 | RW | 异常前运行模式，硬件陷入时保存，软件可写 |
+| 5 | 1 | excp prev cfx mask | cfx_⟨cfxname⟩_excp_prev_cfx_mask | 0 | RW | 异常前核芯功能扩展掩码，硬件陷入时保存，软件可写 |
+| 5 | 2 | excp cause id | cfx_⟨cfxname⟩_excp_cause_id | 0 | HW | 异常原因编号（one-hot），硬件在异常进入时写入 |
+| 5 | 3 | excp cause ip | cfx_⟨cfxname⟩_excp_cause_ip | 0 | RW | 异常发生前的指令指针，硬件陷入时保存，软件可写 |
+| 5 | 4 | excp cause info | cfx_⟨cfxname⟩_excp_cause_info | 0 | HW | 发生异常的辅助信息 |
+| 5 | 63 | excp cause nonmaskable | cfx_⟨cfxname⟩_excp_cause_nonmaskable | — | RO | 不可屏蔽异常掩码，硬件根据异常原因表静态设置 |
 
 所有异常原因编码为 one-hot（64 位），各核芯功能扩展的异常原因表定义该核芯功能扩展可处理的异常位。表中未列出的位属于保留或未使用，若硬件错误触发此类位，表示该核芯功能扩展出现不可恢复的错误。`1 << 3` 至 `1 << 7` 保留用于未来扩展（debug 异常等）。
 
 ### 暂存寄存器
 
-每个核芯功能扩展都有暂存寄存器（cg=6），数量由 `cfx_⟨name⟩_scratch_regs_num`（cg=4, rc=6）指定，硬件实现至少 2 个、最多 64 个。
+每个核芯功能扩展都有暂存寄存器（cg=6），数量由 `cfx_⟨cfxname⟩_scratch_regs_num`（cg=4, rc=6）指定，硬件实现至少 2 个、最多 64 个。
 
-暂存寄存器从 rc=0 开始连续分配。`cfx_⟨name⟩_scratch_regs_num` = N 时，有效的暂存寄存器为 rc=0 至 rc=N−1。读写不存在或超出数量的暂存寄存器（rc ≥ N）触发 CFXREG 异常。
+暂存寄存器从 rc=0 开始连续分配。`cfx_⟨cfxname⟩_scratch_regs_num` = N 时，有效的暂存寄存器为 rc=0 至 rc=N−1。读写不存在或超出数量的暂存寄存器（rc ≥ N）触发 CFXREG 异常。
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
-| 6 | 0−(N−1) | scratch regs | cfx_⟨name⟩_scratch_regs[0..N−1] | 未定义 | RW | 暂存寄存器（软件用） |
+| 6 | 0−(N−1) | scratch regs | cfx_⟨cfxname⟩_scratch_regs[0..N−1] | 未定义 | RW | 暂存寄存器（软件用） |
 
 ### 内部存储（SRAM）
 
@@ -339,7 +339,7 @@ H-mode 寄存器（cg=3）定义见 HEE 文档 §1。
 
 - 内部存储块的数量与每块大小由各核芯功能扩展的硬件实现决定，与暂存寄存器（cg6）无关联。
 - 每块为一段连续的字节可寻址空间，大小按 64 字节对齐。
-- cfxld/cfxst 通过 cfx_⟨name⟩_sram_block_sel 选择目标块，通过 cfx_⟨name⟩_sram_addr 指定块内传输起始偏移。
+- cfxld/cfxst 通过 cfx_⟨cfxname⟩_sram_block_sel 选择目标块，通过 cfx_⟨cfxname⟩_sram_addr 指定块内传输起始偏移。
 
 ### 内部存储控制寄存器
 
@@ -347,8 +347,8 @@ H-mode 寄存器（cg=3）定义见 HEE 文档 §1。
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
-| 7 | 0 | cfx sram block select | cfx_⟨name⟩_sram_block_sel | 0 | RW | cfxld/cfxst 的目标内部存储块编号 |
-| 7 | 1 | cfx sram address | cfx_⟨name⟩_sram_addr | 0 | RW | 块内字节偏移（64字节对齐） |
+| 7 | 0 | cfx sram block select | cfx_⟨cfxname⟩_sram_block_sel | 0 | RW | cfxld/cfxst 的目标内部存储块编号 |
+| 7 | 1 | cfx sram address | cfx_⟨cfxname⟩_sram_addr | 0 | RW | 块内字节偏移（64字节对齐） |
 
 ## 4. 专有寄存器设计规范
 
@@ -589,11 +589,11 @@ UART寄存器的读写操作通过 `cfx2rd`/`cfx2rc` 指令完成。若寄存器
 
 ## 5. 异常进入与异常退出
 
-trap 指令可以在任意运行模式下执行，陷入到任意已定义核芯功能扩展中。若 cfxN 为 reserved 核芯功能扩展（cfx8-15、cfx20-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 U-mode/J-mode 直接进入 cfx3-cfx-power 的核芯功能扩展，则需要在这些核芯功能扩展的 TRAP 处理中，检查 `cfx_⟨name⟩_excp_prev_run_mode`，如果异常前的运行模式为 U-mode/J-mode，则可按非法指令进行处理。
+trap 指令可以在任意运行模式下执行，陷入到任意已定义核芯功能扩展中。若 cfxN 为 reserved 核芯功能扩展（cfx8-15、cfx20-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 U-mode/J-mode 直接进入 cfx3-cfx-power 的核芯功能扩展，则需要在这些核芯功能扩展的 TRAP 处理中，检查 `cfx_⟨cfxname⟩_excp_prev_run_mode`，如果异常前的运行模式为 U-mode/J-mode，则可按非法指令进行处理。
 
 escape/cfxld/cfxst/cfx2rd/cfx2rc 指令同理：若 cfxN 为 reserved 核芯功能扩展，均触发 ILLI 异常。
 
-escape 指令的第一个参数会指定 cfxN，通常该参数应该和当前的核芯功能扩展编号相同，但是硬件实现并不检查其一致性，因此可以采用不同的核芯功能扩展编号，从而可以跳过多层核芯功能扩展的调用，直接跳到需要返回的指令指针。可以通过检查 `cfx_⟨name⟩_trap_num + cfx_⟨name⟩_excp_num` 是否与 `cfx_⟨name⟩_escape_num` 相同，来判断是否有此类现象存在。
+escape 指令的第一个参数会指定 cfxN，通常该参数应该和当前的核芯功能扩展编号相同，但是硬件实现并不检查其一致性，因此可以采用不同的核芯功能扩展编号，从而可以跳过多层核芯功能扩展的调用，直接跳到需要返回的指令指针。可以通过检查 `cfx_⟨cfxname⟩_trap_num + cfx_⟨cfxname⟩_excp_num` 是否与 `cfx_⟨cfxname⟩_escape_num` 相同，来判断是否有此类现象存在。
 
 异常嵌套由软件解决：各核芯功能扩展如可能发生同 cfx 嵌套异常，应在进入功能处理函数前保存当前异常现场（`excp_prev_*`、`excp_cause_*`），退出时恢复。硬件不阻止同 cfx 嵌套，但若软件未保存现场，再次进入会覆盖上一次的现场数据。
 
@@ -607,21 +607,21 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
    - 访存触发的同步异常（页缺失/权限等 MMU 异常）：判断应进入 cfx-ptw 核芯功能扩展
    - CFXMEM（核内地址空间非法访问，仅在对应 PTBR 未开启时触发）：根据核内地址高 6 位 bits[47:42] 指定的 cfxN 作为目标核芯功能扩展
    - 异步中断：根据中断源判断进入对应的核芯功能扩展
-2. **判断是否为不可屏蔽异常**：检查 `cfx_⟨name⟩_excp_cause_nonmaskable` 对应位，若置1则该异常不可屏蔽，跳过步骤3-5直接进入步骤6
+2. **判断是否为不可屏蔽异常**：检查 `cfx_⟨cfxname⟩_excp_cause_nonmaskable` 对应位，若置1则该异常不可屏蔽，跳过步骤3-5直接进入步骤6
 3. **判断 inner_cfx_mask 是否屏蔽**：检查 `inner_cfx_mask` 第 cfxN 位，若为1则该核芯功能扩展被当前运行掩码屏蔽
-4. **判断 global_cfx_mask 是否屏蔽**：检查 `cfx_⟨name⟩_<mode>_global_cfx_mask` 第 cfxN 位，若为1则该核芯功能扩展被屏蔽
-5. **判断异常原因是否被屏蔽**：检查 `cfx_⟨name⟩_<mode>_excp_cause_mask` 对应位，若为1则该异常原因被屏蔽
+4. **判断 global_cfx_mask 是否屏蔽**：检查 `cfx_⟨cfxname⟩_<mode>_global_cfx_mask` 第 cfxN 位，若为1则该核芯功能扩展被屏蔽
+5. **判断异常原因是否被屏蔽**：检查 `cfx_⟨cfxname⟩_<mode>_excp_cause_mask` 对应位，若为1则该异常原因被屏蔽
     - 如果异常原因被屏蔽，则忽略此次异常
     - 同步异常若被屏蔽，则引发该异常的指令无法被正确执行，其行为等价于空操作（no-op），将导致软件逻辑不可预测，需审慎配置异常掩码
-    - 异步中断若被屏蔽，则处于待处理状态（pending），并将对应位置1到 `cfx_⟨name⟩_pending` 寄存器中（OR语义，不影响其他pending位）。软件可通过写0清除对应pending位。
-6. **更新陷入计数**：根据异常类型递增 `cfx_⟨name⟩_trap_num`（trap 指令）或 `cfx_⟨name⟩_excp_num`（其他异常）
-7. **保存现场**：`cfx_⟨name⟩_excp_prev_run_mode` 记录异常前的运行模式，`cfx_⟨name⟩_excp_prev_cfx_mask` 保存异常前的核芯功能扩展掩码
-8. **模式切换**：将运行模式和核芯功能扩展掩码改为 `cfx_⟨name⟩_<mode>_switch_run_mode` 和 `cfx_⟨name⟩_<mode>_switch_cfx_mask` 寄存器的值
+    - 异步中断若被屏蔽，则处于待处理状态（pending），并将对应位置1到 `cfx_⟨cfxname⟩_pending` 寄存器中（OR语义，不影响其他pending位）。软件可通过写0清除对应pending位。
+6. **更新陷入计数**：根据异常类型递增 `cfx_⟨cfxname⟩_trap_num`（trap 指令）或 `cfx_⟨cfxname⟩_excp_num`（其他异常）
+7. **保存现场**：`cfx_⟨cfxname⟩_excp_prev_run_mode` 记录异常前的运行模式，`cfx_⟨cfxname⟩_excp_prev_cfx_mask` 保存异常前的核芯功能扩展掩码
+8. **模式切换**：将运行模式和核芯功能扩展掩码改为 `cfx_⟨cfxname⟩_<mode>_switch_run_mode` 和 `cfx_⟨cfxname⟩_<mode>_switch_cfx_mask` 寄存器的值
 9. **保存异常信息**：
-    - `cfx_⟨name⟩_excp_cause_ip`：发生异常的指令地址（同步异常为触发异常的指令地址，异步中断为下一条指令地址）
-    - `cfx_⟨name⟩_excp_cause_id`：异常编号
-    - `cfx_⟨name⟩_excp_cause_info`：异常辅助信息
-10. **跳转至异常向量**：跳转到 `cfx_⟨name⟩_<mode>_excp_vector` 寄存器指示的异常处理程序地址。该地址与普通访存规则一致：若对应 PTBR 未开启则为核内地址，若 PTBR 开启则为虚拟地址。软件须保证异常向量所在页不会发生页缺失，硬件不提供向量缺失的恢复机制。
+    - `cfx_⟨cfxname⟩_excp_cause_ip`：发生异常的指令地址（同步异常为触发异常的指令地址，异步中断为下一条指令地址）
+    - `cfx_⟨cfxname⟩_excp_cause_id`：异常编号
+    - `cfx_⟨cfxname⟩_excp_cause_info`：异常辅助信息
+10. **跳转至异常向量**：跳转到 `cfx_⟨cfxname⟩_<mode>_excp_vector` 寄存器指示的异常处理程序地址。该地址与普通访存规则一致：若对应 PTBR 未开启则为核内地址，若 PTBR 开启则为虚拟地址。软件须保证异常向量所在页不会发生页缺失，硬件不提供向量缺失的恢复机制。
 
 **中断处理说明**
 
@@ -652,68 +652,68 @@ else:
     temp_cfx_num          <= intr_cfx               // 异步中断 → 硬件固定路由
 
 // 2. 判断是否为不可屏蔽异常
-if (cfx_⟨name⟩_excp_cause_nonmaskable & cause) == 0:
+if (cfx_⟨cfxname⟩_excp_cause_nonmaskable & cause) == 0:
 
     // 3. 判断 inner_cfx_mask 是否屏蔽
     if (inner_cfx_mask & (1 << cfxN)) != 0:
         if sync:  instruction ← nop
-        else:     cfx_⟨name⟩_pending ← cfx_⟨name⟩_pending | cause
+        else:     cfx_⟨cfxname⟩_pending ← cfx_⟨cfxname⟩_pending | cause
         return
 
     // 4. 判断 global_cfx_mask 是否屏蔽
-    if (cfx_⟨name⟩_<mode>_global_cfx_mask & (1 << cfxN)) != 0:
+    if (cfx_⟨cfxname⟩_<mode>_global_cfx_mask & (1 << cfxN)) != 0:
         if sync:  instruction ← nop               // 同步异常被屏蔽 → no-op
-        else:     cfx_⟨name⟩_pending ← cfx_⟨name⟩_pending | cause // 异步中断被屏蔽 → pending
+        else:     cfx_⟨cfxname⟩_pending ← cfx_⟨cfxname⟩_pending | cause // 异步中断被屏蔽 → pending
         return
 
     // 5. 判断异常原因是否被屏蔽
-    if (cfx_⟨name⟩_<mode>_excp_cause_mask & cause) != 0:
+    if (cfx_⟨cfxname⟩_<mode>_excp_cause_mask & cause) != 0:
         if sync:  instruction ← nop
-        else:     cfx_⟨name⟩_pending ← cfx_⟨name⟩_pending | cause
+        else:     cfx_⟨cfxname⟩_pending ← cfx_⟨cfxname⟩_pending | cause
         return
 
 // 6. 更新陷入计数
 if cause == CFXTRAP:
-    cfx_⟨name⟩_trap_num      <= cfx_⟨name⟩_trap_num + 1
+    cfx_⟨cfxname⟩_trap_num      <= cfx_⟨cfxname⟩_trap_num + 1
 else:
-    cfx_⟨name⟩_excp_num      <= cfx_⟨name⟩_excp_num + 1
+    cfx_⟨cfxname⟩_excp_num      <= cfx_⟨cfxname⟩_excp_num + 1
 
 // 7. 保存现场
-cfx_⟨name⟩_excp_prev_run_mode  <= inner_run_mode
-cfx_⟨name⟩_excp_prev_cfx_mask  <= inner_cfx_mask
+cfx_⟨cfxname⟩_excp_prev_run_mode  <= inner_run_mode
+cfx_⟨cfxname⟩_excp_prev_cfx_mask  <= inner_cfx_mask
 
 // 8. 模式切换
-inner_run_mode           <= cfx_⟨name⟩_<mode>_switch_run_mode
-inner_cfx_mask           <= cfx_⟨name⟩_<mode>_switch_cfx_mask
+inner_run_mode           <= cfx_⟨cfxname⟩_<mode>_switch_run_mode
+inner_cfx_mask           <= cfx_⟨cfxname⟩_<mode>_switch_cfx_mask
 inner_cfx_num            <= temp_cfx_num
 
 // 9. 保存异常信息
-cfx_⟨name⟩_excp_cause_ip       <= inner_excp_cause_ip     // 同步异常为触发指令地址，异步中断为下一条指令地址
-cfx_⟨name⟩_excp_cause_id       <= inner_excp_cause_id     // 异常编号
-cfx_⟨name⟩_excp_cause_info     <= inner_excp_cause_info   // 异常辅助信息
+cfx_⟨cfxname⟩_excp_cause_ip       <= inner_excp_cause_ip     // 同步异常为触发指令地址，异步中断为下一条指令地址
+cfx_⟨cfxname⟩_excp_cause_id       <= inner_excp_cause_id     // 异常编号
+cfx_⟨cfxname⟩_excp_cause_info     <= inner_excp_cause_info   // 异常辅助信息
 
 // 10. 跳转至异常向量
-inner_inst_pointer           <= cfx_⟨name⟩_<mode>_excp_vector
+inner_inst_pointer           <= cfx_⟨cfxname⟩_<mode>_excp_vector
 ```
 
 ### 异常退出流程
 
 通过 `escape` 指令完成异常退出。`escape` 指令编码中指定了核芯功能扩展编号 `cfxN`。下面的步骤和伪代码描述 `escape` 指令的硬件语义：
 
-1. **恢复核芯功能扩展掩码**：根据 `cfx_⟨name⟩_excp_prev_cfx_mask` 寄存器的值恢复核芯功能扩展掩码
-2. **恢复运行模式**：依据 `cfx_⟨name⟩_excp_prev_run_mode` 还原为异常发生前的运行模式
-3. **更新退出计数**：`cfx_⟨name⟩_escape_num` 递增 1
-4. **计算返回地址并跳转**：根据 `cfx_⟨name⟩_excp_cause_ip` 寄存器的地址和 `escape` 指令的 `imms18`（指令字偏移）作为偏移值，计算出返回地址并跳转
+1. **恢复核芯功能扩展掩码**：根据 `cfx_⟨cfxname⟩_excp_prev_cfx_mask` 寄存器的值恢复核芯功能扩展掩码
+2. **恢复运行模式**：依据 `cfx_⟨cfxname⟩_excp_prev_run_mode` 还原为异常发生前的运行模式
+3. **更新退出计数**：`cfx_⟨cfxname⟩_escape_num` 递增 1
+4. **计算返回地址并跳转**：根据 `cfx_⟨cfxname⟩_excp_cause_ip` 寄存器的地址和 `escape` 指令的 `imms18`（指令字偏移）作为偏移值，计算出返回地址并跳转
 
 ```
 // 1. 恢复核芯功能扩展掩码
-inner_cfx_mask               <= cfx_⟨name⟩_excp_prev_cfx_mask
+inner_cfx_mask               <= cfx_⟨cfxname⟩_excp_prev_cfx_mask
 // 2. 恢复运行模式
-inner_run_mode               <= cfx_⟨name⟩_excp_prev_run_mode
+inner_run_mode               <= cfx_⟨cfxname⟩_excp_prev_run_mode
 // 3. 更新退出计数
-cfx_⟨name⟩_escape_num             <= cfx_⟨name⟩_escape_num + 1
+cfx_⟨cfxname⟩_escape_num             <= cfx_⟨cfxname⟩_escape_num + 1
 // 4. 计算返回地址并跳转
-inner_inst_pointer           <= cfx_⟨name⟩_excp_cause_ip + (imms18 << 2)
+inner_inst_pointer           <= cfx_⟨cfxname⟩_excp_cause_ip + (imms18 << 2)
 ```
 
 imms18 按指令字偏移（×4 字节），常见用法：

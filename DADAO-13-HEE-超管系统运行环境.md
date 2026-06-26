@@ -1,6 +1,6 @@
 # DADAO Hypervisor Execution Environment
 
-> **版本：0.1**
+> **版本：0.1.0**（与 HBI 版本号一致，同步更新）
 
 本文档定义 DADAO 超管系统运行环境（Hypervisor Execution Environment, HEE）的体系结构规范。
 

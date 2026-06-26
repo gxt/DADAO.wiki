@@ -32,6 +32,66 @@ DADAO中目前接收如下数据类型：
 - 两种浮点类型，长度分别为：32bit、64bit
   - 浮点格式的定义符合IEEE754标准
 
+### 不同宽度数据的运算处理
+
+DADAO 的通用运算指令均为 64-bit 操作，无 8/16/32-bit 专用变体。小于 64-bit 的数据在 64-bit 寄存器中采用符号扩展或零扩展存储，运算后的低 N（N=8/16/32）位即为对应宽度的正确结果。
+
+#### 8/16/32 位运算
+
+从内存加载时，`ldb`/`ldbu`（8-bit）、`ldw`/`ldwu`（16-bit）、`ldt`/`ldtu`（32-bit）分别完成符号扩展或零扩展至 64-bit。存储时，`stb`/`stw`/`stt` 截取低 N 位写入内存。
+
+**加减法**：结果产生 128-bit（rdha = 高 64 位，rdhb = 低 64 位），低 N 位天然正确。若不需要高 64 位，可将 `rdha` 设为 `rd0` 丢弃。
+
+```simrisc
+; 有符号 32-bit 加法
+ldt     rd2, rbsp, x_offset          ; 符号扩展加载
+ldt     rd3, rbsp, y_offset
+add     rd0, rd4, rd2, rd3           ; rd4 = 低64位；rd0丢弃高64位
+stt     rd4, rbsp, z_offset
+```
+
+**乘除法**：乘法结果为 128-bit（`rdha` = 高 64 位，`rdhb` = 低 64 位）。32-bit 乘积取低 64 位即可。除法前须确保被除数和除数的高位正确扩展。
+
+```simrisc
+; 有符号 32-bit 乘法
+ldt     rd2, rbsp, x_offset
+ldt     rd3, rbsp, y_offset
+muls    rd0, rd4, rd2, rd3           ; rd0丢弃高64位，rd4=低64位
+stt     rd4, rbsp, z_offset
+
+; 有符号 32-bit 除法（rdha = 余数，rdhb = 商）
+ldt     rd2, rbsp, x_offset
+ldt     rd3, rbsp, y_offset
+divs    rd0, rd4, rd2, rd3           ; rd0丢弃余数，rd4=商
+stt     rd4, rbsp, z_offset
+```
+
+> 若操作数经过加减乘等运算后高位被污染，除法和乘法前需 `exts` 重新扩展。
+
+**移位**：`shru` 逻辑右移高位补 0，`shrs` 算数右移高位补符号位。
+
+```simrisc
+; 无符号 32-bit 右移 3 位
+ldtu    rd2, rbsp, x_offset          ; 零扩展加载
+shru    rd2, rd2, 3
+
+; 有符号 32-bit 右移 3 位
+ldt     rd2, rbsp, x_offset          ; 符号扩展加载
+shrs    rd2, rd2, 3
+```
+
+**溢出**：
+
+- 8/16/32-bit 运算的溢出需软件自行判断。SimRISC 无硬件溢出标志。
+- 加减法结果为 128-bit（rdha:rdhb），若 `rdha` ≠ 0（符号扩展位之外出现了非零值），则低 64-bit 结果溢出。`rdha` 为 `rd0` 时丢弃溢出信息。
+
+```simrisc
+; 有符号 32-bit 加法，检测溢出
+add     rd2, rd3, rd4, rd5          ; rd2:rd3 = rd4 + rd5
+; 若 ldt 符号扩展正确，rd2 ≠ 0 即表示 32-bit 溢出
+brnz    rd2, overflow_handler
+```
+
 ## 存储模型
 
 DADAO采用64位地址空间，有效虚拟地址为48位。高16位（bits[63:48]）在地址计算时被硬件忽略，寄存器存取时保持高16位原值不变。

@@ -138,7 +138,7 @@ cfx_ptw 为地址转换部件，管理页表和 PTBR。
 |--------|------|------|------|------|
 | 0 | SBI_PTW_SET_PTBR | rd16 = idx, rb16 = base | — | 设置第 idx 个 PTBR 的页表基地址。base 为 PA[63:16]（高 48 位），低 16 位强制为 0（64KiB 对齐）。调用前须已写入 pthi[idx] 和 pahi[idx] |
 | 1 | SBI_PTW_GET_PTBR | rd16 = idx | rd31 = base | 读取第 idx 个 PTBR 的值 |
-| 2 | SBI_PTW_SET_PTBR_PERM | rd16 = mode, rd17 = perm | — | 设置 mode=0(U)/1(B)/2(S)/3(H) 的 PTBR 权限位图（64 位，bit i=1 表示允许第 i 个 PTBR） |
+| 2 | SBI_PTW_SET_PTBR_PERM | rd16 = mode, rd17 = perm | — | 设置 mode=0(U)/1(J)/2(S)/3(H) 的 PTBR 权限位图（64 位，bit i=1 表示允许第 i 个 PTBR） |
 | 3 | SBI_PTW_ENABLE_PTBR | rd16 = mask | — | 设置 PTBR 使能位图（64 位，bit i=1 表示 enable 第 i 个 PTBR） |
 | 4 | SBI_PTW_SET_PTE | rd16 = ptbr_code, rd17 = level, rb16 = va, rf16 = pte | — | 设置 level 页表（1=L1, 2=L2）中 VA 对应索引的 PTE 为 pte |
 | 5 | SBI_PTW_VA2PA | rd16 = ptbr_code, rb16 = va | rd31 = pa | 将虚拟地址翻译为物理地址。成功时 rd31 >= 0 为物理地址，失败时 rd31 < 0 为错误码 |

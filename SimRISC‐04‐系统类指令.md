@@ -114,9 +114,10 @@ cfxst    cfx_<cfxname>, rbhb, immu12
 - cfx_<cfxname> 指定核芯功能扩展名称。
 - rbhb 指定内存地址，要求 64 字节对齐。
 - 传输长度 = immu12 × 64 字节。
-- 内部存储侧的目标块由 `cfx_⟨cfxname⟩_sram_block_sel`（cg7 rc0）选择，块内起始偏移由 `cfx_⟨cfxname⟩_sram_addr`（cg7 rc1）指定（均需 64 字节对齐）。
+- 内部存储侧的目标块由 `cfx_⟨cfxname⟩_sram_block_sel`（cg7 rc0）选择，块内起始偏移由 `cfx_⟨cfxname⟩_sram_addr`（cg7 rc1）指定。`cfx_⟨cfxname⟩_sram_addr` 及内存侧 `rbhb` 均需 64 字节对齐。
 - cfxld：将内存数据传输到核芯功能扩展的内部存储中。
 - cfxst：将核芯功能扩展的内部存储数据传输到内存中。
+- 若 cfx_<cfxname> 为 reserved 核芯功能扩展（7-14、19-61），触发 ILLI 异常。
 
 ## 原子指令
 

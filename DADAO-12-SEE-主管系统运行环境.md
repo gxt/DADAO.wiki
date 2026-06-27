@@ -666,15 +666,18 @@ if instruction ∈ {TRAP, ESCAPE, CFXLD, CFXST, CFX2RD, CFX2RC}:
     if cfxcode ∈ {7..14, 19..61}:
         cause      <= ILLI
         ; reserved→ILLI，重定向到当前运行模式的 monitor (cfx0-3)
-        ; 以下逻辑与 elif sync 分支一致，硬件中为并行信号
         case inner_run_mode of
             U-mode: temp_cfx_code <= 0
             J-mode: temp_cfx_code <= 1
             S-mode: temp_cfx_code <= 2
             H-mode: temp_cfx_code <= 3
-    else:
-        cause          <= CFXTRAP
+    elif instruction == TRAP:
+        cause          <= CFXTRAP                 // 功能调用
         temp_cfx_code  <= cfxcode
+    elif instruction ∈ {CFXLD, CFXST, CFX2RD, CFX2RC}:
+        cause          <= CFXREG                  // 非法核芯功能扩展寄存器/SRAM 访问
+        temp_cfx_code  <= cfxcode
+    // ESCAPE（非 reserved）：由异常退出流程处理，不在此处路由
 elif sync:
     case inner_run_mode of
         U-mode: temp_cfx_code <= 0
@@ -682,8 +685,16 @@ elif sync:
         S-mode: temp_cfx_code <= 2
         H-mode: temp_cfx_code <= 3
 elif mem_access:
-    if cause == CFXMEM:                         // 核内地址空间异常 → addr[47:42]
-        temp_cfx_code  <= addr[47:42]
+    if cause == CFXMEM:                         // 核内地址空间异常
+        if addr[47:42] ∈ {7..14, 19..61}:       // reserved cfxcode → ILLI
+            cause          <= ILLI
+            case inner_run_mode of
+                U-mode: temp_cfx_code <= 0
+                J-mode: temp_cfx_code <= 1
+                S-mode: temp_cfx_code <= 2
+                H-mode: temp_cfx_code <= 3
+        else:
+            temp_cfx_code  <= addr[47:42]       // 正常路由
     elif from_tlb:                              // TLB命中时产生的异常 → cfx_tlb
         temp_cfx_code  <= 5
     else:

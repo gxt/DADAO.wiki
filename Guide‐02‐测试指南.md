@@ -63,7 +63,6 @@
 | orrr-orr      | Y     | N     |       |
 | orrr-xor      | Y     | N     |       |
 | orrr-xnor     | Y     | N     |       |
-| rrii-andi     | Y     | N     |       |
 | orrr-shxx     | Y     | N     | shlu/shru/shrs    |
 | orri-shxx     | Y     | N     | shlu/shru/shrs    |
 | orrr-extx     | Y     | N     | exts/extz         |

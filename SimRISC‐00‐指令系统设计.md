@@ -84,7 +84,7 @@ SimRISC 0.3版本的指令opcode布局如下。空白单元格表示 reserved（
 | 0000-0xxx     |               |               |               |               |               |               |               |               |
 | 0000-1xxx     |               |               |               |               |               |               |               |               |
 | 0001-0xxx     | MISC-Norm     |               | cmps-rrii     | cmpu-rrii     | orw-rwii      | andnw-rwii    | setzw-rwii    | setow-rwii    |
-| 0001-1xxx     | andi-rrii     | addi-rrii     | add-rrrr      | sub-rrrr      | muls-rrrr     | mulu-rrrr     | divs-rrrr     | divu-rrrr     |
+| 0001-1xxx     |               | addi-rrii     | add-rrrr      | sub-rrrr      | muls-rrrr     | mulu-rrrr     | divs-rrrr     | divu-rrrr     |
 | 0010-0xxx     | csn-rrrr      | csn-rf-rrrr   | csz-rrrr      | csz-rf-rrrr   | csp-rrrr      | csp-rf-rrrr   | cseq-rrrr     | csne-rrrr     |
 | 0010-1xxx     | brn-riii      | brnn-riii     | brz-riii      | brnz-riii     | brp-riii      | brnp-riii     | breq-rrii     | brne-rrii     |
 | 0011-0xxx     | ldbs-rrii     | ldws-rrii     | ldts-rrii     | ldo-rrii      | ldmbs-rrri    | ldmws-rrri    | ldmts-rrri    | ldmo-rrri     |

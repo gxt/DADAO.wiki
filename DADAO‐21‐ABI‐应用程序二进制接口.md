@@ -452,7 +452,7 @@ cfx_tlb_inv_loop:
     cfx2rc cfx_tlb_tlb_addr_size, rd3
     setrd  rd4, 2                  ; bit1 = invalid by addr range
     cfx2rc cfx_tlb_tlb_control, rd4
-    add    rd2, rd2, 1
+    addi    rd2, rd2, 1
     setrd  rd3, 16
     brlt   rd2, rd3, cfx_tlb_inv_loop
 ```

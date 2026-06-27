@@ -144,13 +144,13 @@ fence   immu18
 
 LR 指令是 Load Reserved 的缩写，读取保留；SC 指令是 Store Conditional 的缩写，条件存储。
 
-操作数类型为：`orrr`
+操作数类型为：`orrr`。lro 指令的 hb（rdhb）固定为 rd0，汇编代码仅需两个操作数。
 
 ```simrisc
-lro_nn   rdhb, rdhc, rbhd
-lro_an   rdhb, rdhc, rbhd
-lro_nr   rdhb, rdhc, rbhd
-lro_ar   rdhb, rdhc, rbhd
+lro_nn   rdhc, rbhd
+lro_an   rdhc, rbhd
+lro_nr   rdhc, rbhd
+lro_ar   rdhc, rbhd
 
 sco_nn   rdhb, rdhc, rbhd
 sco_an   rdhb, rdhc, rbhd

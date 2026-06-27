@@ -138,7 +138,7 @@ cfx_ptw 为地址转换部件，管理页表和 PTBR。
 |--------|------|------|------|------|
 | 0 | SBI_PTW_SET_PTBR | rd16 = idx, rb16 = base | — | 设置第 idx 个 PTBR 的页表基地址（64KiB 对齐）。调用前须用 `cfx2rc` 将对应 PTBR 的 `pthi[idx]` 和 `pahi[idx]`（PA[63:48]）写入 cfx_ptw 寄存器 |
 
-> **注意**：`SBI_PTW_SET_PTBR` 仅设置页表基地址的低 48 位。`PA[63:48]` 由 `cfx_ptw_pthi[idx]` 和 `cfx_ptw_pahi[idx]`（cg9/cg10）控制，调用方须在调用本函数前通过 `cfx2rc` 写入正确的 pthi/pahi 值，否则 VA→PA 转换时的高位可能错误。
+> **注意**：`SBI_PTW_SET_PTBR` 仅设置页表基地址的低 48 位。`PA[63:48]` 由 `cfx_ptw_pthi[idx]` 和 `cfx_ptw_pahi[idx]`（cg10/cg11）控制，调用方须在调用本函数前通过 `cfx2rc` 写入正确的 pthi/pahi 值，否则 VA→PA 转换时的高位可能错误。
 | 1 | SBI_PTW_GET_PTBR | rd16 = idx | rd31 = base | 读取第 idx 个 PTBR 的值 |
 | 2 | SBI_PTW_SET_PTBR_PERM | rd16 = mode, rd17 = perm | — | 设置 mode=0(U)/1(B)/2(S)/3(H) 的 PTBR 权限位图 |
 | 3 | SBI_PTW_ENABLE_PTBR | rd16 = mask | — | 设置 PTBR 使能位图（1=enable） |
@@ -185,18 +185,13 @@ cfx_ptw_trap_dispatch:
 cfx_ptw_set_ptbr:
     ; rd16 = idx, rb16 = base（64KiB 对齐的低 48 位）
     ; 调用前须已通过 cfx2rc 写入 cfx_ptw_pthi[idx]/cfx_ptw_pahi[idx]
-    shlu    rd5, rd16, 1                          ; idx × 8（每 PTBR 占 8 字节，低 48 位 + 对齐零位）
-    setrd   rd3, cfx_ptw_ptbr                     ; cg9 基地址
-    add     rd3, rd3, rd5                         ; cfx_ptw_ptbr[idx] 地址
-    cfx2rc  rd3, rb16                             ; 写入 PTBR
+    ; TODO: PTBR 为 cg9 rc0-63 索引寄存器数组，cfx2rc 的 rc 参数为编译时常量，
+    ;       动态索引需通过 SRAM 块传输（cfxld/cfxst）或跳转表实现
     escape cfx_ptw, 1
 
 cfx_ptw_get_ptbr:
     ; rd16 = idx，返回 rd31 = base
-    shlu    rd5, rd16, 1
-    setrd   rd3, cfx_ptw_ptbr
-    add     rd3, rd3, rd5
-    cfx2rd  rd3, rd31
+    ; TODO: 同 SET_PTBR，动态索引需通过 SRAM 或跳转表
     escape cfx_ptw, 1
 
 cfx_ptw_set_ptbr_perm:
@@ -243,7 +238,7 @@ setrd   rd2, cfx_tlb_supv_excp_handler
 cfx2rc  cfx_tlb_supv_excp_vector, rd2
 
 ; 允许 cfx_tlb 从 supv 触发（清除 global_cfx_mask 对应位）
-; 注：global_cfx_mask 是 cfx_smon 的共有寄存器（所有 cfx 的委托掩码集中管理）
+; 注：global_cfx_mask 是全局共享寄存器（此处通过 cfx_smon 访问），所有 cfx 的委托掩码集中于此
 cfx2rd  cfx_smon_supv_global_cfx_mask, rd2
 setrd   rd3, ~(1<<5)
 and     rd2, rd2, rd3
@@ -289,15 +284,15 @@ cfx_tlb_trap_dispatch:
 
 cfx_tlb_ptw_delegate:
     ; 委托 cfx_ptw 处理页表异常（通过 SBI_PTW_HANDLE_FAULT）
-    cfx2rd  cfx_tlb_excp_cause_info, rd8             ; 故障地址（保存至 rd8）
-    setrb   rb16, rd8
+    cfx2rd  cfx_tlb_excp_cause_info, rd40            ; 故障地址（保存至 callee-saved rd40）
+    setrb   rb16, rd40
     cfx2rd  cfx_tlb_excp_cause_id, rd16              ; 异常原因（cause_id）
     trap    cfx_ptw, SBI_PTW_HANDLE_FAULT
     ; 返回后 rd31 = 结果：>=0 ptw修复成功，<0 失败
     ; 修复成功后，invalid 故障地址对应的 TLB 表项
     setrd   rd3, -65536                               ; = 0xFFFFFFFFFFFF0000（64位补码，低16位清零掩码）
-    and     rd8, rd8, rd3                              ; rd8 = 页面起始地址
-    cfx2rc  cfx_tlb_addr_start, rd8
+    and     rd40, rd40, rd3                           ; rd40 = 页面起始地址
+    cfx2rc  cfx_tlb_addr_start, rd40
     setrd   rd16, 65536                               ; 64K = 普通页大小
     cfx2rc  cfx_tlb_addr_size, rd16
     setrd   rd2, 2

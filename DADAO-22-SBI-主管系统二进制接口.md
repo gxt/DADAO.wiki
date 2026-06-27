@@ -50,14 +50,14 @@ umon（cfx0）为 user 模式的异常入口，处理用户态系统调用。系
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
 | 0 | SBI_UMON_SYSCALL | rd15 = nr | rd31 = result | 用户态系统调用分发 |
-| 1 | SBI_UMON_GET_VERSION | — | rd31 = version | 返回 umon 版本号 |
+| 1 | SBI_UMON_GET_VERSION | — | rd31 = version | 返回 umon 版本号：当前 0.6.0 = `0x00060000`（`(major<<32)|(minor<<16)|patch`） |
 
 jmon（cfx1）为 jail 模式的异常入口，处理受限用户态系统调用。jmon 与 umon 为独立上下文，immu18 各自编号互不冲突。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
 | 0 | SBI_JMON_SYSCALL | rd15 = nr | rd31 = result | 受限用户态系统调用分发 |
-| 1 | SBI_JMON_GET_VERSION | — | rd31 = version | 返回 jmon 版本号 |
+| 1 | SBI_JMON_GET_VERSION | — | rd31 = version | 返回 jmon 版本号：当前 0.6.0 = `0x00060000` |
 
 ## 3. 系统信息（smon）
 
@@ -65,7 +65,7 @@ cfx_smon 提供 SBI 版本查询和核芯功能扩展探测。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
-| 0 | SBI_SMON_GET_VERSION | — | rd31 = version | 返回 SBI 版本号：`(major << 24) \| minor`，当前 0.1 = `0x00000001` |
+| 0 | SBI_SMON_GET_VERSION | — | rd31 = version | 返回 SBI 版本号：`(major<<32)\|(minor<<16)\|patch`，当前 0.6.0 = `0x00060000` |
 | 1 | SBI_SMON_PROBE_CFX | rd16 = cfx | rd31 = func_map | 探测 cfx 支持的 SBI 功能位图（bit i = 1 表示 func i 可用）。rd31=0 表示 cfx 不存在或无 SBI 功能 |
 
 ### 初始化

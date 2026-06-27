@@ -16,7 +16,7 @@ cfx3 为 H-mode monitor，提供 HBI 版本查询和硬件信息。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
-| 0 | HBI_GET_VERSION | — | rd31 = version | 返回 HBI 版本号：`(major << 24) \| minor`，当前 0.1 = `0x00000001` |
+| 0 | HBI_GET_VERSION | — | rd31 = version | 返回 HBI 版本号：`(major<<32)\|(minor<<16)\|patch`，当前 0.1.0 = `0x00010000` |
 
 ## 3. 启动与引导移交约定
 

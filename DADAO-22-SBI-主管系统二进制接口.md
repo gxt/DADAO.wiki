@@ -182,6 +182,23 @@ cfx_ptw_trap_dispatch:
     breq    rd2, rd3, cfx_ptw_handle_fault           ; func 6
     escape cfx_ptw, 1
 
+cfx_ptw_set_ptbr:
+    ; rd16 = idx, rb16 = base（64KiB 对齐的低 48 位）
+    ; 调用前须已通过 cfx2rc 写入 cfx_ptw_pthi[idx]/cfx_ptw_pahi[idx]
+    shlu    rd5, rd16, 1                          ; idx × 8（每 PTBR 占 8 字节，低 48 位 + 对齐零位）
+    setrd   rd3, cfx_ptw_ptbr                     ; cg9 基地址
+    add     rd3, rd3, rd5                         ; cfx_ptw_ptbr[idx] 地址
+    cfx2rc  rd3, rb16                             ; 写入 PTBR
+    escape cfx_ptw, 1
+
+cfx_ptw_get_ptbr:
+    ; rd16 = idx，返回 rd31 = base
+    shlu    rd5, rd16, 1
+    setrd   rd3, cfx_ptw_ptbr
+    add     rd3, rd3, rd5
+    cfx2rd  rd3, rd31
+    escape cfx_ptw, 1
+
 cfx_ptw_set_ptbr_perm:
     ; rd16 = ptbr_code, rd17 = perm_bits
     ; TODO: 根据 ptbr_code 和 perm_bits 配置 cfx_ptw_*_perm 寄存器
@@ -429,7 +446,7 @@ cfx_timer_set_timer:
     escape cfx_timer, 1
 
 cfx_timer_get_time:
-    cfx2rd  cfx_hart_cycle_lo, rd31                    ; 返回值在 rd31
+    cfx2rd  cfx_timer_regs[0], rd31                    ; 返回值在 rd31，读取定时器自身计数器
     escape cfx_timer, 1
 
 cfx_timer_int:
@@ -555,7 +572,7 @@ trap    cfx_uart, SBI_UART_GETCHAR
 
 ## 12. 系统控制（cfx_power）
 
-cfx_power 为电源管理，提供关机和重启服务。cfx_power 需要 hypv 权限操作 `power_ctrl` 寄存器，固件应将其 `switch_run_mode` 配置为 hypv。
+cfx_power 为电源管理，提供关机和重启服务。`power_ctrl` 寄存器的默认访问权限为 hypv；HBI 引导代码（§3）将 `cfx_power_hypv_cg_reg_deleg` 设为 0 以委托给 supv，因此 supv 可直接通过 `cfx2rc`/`cfx2rd` 操作该寄存器。固件应将其 `switch_run_mode` 配置为 hypv 以确保安全隔离。
 
 | immu18 | 名称 | 入参 | 说明 |
 |--------|------|------|------|

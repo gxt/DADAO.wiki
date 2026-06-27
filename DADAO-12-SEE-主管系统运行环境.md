@@ -554,7 +554,7 @@ cfx_phymem 管理物理存储器（Physical Memory, PM）区域，最多支持 6
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
 | 10 | 0 | timer pending | cfx_timer_pending | 0 | RW | 待处理定时器中断源，写0清位 |
-| 10 | 1 | timer mask | cfx_timer_mask | — | RW | 定时器掩码，0=可触发，1=屏蔽 |
+| 10 | 1 | timer mask | cfx_timer_mask | 全1 | RW | 定时器掩码，0=可触发，1=屏蔽 |
 | 10 | 7 | timer ctrl | cfx_timer_ctrl | 0 | RW | bit0=enable，bit1=mode，bit2=dir |
 | 10 | 8-15 | timer regs | cfx_timer_regs[0..7] | 0 | RW | 定时器计数器 |
 
@@ -674,9 +674,21 @@ if instruction ∈ {TRAP, ESCAPE, CFXLD, CFXST, CFX2RD, CFX2RC}:
     elif instruction == TRAP:
         cause          <= CFXTRAP                 // 功能调用
         temp_cfx_code  <= cfxcode
-    elif instruction ∈ {CFXLD, CFXST, CFX2RD, CFX2RC}:
-        cause          <= CFXREG                  // 非法核芯功能扩展寄存器/SRAM 访问
+    elif instruction ∈ {CFX2RD, CFX2RC}:
+        ; cause 已由硬件执行阶段确定（CFXREG），此处仅路由
         temp_cfx_code  <= cfxcode
+    elif instruction ∈ {CFXLD, CFXST}:
+        ; 根据实际异常原因选择路由目标
+        if cause ∈ {MALIGN} ∪ {DGPTRAP, DSPTRAP, DGPFTRAP, DSPFTRAP, NXPERM, NRPERM, NWPERM}:
+            ; 内存类异常 → 当前模式 monitor
+            case inner_run_mode of
+                U-mode: temp_cfx_code <= 0
+                J-mode: temp_cfx_code <= 1
+                S-mode: temp_cfx_code <= 2
+                H-mode: temp_cfx_code <= 3
+        else:
+            ; CFXREG/CFXMEM 等 → 指令指定的 cfxcode
+            temp_cfx_code  <= cfxcode
     // ESCAPE（非 reserved）：由异常退出流程处理，不在此处路由
 elif sync:
     case inner_run_mode of

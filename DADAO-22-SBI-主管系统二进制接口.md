@@ -99,7 +99,7 @@ cfx_smon_supv_excp_handler:
     breq    rd2, rd3, cfx_smon_probe_cfx                ; func 1
 
 cfx_smon_unknown:
-    escape  cfx2, 1
+    escape cfx_smon, 1
 ```
 
 ### 内部实现代码
@@ -107,13 +107,13 @@ cfx_smon_unknown:
 ```simrisc
 cfx_smon_get_version:
     setrd   rd31, 0x00000001                        ; v0.1
-    escape  cfx2, 1
+    escape cfx_smon, 1
 
 cfx_smon_probe_cfx:
     ; rd16 = cfx（调用方传入）
     ; 根据硬件实现返回目标 cfx 的功能位图
     setrd   rd31, 0                                 ; 占位
-    escape  cfx2, 1
+    escape cfx_smon, 1
 ```
 
 ### 功能调用示例
@@ -159,7 +159,7 @@ cfx_ptw_supv_excp_handler:
 cfx_ptw_handle_fault:
     ; rd16 = cause, rb16 = fault_addr（由调用方传入）
     ; ... 根据 cause 类型执行页表步进、phymem 分配、PTE 更新 ...
-    escape cfx4, 1
+    escape cfx_ptw, 1
 ```
 
 各 cfx 之间的委托关系：cfx-tlb 委托 cfx-ptw 处理页表异常（通过 SBI_PTW_HANDLE_FAULT），cfx-ptw 委托 cfx-phymem 申请物理页。
@@ -213,7 +213,7 @@ cfx_tlb_supv_excp_handler:
     breq    rd2, rd3, cfx_tlb_ptw_delegate
 
 cfx_tlb_unknown:
-    escape cfx5, 1
+    escape cfx_tlb, 1
 
 cfx_tlb_trap_dispatch:
     cfx2rd  cfx_tlb_excp_cause_info, rd2
@@ -221,7 +221,7 @@ cfx_tlb_trap_dispatch:
     and     rd2, rd2, rd3
     setrd   rd3, 0
     breq    rd2, rd3, cfx_tlb_invalidate              ; func 0
-    escape cfx5, 1
+    escape cfx_tlb, 1
 
 cfx_tlb_ptw_delegate:
     ; 委托 cfx-ptw 处理页表异常（通过 SBI_PTW_HANDLE_FAULT）
@@ -237,7 +237,7 @@ cfx_tlb_ptw_delegate:
     cfx2rc  cfx_tlb_addr_start, rb16
     setrd   rd2, 2
     cfx2rc  cfx_tlb_control, rd2                     ; bit1 = invalid by addr
-    escape cfx5, 1
+    escape cfx_tlb, 1
 ```
 
 ### 内部实现代码
@@ -252,7 +252,7 @@ cfx_tlb_invalidate:
     cfx2rc  cfx_tlb_addr_start, rd2
     setrd   rd2, 1 << 1                              ; bit1 = invalid tlb by addr range
     cfx2rc  cfx_tlb_control, rd2
-    escape cfx5, 1
+    escape cfx_tlb, 1
 ```
 
 页表异常委托处理（`cfx_tlb_ptw_delegate`）由 cfx-ptw 完成页表步进，cfx-tlb 根据返回结果 invalid 或填充对应 TLB 表项。
@@ -351,7 +351,7 @@ cfx_timer_supv_excp_handler:
     breq    rd2, rd3, cfx_timer_int
 
 cfx_timer_unknown:
-    escape cfx19, 1
+    escape cfx_timer, 1
 
 cfx_timer_trap_dispatch:
     cfx2rd  cfx_timer_excp_cause_info, rd2
@@ -361,7 +361,7 @@ cfx_timer_trap_dispatch:
     breq    rd2, rd3, cfx_timer_set_timer               ; func 0
     setrd   rd3, 1
     breq    rd2, rd3, cfx_timer_get_time                ; func 1
-    escape cfx19, 1
+    escape cfx_timer, 1
 ```
 
 ### 内部实现代码
@@ -373,17 +373,15 @@ cfx_timer_set_timer:
     cfx2rc  cfx_timer_regs[0], rd16
     setrd   rd2, 1                                      ; bit0=enable, bit1=one-shot, bit2=decrement
     cfx2rc  cfx_timer_ctrl, rd2
-    escape cfx19, 1
+    escape cfx_timer, 1
 
 cfx_timer_get_time:
     cfx2rd  cfx_hart_cycle_lo, rd31                    ; 返回值在 rd31
-    escape cfx19, 1
-
-    escape cfx19, 0
+    escape cfx_timer, 1
 
 cfx_timer_int:
     ; 处理定时器中断
-    escape cfx19, 0
+    escape cfx_timer, 0
 ```
 
 ### 功能调用示例
@@ -439,7 +437,7 @@ cfx_uart_supv_excp_handler:
     ; 通过 uart_pending 寄存器判断具体中断源并处理
     cfx2rd  cfx_uart_pending, rd3
     ; 此处根据 pending 位处理对应 UART
-    escape cfx62, 0
+    escape cfx_uart, 0
 
 cfx_uart_trap_dispatch:
     cfx2rd  cfx_uart_excp_cause_info, rd2
@@ -455,7 +453,7 @@ cfx_uart_trap_dispatch:
     breq    rd2, rd3, cfx_uart_read                    ; func 3
 
 cfx_uart_unknown:
-    escape cfx62, 1
+    escape cfx_uart, 1
 ```
 
 ### 内部实现代码
@@ -464,24 +462,24 @@ cfx_uart_unknown:
 cfx_uart_putchar:
     ; rd16 = ch（调用方传入）
     cfx2rc  cfx_uart_uart0_regs[0], rd16              ; 写 UART 发送寄存器
-    escape cfx62, 1
+    escape cfx_uart, 1
 
 cfx_uart_getchar:
     ; 从 UART 接收寄存器读取字符
     cfx2rd  cfx_uart_uart0_regs[1], rd31
-    escape cfx62, 1
+    escape cfx_uart, 1
 
 cfx_uart_write:
     ; rb16 = buf, rd16 = len
     ; 循环写入 len 字节（此处省略循环实现）
     setrd   rd31, 0
-    escape cfx62, 1
+    escape cfx_uart, 1
 
 cfx_uart_read:
     ; rb16 = buf, rd16 = len
     ; 循环读取 len 字节（此处省略循环实现）
     setrd   rd31, 0
-    escape cfx62, 1
+    escape cfx_uart, 1
 ```
 
 ### 功能调用示例
@@ -548,7 +546,7 @@ cfx_power_supv_excp_handler:
     breq    rd2, rd3, cfx_power_soft_reset
 
 cfx_power_unknown:
-    escape cfx63, 1
+    escape cfx_power, 1
 
 cfx_power_trap_dispatch:
     cfx2rd  cfx_power_excp_cause_info, rd2
@@ -560,7 +558,7 @@ cfx_power_trap_dispatch:
     breq    rd2, rd3, cfx_power_hard_reset              ; func 1
     setrd   rd3, 2
     breq    rd2, rd3, cfx_power_soft_reset              ; func 2
-    escape cfx63, 1
+    escape cfx_power, 1
 ```
 
 ### 内部实现代码
@@ -630,7 +628,7 @@ cfx_umon_user_excp_handler:
     setrd   rd3, 1024
     breq    rd2, rd3, fpexcp_handler                ; FPEXCP (1<<10)
     ; 默认：未处理异常
-    escape  cfx0, 1
+    escape cfx_umon, 1
 ```
 
 syscall_handler、illi_handler、fpexcp_handler 等具体处理函数由操作系统实现。

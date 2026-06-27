@@ -76,7 +76,7 @@ cfx2rc  cfx_power_excp_cause_ip, rd2
 setrb   rb16, fdt_addr
 
 ; 执行 escape 跳转到 supv 入口，切换到 supv
-escape cfx63, 0
+escape cfx_power, 0
 ```
 
 > 完整的引导移交约定（含传参寄存器）见 HBI 文档 §3。

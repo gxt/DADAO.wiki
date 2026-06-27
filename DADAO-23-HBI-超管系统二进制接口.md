@@ -41,7 +41,7 @@ cfx2rc  cfx_power_excp_cause_ip, rd2
 setrb   rb16, fdt_addr
 
 ; 执行 escape 跳转到 S-mode 入口
-escape cfx63, 0
+escape cfx_power, 0
 ```
 
 S-mode 内核入口通过 rb16 获取设备树指针。

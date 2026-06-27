@@ -18,11 +18,15 @@ cfx3 为 H-mode monitor，提供 HBI 版本查询和硬件信息。
 |--------|------|------|------|------|
 | 0 | HBI_GET_VERSION | — | rd31 = version | 返回 HBI 版本号：`(major << 24) \| minor`，当前 0.1 = `0x00000001` |
 
-## 3. 引导移交约定
+## 3. 启动与引导移交约定
 
-硬件复位后（参见 HEE 文档 §3），CPU 进入 H-mode，`inner_cfx_code` = cfx_power，跳转到 cfx_power 的 `H-mode_excp_vector` 执行 H-mode 引导代码。
+硬件复位后：
 
-H-mode 引导代码完成最小初始化后，按以下流程将控制权移交 S-mode 内核：
+1. 运行模式初始化为 hypv，`inner_cfx_code` 初始化为 cfx_power，`inner_cfx_mask` 初始化为全 1（当前运行掩码屏蔽所有核芯功能扩展；可通过 trap 或 escape 流程更新）
+2. 所有 `global_cfx_mask` 初始化为全 1（所有核芯功能扩展被屏蔽，无法触发异常）
+3. `inner_inst_pointer` 跳转到 `cfx_power_hypv_excp_vector` 指示的地址（初始值为 `0xffff_ffff_0000`，为 DDR 未初始化前硬件可直接执行指令的一段地址空间）
+
+hypv 引导代码完成最小初始化后，按以下流程将控制权移交 supv 内核：
 
 ```simrisc
 ; 清除各 cfx 的 cg reg delegation，允许 supv 访问所有 cg（cg3 固定禁止）
@@ -40,7 +44,7 @@ cfx2rc  cfx_timer_hypv_cg_reg_deleg, rd2
 cfx2rc  cfx_uart_hypv_cg_reg_deleg, rd2
 cfx2rc  cfx_power_hypv_cg_reg_deleg, rd2
 
-; 设置 cfx-power 的 excp_prev_run_mode 为 supv（值 2）
+; 设置 cfx_power 的 excp_prev_run_mode 为 supv（值 2）
 setrd   rd2, 2
 cfx2rc  cfx_power_excp_prev_run_mode, rd2
 

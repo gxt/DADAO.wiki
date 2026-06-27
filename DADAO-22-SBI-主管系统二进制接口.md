@@ -65,8 +65,8 @@ cfx_smon 提供 SBI 版本查询和核芯功能扩展探测。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
-| 0 | SBI_GET_VERSION | — | rd31 = version | 返回 SBI 版本号：`(major << 24) \| minor`，当前 0.1 = `0x00000001` |
-| 1 | SBI_PROBE_CFX | rd16 = cfx | rd31 = func_map | 探测 cfx 支持的 SBI 功能位图（bit i = 1 表示 func i 可用）。rd31=0 表示 cfx 不存在或无 SBI 功能 |
+| 0 | SBI_SMON_GET_VERSION | — | rd31 = version | 返回 SBI 版本号：`(major << 24) \| minor`，当前 0.1 = `0x00000001` |
+| 1 | SBI_SMON_PROBE_CFX | rd16 = cfx | rd31 = func_map | 探测 cfx 支持的 SBI 功能位图（bit i = 1 表示 func i 可用）。rd31=0 表示 cfx 不存在或无 SBI 功能 |
 
 ### 初始化
 
@@ -119,15 +119,15 @@ cfx_smon_probe_cfx:
 ### 功能调用示例
 
 ```simrisc
-#define SBI_GET_VERSION  0
-#define SBI_PROBE_CFX    1
+#define SBI_SMON_GET_VERSION  0
+#define SBI_SMON_PROBE_CFX    1
 
 ; 获取 SBI 版本
-trap    cfx_smon, SBI_GET_VERSION
+trap    cfx_smon, SBI_SMON_GET_VERSION
 
 ; 探测 cfx-hart 的功能
 setrd   rd16, 16
-trap    cfx_smon, SBI_PROBE_CFX
+trap    cfx_smon, SBI_SMON_PROBE_CFX
 ```
 
 ## 4. 地址转换（cfx-ptw）
@@ -136,12 +136,12 @@ cfx-ptw 为地址转换部件，管理页表和 PTBR。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
-| 0 | SBI_SET_PTBR | rd16 = idx, rb16 = base | — | 设置第 idx 个 PTBR 的页表基地址（64KiB 对齐） |
-| 1 | SBI_GET_PTBR | rd16 = idx | rd31 = base | 读取第 idx 个 PTBR 的值 |
-| 2 | SBI_SET_PTBR_PERM | rd16 = mode, rd17 = perm | — | 设置 mode=0(U)/1(B)/2(S)/3(H) 的 PTBR 权限位图 |
-| 3 | SBI_ENABLE_PTBR | rd16 = mask | — | 设置 PTBR 使能位图（1=enable） |
-| 4 | SBI_SET_PTE | rd16 = level, rd17 = idx, rb16 = pte | — | 设置 level 页表（1=L1, 2=L2）中第 idx 个 PTE |
-| 5 | SBI_VA2PA | rb16 = va | rd31 = pa | 将虚拟地址翻译为物理地址。成功时 rd31 >= 0 为物理地址，失败时 rd31 < 0 为错误码 |
+| 0 | SBI_PTW_SET_PTBR | rd16 = idx, rb16 = base | — | 设置第 idx 个 PTBR 的页表基地址（64KiB 对齐） |
+| 1 | SBI_PTW_GET_PTBR | rd16 = idx | rd31 = base | 读取第 idx 个 PTBR 的值 |
+| 2 | SBI_PTW_SET_PTBR_PERM | rd16 = mode, rd17 = perm | — | 设置 mode=0(U)/1(B)/2(S)/3(H) 的 PTBR 权限位图 |
+| 3 | SBI_PTW_ENABLE_PTBR | rd16 = mask | — | 设置 PTBR 使能位图（1=enable） |
+| 4 | SBI_PTW_SET_PTE | rd16 = level, rd17 = idx, rb16 = pte | — | 设置 level 页表（1=L1, 2=L2）中第 idx 个 PTE |
+| 5 | SBI_PTW_VA2PA | rb16 = va | rd31 = pa | 将虚拟地址翻译为物理地址。成功时 rd31 >= 0 为物理地址，失败时 rd31 < 0 为错误码 |
 | 6 | SBI_PTW_HANDLE_FAULT | rb16 = fault_addr, rd16 = cause | rd31 = result | 处理页表异常。ptw 执行页表步进修复后返回结果 |
 
 cfx-ptw 的异常入口处理——页表步进异常由硬件直接路由至此，也可由其它 cfx（如 cfx-tlb）通过功能调用委托处理：
@@ -228,7 +228,7 @@ cfx_tlb_ptw_delegate:
     cfx2rd  cfx_tlb_excp_cause_info, rd16           ; 故障地址
     setrb   rb16, rd16
     cfx2rd  cfx_tlb_excp_cause_id, rd16              ; 异常原因（cause_id）
-    trap    cfx4, 6                                    ; SBI_PTW_HANDLE_FAULT
+    trap    cfx_ptw, SBI_PTW_HANDLE_FAULT
     ; 返回后 rd31 = 结果：>=0 ptw修复成功，<0 失败
     ; ptw 修复成功后，invalid 对应 TLB 表项确保后续访问重新步进
     setrd   rd16, 65536                                 ; 64K = 普通页大小
@@ -306,10 +306,10 @@ cfx-phymem 为存储器管理部件，S-mode 可查询 hypv 固件设置的物�
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
-| 0 | SBI_MEM_GET_PM_COUNT | — | rd31 = count | 返回 PM 区域总数 |
-| 1 | SBI_MEM_GET_PM_START | rd16 = idx | rd31 = start | 查询第 idx 个 PM 区域的起始地址 |
-| 2 | SBI_MEM_GET_PM_SIZE | rd16 = idx | rd31 = size | 查询第 idx 个 PM 区域的大小 |
-| 3 | SBI_MEM_GET_PM_ATTR | rd16 = idx | rd31 = attr | 查询第 idx 个 PM 区域的属性 |
+| 0 | SBI_PHYMEM_GET_PM_COUNT | — | rd31 = count | 返回 PM 区域总数 |
+| 1 | SBI_PHYMEM_GET_PM_START | rd16 = idx | rd31 = start | 查询第 idx 个 PM 区域的起始地址 |
+| 2 | SBI_PHYMEM_GET_PM_SIZE | rd16 = idx | rd31 = size | 查询第 idx 个 PM 区域的大小 |
+| 3 | SBI_PHYMEM_GET_PM_ATTR | rd16 = idx | rd31 = attr | 查询第 idx 个 PM 区域的属性 |
 
 ## 10. 定时器/计数器（cfx-timer）
 
@@ -317,8 +317,8 @@ cfx-timer 为定时器/计数器，提供定时器服务。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
-| 0 | SBI_SET_TIMER | rd16 = timeout | — | 设置定时器在 timeout（周期计数值）时触发中断 |
-| 1 | SBI_GET_TIME | — | rd31 = cycles | 返回当前周期计数值 |
+| 0 | SBI_TIMER_SET_TIMER | rd16 = timeout | — | 设置定时器在 timeout（周期计数值）时触发中断 |
+| 1 | SBI_TIMER_GET_TIME | — | rd31 = cycles | 返回当前周期计数值 |
 
 ### 初始化
 
@@ -385,15 +385,15 @@ cfx_timer_int:
 ### 功能调用示例
 
 ```simrisc
-#define SBI_SET_TIMER  0
-#define SBI_GET_TIME   1
+#define SBI_TIMER_SET_TIMER  0
+#define SBI_TIMER_GET_TIME   1
 
 ; 设置定时器在 timeout 周期后触发
 setrd   rd16, timeout
-trap    cfx_timer, SBI_SET_TIMER
+trap    cfx_timer, SBI_TIMER_SET_TIMER
 
 ; 读取当前周期计数
-trap    cfx_timer, SBI_GET_TIME
+trap    cfx_timer, SBI_TIMER_GET_TIME
 ; 返回值在 rd31
 ```
 
@@ -403,10 +403,10 @@ cfx-uart 为 UART 控制器，提供控制台输入输出。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
-| 0 | SBI_CONSOLE_PUTCHAR | rd16 = ch | — | 向控制台写入字符 ch |
-| 1 | SBI_CONSOLE_GETCHAR | — | rd31 = ch | 从控制台读取字符。若无可用字符，返回 -1 |
-| 2 | SBI_CONSOLE_WRITE | rb16 = buf, rd16 = len | rd31 = written | 向控制台写入 len 字节。返回实际写入字节数 |
-| 3 | SBI_CONSOLE_READ | rb16 = buf, rd16 = len | rd31 = read | 从控制台读取最多 len 字节。返回实际读取字节数 |
+| 0 | SBI_UART_PUTCHAR | rd16 = ch | — | 向控制台写入字符 ch |
+| 1 | SBI_UART_GETCHAR | — | rd31 = ch | 从控制台读取字符。若无可用字符，返回 -1 |
+| 2 | SBI_UART_WRITE | rb16 = buf, rd16 = len | rd31 = written | 向控制台写入 len 字节。返回实际写入字节数 |
+| 3 | SBI_UART_READ | rb16 = buf, rd16 = len | rd31 = read | 从控制台读取最多 len 字节。返回实际读取字节数 |
 
 ### 初始化
 
@@ -484,17 +484,17 @@ cfx_uart_read:
 ### 功能调用示例
 
 ```simrisc
-#define SBI_CONSOLE_PUTCHAR  0
-#define SBI_CONSOLE_GETCHAR  1
-#define SBI_CONSOLE_WRITE    2
-#define SBI_CONSOLE_READ     3
+#define SBI_UART_PUTCHAR  0
+#define SBI_UART_GETCHAR  1
+#define SBI_UART_WRITE    2
+#define SBI_UART_READ     3
 
 ; 写入字符 'A'
 setrd   rd16, 65
-trap    cfx_uart, SBI_CONSOLE_PUTCHAR
+trap    cfx_uart, SBI_UART_PUTCHAR
 
 ; 读取字符
-trap    cfx_uart, SBI_CONSOLE_GETCHAR
+trap    cfx_uart, SBI_UART_GETCHAR
 ; 返回值在 rd31
 ```
 
@@ -504,9 +504,9 @@ cfx-power 为电源管理，提供关机和重启服务。cfx-power 需要 hypv 
 
 | immu18 | 名称 | 入参 | 说明 |
 |--------|------|------|------|
-| 0 | SBI_SYSTEM_SHUTDOWN | — | 关闭系统电源，不返回 |
-| 1 | SBI_SYSTEM_HARD_RESET | — | 硬复位（冷复位），不返回 |
-| 2 | SBI_SYSTEM_SOFT_RESET | — | 软复位（热复位），不返回 |
+| 0 | SBI_POWER_SHUTDOWN | — | 关闭系统电源，不返回 |
+| 1 | SBI_POWER_HARD_RESET | — | 硬复位（冷复位），不返回 |
+| 2 | SBI_POWER_SOFT_RESET | — | 软复位（热复位），不返回 |
 
 ### 初始化
 
@@ -579,18 +579,18 @@ cfx_power_soft_reset:
 ### 功能调用示例
 
 ```simrisc
-#define SBI_SYSTEM_SHUTDOWN     0
-#define SBI_SYSTEM_HARD_RESET   1
-#define SBI_SYSTEM_SOFT_RESET   2
+#define SBI_POWER_SHUTDOWN     0
+#define SBI_POWER_HARD_RESET   1
+#define SBI_POWER_SOFT_RESET   2
 
 ; 关闭系统电源
-trap    cfx_power, SBI_SYSTEM_SHUTDOWN
+trap    cfx_power, SBI_POWER_SHUTDOWN
 
 ; 硬复位
-trap    cfx_power, SBI_SYSTEM_HARD_RESET
+trap    cfx_power, SBI_POWER_HARD_RESET
 
 ; 软复位
-trap    cfx_power, SBI_SYSTEM_SOFT_RESET
+trap    cfx_power, SBI_POWER_SOFT_RESET
 ```
 
 ## 13. 代码示例

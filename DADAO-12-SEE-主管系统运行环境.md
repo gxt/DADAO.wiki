@@ -234,7 +234,7 @@ A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新
 操作系统在切换进程时须执行以下步骤：
 
 1. 通过 cfx-tlb 将旧进程的 PTBR 对应 TLB 集合 invalid（`tlb_addr_start[47:42]` = 旧 PTBR 编号，`tlb_addr_size` = 2^42）
-2. 通过 cfx-ptw 设置新进程的 PTBR（`SBI_SET_PTBR`）
+2. 通过 cfx-ptw 设置新进程的 PTBR（`SBI_PTW_SET_PTBR`）
 3. 通过 cfx-tlb 使能新 PTBR 的 TLB（设置 `cfx_tlb_enable` 对应位置 1）
 4. 保存和恢复暂存寄存器（cg6）
 
@@ -458,7 +458,7 @@ TLB 操作的目标集合由 `tlb_addr_start[47:42]` 指定，集合内的 VA �
 | `1 << 22`  | DGPFTRAP | 数据读写普通页小页缺失 | 否 | 读写地址         |
 | `1 << 23`  | DSPFTRAP | 数据读写超页小页缺失 | 否 | 读写地址         |
 
-TLB 产生的上述异常是 cfx-ptw 异常原因的子集。TLB handler 应通过调用 cfx-ptw 的功能（如 SBI_VA2PA 等）来处理，并在 ptw 处理完成返回后，根据返回值对 TLB 表项执行相应的 invalid 或填充操作。
+TLB 产生的上述异常是 cfx-ptw 异常原因的子集。TLB handler 应通过调用 cfx-ptw 的功能（如 SBI_PTW_VA2PA 等）来处理，并在 ptw 处理完成返回后，根据返回值对 TLB 表项执行相应的 invalid 或填充操作。
 
 ### cfx-cache - cache organization
 

@@ -35,12 +35,18 @@ SimRISC没有在编码上进行过多的拆分，操作数类型简单而规整�
 - `oiii`：一个操作数，18位立即数
 - `orii`：两个操作数，其中一个寄存器，一个12位立即数
 - `orri`：三个操作数，其中两个寄存器，一个6位立即数
-- `orrr`：三个操作数，都是寄存器
+- `orrr`：三个操作数，都是寄存器（ha 通常为目的寄存器；某些指令的 ha 为 minor-opcode，此时目的寄存器在 hb，如 `lro`/`sco`）
 - `rrrr`：四个操作数，都是寄存器
 - `rrri`：四个操作数，其中三个寄存器，一个6位立即数
 - `rrii`：三个操作数，其中两个寄存器，一个12位立即数
 - `riii`：两个操作数，其中一个寄存器，一个18位立即数
 - `rwii`：三个操作数，其中一个寄存器，一个wyde-position，一个16位立即数
+
+以下三种格式含 `c`（cfxcode，6 位核芯功能扩展编码），用于核芯功能扩展访问指令：
+
+- `ciii`：一个操作数，其中 cfxcode 在 hb[5:0]，18 位立即数在 hc/hd（trap/escape）
+- `crrr`：四个操作数，其中 cfxcode 在 hb[5:0]，三个寄存器在 hc/hd/ha（cfx2rd/cfx2rc）
+- `crii`：三个操作数，其中 cfxcode 在 hb[5:0]，一个寄存器在 hc，12 位立即数在 hd[47:36]（cfxld/cfxst）
 
 关于目的寄存器的位置，SimRISC中通常采用指令域中的第一个寄存器为目的寄存器。
 将目的操作数放在前面，从而可以把立即数放在最后，并且立即数通常为最后一个源操作数，可以直观的从二进制上判断出立即数。
@@ -70,7 +76,7 @@ SimRISC不提供专门的标识位寄存器，而是根据数据寄存器所存�
 
 ## SimRISC QFC
 
-SimRISC 0.3版本的指令opcode布局如下：
+SimRISC 0.3版本的指令opcode布局如下。空白单元格表示 reserved（保留未分配）。
 
 |               | xxxx-x000     | xxxx-x001     | xxxx-x010     | xxxx-x011     | xxxx-x100     | xxxx-x101     | xxxx-x110     | xxxx-x111     |
 | ---           | ---           | ---           | ---           | ---           | ---           | ---           | ---           | ---           |
@@ -93,6 +99,8 @@ SimRISC 0.3版本的指令opcode布局如下：
 
 ### MISC-Norm指令编码
 
+空白单元格为 reserved。
+
 |           | xxx-000   | xxx-001   | xxx-010   | xxx-011   | xxx-100   | xxx-101       | xxx-110       | xxx-111       |
 | ---       | ---       | ---       | ---       | ---       | ---       | ---           | ---           | ---           |
 | 000-xxx   | swym-oiii |           |           |           |           |               |               |               |
@@ -106,6 +114,8 @@ SimRISC 0.3版本的指令opcode布局如下：
 
 ### MISC-RF指令编码
 
+空白单元格为 reserved。
+
 |           | xxx-000   | xxx-001   | xxx-010   | xxx-011   | xxx-100   | xxx-101   | xxx-110   | xxx-111       |
 | ---       | ---       | ---       | ---       | ---       | ---       | ---       | ---       | ---           |
 | 000-xxx   | ftcls     | ft2fo     |           |           |           |           | ftroot    | ftlog         |
@@ -118,6 +128,8 @@ SimRISC 0.3版本的指令opcode布局如下：
 | 111-xxx   | fo2it     | fo2io     | fo2ut     | fo2uo     | it2fo     | io2fo     | ut2fo     | uo2fo         |
 
 ### MISC-AMO指令编码
+
+空白单元格为 reserved。
 
 |           | xxx-000   | xxx-001   | xxx-010   | xxx-011   | xxx-100   | xxx-101   | xxx-110   | xxx-111       |
 | ---       | ---       | ---       | ---       | ---       | ---       | ---       | ---       | ---           |

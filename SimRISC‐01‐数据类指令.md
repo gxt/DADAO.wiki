@@ -54,6 +54,7 @@ stmo    rdha, rbhb, rdhc, immu6
 
 - 装入类指令的`rdha`不能为`rd0`
 - `immu6`不能为`0`
+- `ldmo`/`stmo`（64-bit）需 8 字节地址对齐；`ldmts`/`stmt`（32-bit）需 4 字节对齐；`ldmws`/`stmw`（16-bit）需 2 字节对齐；`ldmb`/`stmb`（8-bit）无对齐要求。未对齐将触发非对齐异常
 - 当多寄存器读写的范围包括`rdhc`时，地址计算仍然按照原始的`rdhc`中的数据进行
 - 装入类指令的源寄存器范围与目的寄存器范围可以重叠。硬件按序号递增逐对处理，每对先读后写。重叠时行为依赖顺序，使用者应避免在同一寄存器同时出现在源和目的中
 
@@ -68,7 +69,7 @@ stmo    rdha, rbhb, rdhc, immu6
 rd2rd   rdhb, rdhc, immu6
 ```
 
-以 `rb2rd` 为例，指令语义为，将rbhc开始的immu6个寄存器复制到rdhb开始的immu6个寄存器中。
+以 `rd2rd` 为例，指令语义为，将 rdhc 开始的 immu6 个寄存器复制到 rdhb 开始的 immu6 个寄存器中。
 immu6为立即数，存在hd位域中，用来指定寄存器的个数，有效范围为1~63。
 
 限制如下：
@@ -91,6 +92,9 @@ andnw   rdha, ww, immu16
 ```
 
 由于rd寄存器为64位，而setow/setzw指令只设置了其中16位，两者的区别在于setow指令则将其余48位置1，setzw指令将其余48位置0。
+
+`orw` 指令：将 `rdha` 中由 `ww` 指定的 wyde 替换为 `(rdha[wyde] | immu16)`，其余 wyde 保持不变。
+`andnw` 指令：将 `rdha` 中由 `ww` 指定的 wyde 替换为 `(rdha[wyde] & ~immu16)`，其余 wyde 保持不变。
 
 ### 条件赋值：Conditional Assignment
 
@@ -206,7 +210,7 @@ andi    rdha, rdhb, immu12
 
 无需提供专门的ori指令，可以采用orw指令实现相同的功能。
 
-> andi存在的问题：目的操作数的[63..12]位将被全部清0。拟更改为：目的操作数的[63..12]位不做改动，或将immu12改为imms12，若imms12的最高位为1，则目的操作数的[63..12]位不做改动。
+> `andi` 采用 `rrii` 格式，`immu12` 零扩展后与 `rdhb` 按位与，结果写入 `rdha`。`rdha` 的高位（bits[63:12]）不受影响，保留 `rdha` 原有高位值。
 
 ### Bit manipulating：位操作指令
 

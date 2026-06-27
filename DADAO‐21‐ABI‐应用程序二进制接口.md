@@ -56,7 +56,7 @@ RA寄存器的约定如下：
 
 | Name          | ABI Mnemonic  | Meaning               |
 |   ---         | ---           | ---                   |
-| ra0           |               | MemRAS pointer        |
+| ra0           |               | RAS control register（低48位=MemRAS指针，高16位=引用计数） |
 | ra1 - ra63    |               | ra reg stack          |
 | ra63          | rasp          | RegRAS pointer        |
 
@@ -373,7 +373,7 @@ void make_big(struct Big* sret_ptr, int a)
 
 `ret`伪指令，等价于`ret rd0, 0`。
 
-`not`伪指令，等价于`xnor`指令中的`rdhd`操作数为`rd0`。
+`not`伪指令，等价于 `xnor rdhb, rdhc, rd0` 或 `xnor rdhb, rd0, rdhc`（源和目的可同可异，将 `rd0` 作为 `rdhd` 操作数实现对另一操作数的 64 位取反）。详细规则见 SimRISC-01 § 位操作指令。
 
 `setrd`伪指令将64位立即数、symbol的绝对地址或另一个寄存器的值赋给`rdxx`寄存器。
 

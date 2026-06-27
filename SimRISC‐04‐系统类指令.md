@@ -81,7 +81,7 @@ cfx2rc    cfx_<cfxname>, cghb, rchc, rdhd
 cfx2rc 是将 rdhd 的值设置到 cfx_<cfxname>_cghb_rchc 中。
 cfx2rd 是将 cfx_<cfxname>_cghb_rchc 的值设置到 rdhd 中。
 
-读写不存在的 cfx_<cfxname>_cghb_rchc 组合时触发 CFXREG 异常；cfx_<cfxname> 为 reserved 核芯功能扩展（7-14、19-61）时触发 ILLI 异常；读写权限不匹配时，触发非法指令异常（ILLI）。
+读写不存在的 cfx_<cfxname>_cghb_rchc 组合时触发 CFXREG 异常；cfx_<cfxname> 为 reserved 核芯功能扩展（7-14、19-61）时触发 ILLI 异常；读写权限不匹配时，触发非法核芯功能扩展寄存器访问异常（CFXREG）。
 
 > **注意**：cfx2rd/cfx2rc 的数据通路仅连接 rd 寄存器组。若需要将 rb 或 rf 寄存器的值写入核芯功能扩展寄存器，须先通过 `setrd rdxx, rbyy` 或 `setrd rdxx, rfyy` 中转至 rd 寄存器。
 
@@ -165,4 +165,4 @@ n表示没有对应的a或r的顺序限制。
 lro 指令是从内存地址 rbhd 中加载内容到 rdhc 寄存器，然后在 rbhd 对应地址上设置保留标记（reservation set）。
 sco 指令会先判断 rbhd 内存地址是否有设置保留标记，如果设置了，则把 rdhc 值正常写入到 rbhd 内存地址里，并把 rdhb 寄存器设置成 0，表示写入成功；如果 rbhd 内存地址没有设置保留标记，则不执行写入操作，并把 rdhb 寄存器设置成 1， 表示写入失败；不管成功还是失败，sco 指令都会把当前 hart 上的所有保留标记全部清除。
 
-对于 lro/sco 指令，要求 rbhd 寄存器中的地址是按数据宽度对齐的，即8字节对齐，否则会出发非对齐异常。
+对于 lro/sco 指令，要求 rbhd 寄存器中的地址是按数据宽度对齐的，即8字节对齐，否则会触发非对齐异常。

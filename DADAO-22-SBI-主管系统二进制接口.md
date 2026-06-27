@@ -10,7 +10,7 @@ SBI 定义不同核芯功能扩展之间的功能调用。大部分功能调用�
 
 **发起与返回**：调用方执行 `trap cfxcode, immu18` 陷入目标核芯功能扩展；被调方通过 `escape cfxcode, 1` 返回，跳转到 trap 指令的下一条指令（`excp_cause_ip + 4`）。
 
-**参数传递**：与 ABI 传参规范一致。
+**参数传递**：与 ABI 传参规范一致（参见 `DADAO‐21‐ABI‐应用程序二进制接口`）。
 
 | 方向 | 寄存器 | 说明 |
 |------|--------|------|
@@ -45,7 +45,7 @@ SBI 定义不同核芯功能扩展之间的功能调用。大部分功能调用�
 
 ## 2. 用户态异常处理（umon / jmon）
 
-umon（cfx0）为 user 模式的异常入口，处理用户态系统调用。系统调用遵循 ABI 约定的双层模型：`immu18` 为硬件事务编号（指令编码层），`rd15` 为软件系统调用号（功能分发层），参数和返回值与 ABI 传参规范一致。
+umon（cfx0）为 user 模式的异常入口，处理用户态系统调用。系统调用遵循 ABI 约定的双层模型：`immu18` 为硬件事务编号（指令编码层），`rd15` 为软件系统调用号（功能分发层），参数和返回值与 ABI 传参规范一致（参见 `DADAO‐21‐ABI‐应用程序二进制接口`）。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
@@ -66,7 +66,7 @@ cfx_smon 提供 SBI 版本查询和核芯功能扩展探测。
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
 | 0 | SBI_SMON_GET_VERSION | — | rd31 = version | 返回 SBI 版本号：`(major<<32)\|(minor<<16)\|patch`，当前 0.6.0 = `0x00060000` |
-| 1 | SBI_SMON_PROBE_CFX | rd16 = cfx | rd31 = func_map | 探测 cfx 支持的 SBI 功能位图（bit i = 1 表示 func i 可用）。rd31=0 表示 cfx 不存在或无 SBI 功能 |
+| 1 | SBI_SMON_PROBE_CFX | rd16 = cfx | rd31 = func_map | 探测 cfx 支持的 SBI 功能位图（bit i = 1 表示 func i 可用）。若 cfx 硬件不存在则触发 CFXREG 异常；rd31=0 表示 cfx 存在但未实现任何 SBI 功能。实现上通过读取 `cfx_*_cfx_id` 寄存器验证存在性 |
 
 ### 初始化
 
@@ -168,8 +168,36 @@ cfx_ptw_trap_dispatch:
     breq    rd2, rd3, cfx_ptw_set_ptbr              ; func 0
     setrd   rd3, 1
     breq    rd2, rd3, cfx_ptw_get_ptbr              ; func 1
+    setrd   rd3, 2
+    breq    rd2, rd3, cfx_ptw_set_ptbr_perm         ; func 2
+    setrd   rd3, 3
+    breq    rd2, rd3, cfx_ptw_enable_ptbr           ; func 3
+    setrd   rd3, 4
+    breq    rd2, rd3, cfx_ptw_set_pte               ; func 4
+    setrd   rd3, 5
+    breq    rd2, rd3, cfx_ptw_va2pa                 ; func 5
     setrd   rd3, 6
     breq    rd2, rd3, cfx_ptw_handle_fault           ; func 6
+    escape cfx_ptw, 1
+
+cfx_ptw_set_ptbr_perm:
+    ; rd16 = ptbr_code, rd17 = perm_bits
+    ; TODO: 根据 ptbr_code 和 perm_bits 配置 cfx_ptw_*_perm 寄存器
+    escape cfx_ptw, 1
+
+cfx_ptw_enable_ptbr:
+    ; rd16 = ptbr_code
+    ; TODO: 置 cfx_ptw_ptbr_enable 中对应位为 1
+    escape cfx_ptw, 1
+
+cfx_ptw_set_pte:
+    ; rd16 = ptbr_code, rb16 = va（含 L1/L2 index）, rd17 = pte_value
+    ; TODO: 根据 ptbr/va 定位 PTE，写入 pte_value，若有 TLB 则同步 invalid
+    escape cfx_ptw, 1
+
+cfx_ptw_va2pa:
+    ; rd16 = ptbr_code, rb16 = va
+    ; TODO: 执行完整页表步进，返回 PA 至 rd31
     escape cfx_ptw, 1
 
 cfx_ptw_handle_fault:
@@ -196,6 +224,7 @@ setrd   rd2, cfx_tlb_supv_excp_handler
 cfx2rc  cfx_tlb_supv_excp_vector, rd2
 
 ; 允许 cfx_tlb 从 supv 触发（清除 global_cfx_mask 对应位）
+; 注：global_cfx_mask 是 cfx_smon 的共有寄存器（所有 cfx 的委托掩码集中管理）
 cfx2rd  cfx_smon_supv_global_cfx_mask, rd2
 setrd   rd3, ~(1<<5)
 and     rd2, rd2, rd3
@@ -247,7 +276,7 @@ cfx_tlb_ptw_delegate:
     trap    cfx_ptw, SBI_PTW_HANDLE_FAULT
     ; 返回后 rd31 = 结果：>=0 ptw修复成功，<0 失败
     ; 修复成功后，invalid 故障地址对应的 TLB 表项
-    setrd   rd3, -65536                               ; = 0xFFFF...FFFF0000（低16位清零掩码）
+    setrd   rd3, -65536                               ; = 0xFFFFFFFFFFFF0000（64位补码，低16位清零掩码）
     and     rd8, rd8, rd3                              ; rd8 = 页面起始地址
     cfx2rc  cfx_tlb_addr_start, rd8
     setrd   rd16, 65536                               ; 64K = 普通页大小
@@ -300,14 +329,17 @@ cfx_cache 为 Cache 管理部件，提供 I-Cache 和 D-Cache 的无效化和刷
 | 1 | SBI_CACHE_DC_INVALID | — | 无效化所有 D-Cache |
 | 2 | SBI_CACHE_DC_FLUSH | — | 刷新所有 D-Cache（写回脏数据后无效化） |
 
+> 初始化方式与其他 cfx 一致：通过 `trap cfx_smon, SBI_SMON_PROBE_CFX` 探测 cfx_cache 的存在性，设置异常向量并清除 global_cfx_mask 对应位（bit 6）。cfx_cache 为 per-hart cfx，每个 hart 独立初始化。
+
 ## 7. Hart管理（cfx_hart）
 
-cfx_hart 为 Hart 管理部件，提供 hart ID 和本地计数。
+cfx_hart 为 Hart 管理部件，提供 hart ID。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
 | 0 | SBI_HART_GET_ID | — | rd31 = id | 返回当前 hart 编号 |
 
+> 初始化方式与其他 cfx 一致：探测 cfx_hart 的存在性，设置异常向量并清除 global_cfx_mask 对应位（bit 15）。cfx_hart 为 per-hart cfx，每个 hart 独立初始化。
 
 ## 8. LLC管理（cfx_llc）
 
@@ -316,6 +348,8 @@ cfx_llc 为最后一级缓存管理部件，跨 hart 共享。
 | immu18 | 名称 | 入参 | 说明 |
 |--------|------|------|------|
 | 0 | SBI_LLC_INVALID | — | 无效化所有 LLC |
+
+> 初始化方式与其他 cfx 一致：探测 cfx_llc 的存在性，设置异常向量并清除 global_cfx_mask 对应位（bit 16）。cfx_llc 为 per-system cfx（跨 hart 共享），仅需初始化一次。
 
 ## 9. 物理存储器管理（cfx_phymem）
 
@@ -327,6 +361,8 @@ cfx_phymem 为存储器管理部件，S-mode 可查询 hypv 固件设置的物�
 | 1 | SBI_PHYMEM_GET_PM_START | rd16 = idx | rd31 = start | 查询第 idx 个 PM 区域的起始地址 |
 | 2 | SBI_PHYMEM_GET_PM_SIZE | rd16 = idx | rd31 = size | 查询第 idx 个 PM 区域的大小 |
 | 3 | SBI_PHYMEM_GET_PM_ATTR | rd16 = idx | rd31 = attr | 查询第 idx 个 PM 区域的属性 |
+
+> 初始化方式与其他 cfx 一致：探测 cfx_phymem 的存在性，设置异常向量并清除 global_cfx_mask 对应位（bit 17）。cfx_phymem 的 PM 区域配置由 hypv 固件在 H-mode 初始化阶段完成（见 HBI §3）。
 
 ## 10. 定时器/计数器（cfx_timer）
 
@@ -614,7 +650,7 @@ trap    cfx_power, SBI_POWER_SOFT_RESET
 
 ### 示例：主管系统异常向量
 
-cfx_umon-cfx_hmon 为运行模式 monitor，配置方式同上（设置异常向量 + 清除 global_cfx_mask）。
+cfx_umon、cfx_jmon、cfx_smon、cfx_hmon 为运行模式 monitor，配置方式同上（设置异常向量 + 清除 global_cfx_mask，允许当前运行模式同步异常进入对应 monitor）。
 
 ```simrisc
 ; ===== 系统初始化 =====
@@ -623,7 +659,7 @@ os_init:
     setrd   rd2, cfx_umon_user_excp_handler
     cfx2rc  cfx_umon_user_excp_vector, rd2
 
-    ; 允许cfx0从U-mode触发cfx2
+    ; 允许 U-mode 同步异常进入 cfx_umon（清除 global_cfx_mask bit 0）
     cfx2rd  cfx_smon_user_global_cfx_mask, rd2
     setrd   rd3, ~(1<<0)
     and     rd2, rd2, rd3

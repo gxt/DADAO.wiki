@@ -68,7 +68,7 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
 说明：
 
 - cfx_power_hypv_excp_vector 为硬件复位后的启动地址，这部分地址空间可由 CPU 直接取指并执行
-- 对核内地址空间进行非法访问时，会触发对应核芯功能扩展的 CFXMEM 异常
+- 对核内地址空间进行非法访问时，会触发对应核芯功能扩展的 CFXMEM 异常。核芯功能扩展由地址高 6 位 `addr[47:42]`（即 cfxcode）确定。
 
 ### 2.2 虚实地址转换
 
@@ -94,7 +94,7 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
 **第二步：TLB 查找**
 
 - 若 `cfx_tlb_enable` 对应位置 1，则查 TLB。以 `VA[47:42]` 选择对应 TLB 集合，集合内以 L1 index（`VA[41:29]`）作为索引键。
-- TLB 命中时直接检查 PTE 中的 Fragment 位和 R/W/X 权限。Fragment 位为 0 触发对应 PFTRAP 异常，权限不符触发 NRPERM/NWPERM/NXPERM 异常。TLB 产生的这些异常属于 cfx_ptw 异常原因的子集，应通过调用 cfx_ptw 的功能来处理。
+- TLB 命中时直接检查 PTE 中的 SPF/GPF 字段（超页为 SPF 8位、普通页为 GPF 8位）和 R/W/X 权限。SPF/GPF 中对应小页的标记位为 0 触发对应 PFTRAP 异常，权限不符触发 NRPERM/NWPERM/NXPERM 异常。TLB 产生的这些异常属于 cfx_ptw 异常原因的子集，应通过调用 cfx_ptw 的功能来处理。
 - 若 TLB 命中且权限符合，则跳过第三步（页表步进），直接进入第四步（形成最终物理地址）。
 - 若 TLB 未命中，则继续执行第三步。步进完成后将结果填入对应集合的 TLB。
 
@@ -107,7 +107,7 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
 - 若 Present 位为 1，且 Superpage 位为 1，且 SPF 字段中对应小页的标记位为 1，则检查读/写/执行权限，若权限不符，则触发 NRPERM/NWPERM/NXPERM 异常。
   - 权限检查（R/W/X）也可在地址计算完成后进行。
 
-**第三步：形成最终物理地址**
+**第四步：形成最终物理地址**
 
 - 64 位物理地址由以下三部分拼接而成：
   - 根据 `VA[47:42]` 选择对应 `cfx_ptw_pahi` 作为高 16 位，即 `PA[63:48]`
@@ -135,7 +135,7 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
 **第二步：TLB 查找**
 
 - 若 `cfx_tlb_enable` 对应位置 1，则查 TLB。以 `VA[47:42]` 选择对应 TLB 集合，集合内以 L1 index（`VA[41:29]`）和 L2 index（`VA[28:16]`）作为索引键。
-- TLB 命中时直接检查 PTE 中的 Fragment 位和 R/W/X 权限。Fragment 位为 0 触发对应 PFTRAP 异常，权限不符触发 NRPERM/NWPERM/NXPERM 异常。TLB 产生的这些异常属于 cfx_ptw 异常原因的子集，应通过调用 cfx_ptw 的功能来处理。
+- TLB 命中时直接检查 PTE 中的 SPF/GPF 字段（超页为 SPF 8位、普通页为 GPF 8位）和 R/W/X 权限。SPF/GPF 中对应小页的标记位为 0 触发对应 PFTRAP 异常，权限不符触发 NRPERM/NWPERM/NXPERM 异常。TLB 产生的这些异常属于 cfx_ptw 异常原因的子集，应通过调用 cfx_ptw 的功能来处理。
 - 若 TLB 命中且权限符合，则跳过第三步（页表步进），直接进入第四步（形成最终物理地址）。
 - 若 TLB 未命中，则继续执行第三步。步进完成后将结果填入对应集合的 TLB。
 
@@ -243,9 +243,9 @@ A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新
 
 1. PTBR 模式权限不符 → NUPERM/NBPERM/NSPERM/NHPERM
 2. L1 Present = 0 → IGPTRAP/DGPTRAP（超页则 ISPTRAP/DSPTRAP）
-3. L1 Present = 1, Fragment 位 = 0 → 对应 I/DPFTRAP
+3. L1 Present = 1, SPF 字段中对应标记位 = 0 → 对应 I/DPFTRAP
 4. L2 Present = 0（普通页）→ IGPTRAP/DGPTRAP
-5. L2 Fragment 位 = 0（普通页）→ 对应 I/DPFTRAP
+5. L2 GPF 字段中对应标记位 = 0（普通页）→ 对应 I/DPFTRAP
 6. 权限不符（R/W/X）→ NRPERM/NWPERM/NXPERM
 
 仅触发优先级最高的异常，后续检查不再执行。
@@ -614,6 +614,8 @@ UART寄存器的读写操作通过 `cfx2rd`/`cfx2rc` 指令完成。若寄存器
 
 ## 5. 异常进入与异常退出
 
+> **重要**：异常原因编码（`excp cause id`，即 `1 << n` 中的位索引 `n`）在各核芯功能扩展间 **独立编址**，不存在跨 cfx 冲突。例如 `1<<8` 在 cfx_umon 中为 ILLI，在 cfx_ptw 中为 NUPERM，在 cfx_hart 中为 IPI——它们属于不同 cfx 的异常表，互不干扰。每个 cfx 的异常原因编码空间为 0-63，硬件通过 cfxcode 区分目标。
+
 trap 指令可以在任意运行模式下执行，陷入到任意已定义核芯功能扩展中。若 cfxcode 为 reserved 核芯功能扩展（7-14、19-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 user/jail 直接进入 hmon 到 power 之间的核芯功能扩展，则需要在这些核芯功能扩展的 TRAP 处理中，检查 `cfx_⟨cfxname⟩_excp_prev_run_mode`，如果异常前的运行模式为 user/jail，则可按非法指令进行处理。
 
 escape/cfxld/cfxst/cfx2rd/cfx2rc 指令同理：若 cfxcode 为 reserved 核芯功能扩展，均触发 ILLI 异常。
@@ -660,9 +662,16 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
 if instruction ∈ {TRAP, ESCAPE, CFXLD, CFXST, CFX2RD, CFX2RC}:
     if cfxcode ∈ {7..14, 19..61}:
         cause      <= ILLI
-        temp_cfx_code <= sync_cfx              // reserved→ILLI，重定向到 cfx0-3
+        ; reserved→ILLI，重定向到当前运行模式的 monitor (cfx0-3)
+        ; 以下逻辑与 elif sync 分支一致，硬件中为并行信号
+        case inner_run_mode of
+            U-mode: temp_cfx_code <= 0
+            J-mode: temp_cfx_code <= 1
+            S-mode: temp_cfx_code <= 2
+            H-mode: temp_cfx_code <= 3
     else:
-        temp_cfx_code <= cfxcode
+        cause          <= CFXTRAP
+        temp_cfx_code  <= cfxcode
 elif sync:
     case inner_run_mode of
         U-mode: temp_cfx_code <= 0

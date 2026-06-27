@@ -626,7 +626,7 @@ escape 指令的第一个参数会指定 cfxcode，通常该参数应该和当�
 X-mode（任意运行模式）下发生异常时，硬件自动执行以下操作序列：
 
 1. **确定核芯功能扩展**：
-   - Trap/escape/cfxld/cfxst/cfx2rd/cfx2rc 指令触发的异常：根据指令的 cfxcode 参数作为目标核芯功能扩展；若 cfxcode 为 reserved 核芯功能扩展（cfx8-15、cfx20-61），则触发 ILLI 异常，进入 cfx0-cfx3
+   - Trap/escape/cfxld/cfxst/cfx2rd/cfx2rc 指令触发的异常：根据指令的 cfxcode 参数作为目标核芯功能扩展；若 cfxcode 为 reserved 核芯功能扩展（7-15、20-61），则触发 ILLI 异常，进入 cfx0-cfx3
    - 其它指令执行触发的同步异常：根据发生异常前的运行模式（U-mode/J-mode/S-mode/H-mode）分别判断进入 cfx0/cfx1/cfx2/cfx3 核芯功能扩展
    - 页表步进中产生的异常（PTBR 权限、页缺失等）：判断应进入 cfx-ptw 核芯功能扩展
    - TLB 命中时产生的异常（权限不符、fragment 缺失）：判断应进入 cfx-tlb 核芯功能扩展

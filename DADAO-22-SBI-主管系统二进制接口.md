@@ -232,9 +232,9 @@ cfx_tlb_ptw_delegate:
     ; 返回后 rd31 = 结果：>=0 ptw修复成功，<0 失败
     ; ptw 修复成功后，invalid 对应 TLB 表项确保后续访问重新步进
     setrd   rd16, 64K                                 ; 普通页大小
-    setrb   rb16, 0
+    setrd   rd3, 0                                    ; start = 0（invalid 整个页）
     cfx2rc  cfx_tlb_addr_size, rd16
-    cfx2rc  cfx_tlb_addr_start, rb16
+    cfx2rc  cfx_tlb_addr_start, rd3
     setrd   rd2, 2
     cfx2rc  cfx_tlb_control, rd2                     ; bit1 = invalid by addr
     escape cfx_tlb, 1

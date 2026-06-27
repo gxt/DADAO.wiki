@@ -25,7 +25,22 @@ cfx3 为 H-mode monitor，提供 HBI 版本查询和硬件信息。
 H-mode 引导代码完成最小初始化后，按以下流程将控制权移交 S-mode 内核：
 
 ```simrisc
-; 设置 cfx-power 的 excp_prev_run_mode 为 S-mode（值 2）
+; 清除各 cfx 的 cg reg delegation，允许 supv 访问所有 cg（cg3 固定禁止）
+setrd   rd2, ~(1<<3)
+cfx2rc  cfx_umon_hypv_cg_reg_deleg, rd2
+cfx2rc  cfx_jmon_hypv_cg_reg_deleg, rd2
+cfx2rc  cfx_smon_hypv_cg_reg_deleg, rd2
+cfx2rc  cfx_ptw_hypv_cg_reg_deleg, rd2
+cfx2rc  cfx_tlb_hypv_cg_reg_deleg, rd2
+cfx2rc  cfx_cache_hypv_cg_reg_deleg, rd2
+cfx2rc  cfx_hart_hypv_cg_reg_deleg, rd2
+cfx2rc  cfx_llc_hypv_cg_reg_deleg, rd2
+cfx2rc  cfx_phymem_hypv_cg_reg_deleg, rd2
+cfx2rc  cfx_timer_hypv_cg_reg_deleg, rd2
+cfx2rc  cfx_uart_hypv_cg_reg_deleg, rd2
+cfx2rc  cfx_power_hypv_cg_reg_deleg, rd2
+
+; 设置 cfx-power 的 excp_prev_run_mode 为 supv（值 2）
 setrd   rd2, 2
 cfx2rc  cfx_power_excp_prev_run_mode, rd2
 
@@ -33,14 +48,14 @@ cfx2rc  cfx_power_excp_prev_run_mode, rd2
 setrd   rd2, -1
 cfx2rc  cfx_power_excp_prev_cfx_mask, rd2
 
-; 设置 excp_cause_ip 为 S-mode 入口物理地址（尚未开启 ptbr，应为物理地址）
+; 设置 excp_cause_ip 为 supv 入口物理地址（尚未开启 ptbr，应为物理地址）
 setrd   rd2, target_addr
 cfx2rc  cfx_power_excp_cause_ip, rd2
 
 ; 传递设备树或硬件信息指针（0 表示无）
 setrb   rb16, fdt_addr
 
-; 执行 escape 跳转到 S-mode 入口
+; 执行 escape 跳转到 supv 入口
 escape cfx_power, 0
 ```
 

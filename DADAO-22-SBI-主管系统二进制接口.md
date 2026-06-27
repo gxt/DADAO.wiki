@@ -397,6 +397,7 @@ trap    cfx_timer, SBI_SET_TIMER
 ; 读取当前周期计数
 trap    cfx_timer, SBI_GET_TIME
 ; 返回值在 rd31
+```
 
 ## 11. 串口控制台（cfx-uart）
 

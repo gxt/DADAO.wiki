@@ -254,10 +254,10 @@ cg0-cg7 为共有寄存器设计，不同的核芯功能扩展设计规范相同
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
 | 0 | 1 | user global cfx mask | cfx_⟨cfxname⟩_user_global_cfx_mask | 全1 | RW | 全局核芯功能扩展掩码，0=可触发，1=屏蔽 |
-| 0 | 8 | user switch run mode | cfx_⟨cfxname⟩_user_switch_run_mode | 2 (S-mode) | RW | 从U-mode陷入时切换的运行模式 |
-| 0 | 9 | user switch cfx mask | cfx_⟨cfxname⟩_user_switch_cfx_mask | 全1 | RW | 从U-mode陷入时采用的异常掩码，0=可触发，1=屏蔽 |
-| 0 | 10 | user excp vector | cfx_⟨cfxname⟩_user_excp_vector | 0 | RW | 从U-mode陷入时的异常向量入口地址 |
-| 0 | 11 | user excp mask | cfx_⟨cfxname⟩_user_excp_cause_mask | 全1 | RW | U-mode异常原因掩码，0=可触发，1=屏蔽 |
+| 0 | 8 | user switch run mode | cfx_⟨cfxname⟩_user_switch_run_mode | 2 (S-mode) | RW | 从user陷入时切换的运行模式 |
+| 0 | 9 | user switch cfx mask | cfx_⟨cfxname⟩_user_switch_cfx_mask | 全1 | RW | 从user陷入时采用的异常掩码，0=可触发，1=屏蔽 |
+| 0 | 10 | user excp vector | cfx_⟨cfxname⟩_user_excp_vector | 0 | RW | 从user陷入时的异常向量入口地址 |
+| 0 | 11 | user excp mask | cfx_⟨cfxname⟩_user_excp_cause_mask | 全1 | RW | user异常原因掩码，0=可触发，1=屏蔽 |
 
 `user global` 开头的寄存器为全局寄存器，即所有核芯功能扩展共享同一个寄存器。
 
@@ -387,10 +387,10 @@ cg8-cg63 为专有寄存器设计，不同的核芯功能扩展设计规范不�
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
-| 8 | 0 | ptw user perm | cfx_ptw_user_perm | 全0 | RW | U-mode的PTBR权限位图，0=禁止，1=允许 |
-| 8 | 1 | ptw jail perm | cfx_ptw_jail_perm | 全0 | RW | J-mode的PTBR权限位图 |
-| 8 | 2 | ptw supv perm | cfx_ptw_supv_perm | 全1 | RW | S-mode的PTBR权限位图 |
-| 8 | 3 | ptw hypv perm | cfx_ptw_hypv_perm | 全1 | RW | H-mode的PTBR权限位图 |
+| 8 | 0 | ptw user perm | cfx_ptw_user_perm | 全0 | RW | user的PTBR权限位图，0=禁止，1=允许 |
+| 8 | 1 | ptw jail perm | cfx_ptw_jail_perm | 全0 | RW | jail的PTBR权限位图 |
+| 8 | 2 | ptw supv perm | cfx_ptw_supv_perm | 全1 | RW | supv的PTBR权限位图 |
+| 8 | 3 | ptw hypv perm | cfx_ptw_hypv_perm | 全1 | RW | hypv的PTBR权限位图 |
 | 8 | 8 | ptw ptbr enable | cfx_ptw_ptbr_enable | 全0 | RW | PTBR使能位图，0=disable，1=enable |
 | 9 | 0-63 | ptw ptbr | cfx_ptw_ptbr[0..63] | 0 | RW | 页表基地址，bits[63:16]×64KiB对齐 |
 | 10 | 0-63 | ptw pthi | cfx_ptw_pthi[0..63] | 0 | RW | 页表结构物理地址高16位 |
@@ -607,7 +607,7 @@ UART寄存器的读写操作通过 `cfx2rd`/`cfx2rc` 指令完成。若寄存器
 
 ## 5. 异常进入与异常退出
 
-trap 指令可以在任意运行模式下执行，陷入到任意已定义核芯功能扩展中。若 cfxcode 为 reserved 核芯功能扩展（cfx8-15、cfx20-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 U-mode/J-mode 直接进入 cfx3-cfx-power 的核芯功能扩展，则需要在这些核芯功能扩展的 TRAP 处理中，检查 `cfx_⟨cfxname⟩_excp_prev_run_mode`，如果异常前的运行模式为 U-mode/J-mode，则可按非法指令进行处理。
+trap 指令可以在任意运行模式下执行，陷入到任意已定义核芯功能扩展中。若 cfxcode 为 reserved 核芯功能扩展（8-15、20-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 user/jail 直接进入 hmon 到 power 之间的核芯功能扩展，则需要在这些核芯功能扩展的 TRAP 处理中，检查 `cfx_⟨cfxname⟩_excp_prev_run_mode`，如果异常前的运行模式为 user/jail，则可按非法指令进行处理。
 
 escape/cfxld/cfxst/cfx2rd/cfx2rc 指令同理：若 cfxcode 为 reserved 核芯功能扩展，均触发 ILLI 异常。
 

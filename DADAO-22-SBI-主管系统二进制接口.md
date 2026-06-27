@@ -45,7 +45,7 @@ SBI 定义不同核芯功能扩展之间的功能调用。大部分功能调用�
 
 ## 2. 系统信息（cfx2）
 
-cfx2 提供 SBI 版本查询和核芯功能扩展探测。
+cfx_smon 提供 SBI 版本查询和核芯功能扩展探测。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
@@ -55,11 +55,11 @@ cfx2 提供 SBI 版本查询和核芯功能扩展探测。
 ### 初始化
 
 ```simrisc
-; 设置 cfx2 的 S-mode 异常向量
+; 设置 cfx_smon 的 supv 异常向量
 setrd   rd2, cfx_smon_supv_excp_handler
 cfx2rc  cfx_smon_supv_excp_vector, rd2
 
-; 允许 cfx2 从 S-mode 触发
+; 允许 cfx_smon 从 supv 触发
 cfx2rd  cfx_smon_supv_global_cfx_mask, rd2
 setrd   rd3, ~(1<<2)
 and     rd2, rd2, rd3
@@ -138,11 +138,11 @@ cfx-tlb 为 TLB 管理部件，提供 TLB 无效化服务。
 ### 初始化
 
 ```simrisc
-; 设置 cfx-tlb 的 S-mode 异常向量，允许 S-mode 内核调用
+; 设置 cfx-tlb 的 supv 异常向量，允许 supv 内核调用
 setrd   rd2, cfx_tlb_supv_excp_handler
 cfx2rc  cfx_tlb_supv_excp_vector, rd2
 
-; 允许 cfx-tlb 从 S-mode 触发（清除 global_cfx_mask 对应位）
+; 允许 cfx-tlb 从 supv 触发（清除 global_cfx_mask 对应位）
 cfx2rd  cfx_smon_supv_global_cfx_mask, rd2
 setrd   rd3, ~(1<<5)
 and     rd2, rd2, rd3
@@ -258,7 +258,7 @@ cfx-llc 为最后一级缓存管理部件，跨 hart 共享。
 
 ## 8. 物理存储器管理（cfx-phymem）
 
-cfx-phymem 为存储器管理部件，S-mode 可查询 H-mode 固件设置的物理存储器区域配置。
+cfx-phymem 为存储器管理部件，S-mode 可查询 hypv 固件设置的物理存储器区域配置。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
@@ -279,11 +279,11 @@ cfx-timer 为定时器/计数器，提供定时器服务。
 ### 初始化
 
 ```simrisc
-; 设置 cfx-timer 的 S-mode 异常向量
+; 设置 cfx-timer 的 supv 异常向量
 setrd   rd2, cfx_timer_supv_excp_handler
 cfx2rc  cfx_timer_supv_excp_vector, rd2
 
-; 允许 cfx-timer 从 S-mode 触发
+; 允许 cfx-timer 从 supv 触发
 cfx2rd  cfx_smon_supv_global_cfx_mask, rd2
 setrd   rd3, ~(1<<16)
 and     rd2, rd2, rd3
@@ -370,11 +370,11 @@ cfx-uart 为 UART 控制器，提供控制台输入输出。
 ### 初始化
 
 ```simrisc
-; 设置 cfx-uart 的 S-mode 异常向量
+; 设置 cfx-uart 的 supv 异常向量
 setrd   rd2, cfx_uart_supv_excp_handler
 cfx2rc  cfx_uart_supv_excp_vector, rd2
 
-; 允许 cfx-uart 从 S-mode 触发
+; 允许 cfx-uart 从 supv 触发
 cfx2rd  cfx_smon_supv_global_cfx_mask, rd2
 setrd   rd3, ~(1<<62)
 and     rd2, rd2, rd3
@@ -459,7 +459,7 @@ trap    cfx-uart, SBI_CONSOLE_GETCHAR
 
 ## 11. 系统控制（cfx-power）
 
-cfx-power 为电源管理，提供关机和重启服务。cfx-power 需要 H-mode 权限操作 `power_ctrl` 寄存器，固件应将其 `switch_run_mode` 配置为 H-mode。
+cfx-power 为电源管理，提供关机和重启服务。cfx-power 需要 hypv 权限操作 `power_ctrl` 寄存器，固件应将其 `switch_run_mode` 配置为 hypv。
 
 | immu18 | 名称 | 入参 | 说明 |
 |--------|------|------|------|
@@ -470,11 +470,11 @@ cfx-power 为电源管理，提供关机和重启服务。cfx-power 需要 H-mod
 ### 初始化
 
 ```simrisc
-; 设置 cfx-power 的 S-mode 异常向量
+; 设置 cfx-power 的 supv 异常向量
 setrd   rd2, cfx_power_supv_excp_handler
 cfx2rc  cfx_power_supv_excp_vector, rd2
 
-; 允许 cfx-power 从 S-mode 触发（清除 global_cfx_mask 对应位）
+; 允许 cfx-power 从 supv 触发（清除 global_cfx_mask 对应位）
 cfx2rd  cfx_smon_supv_global_cfx_mask, rd2
 setrd   rd3, ~(1<<63)
 and     rd2, rd2, rd3
@@ -561,7 +561,7 @@ cfx0-cfx3 为运行模式 monitor，配置方式同上（设置异常向量 + �
 ```simrisc
 ; ===== 系统初始化 =====
 os_init:
-    ; 设置cfx0的U-mode异常向量（从U-mode陷入时跳转到cfx_umon_user_excp_handler）
+    ; 设置cfx0的U-mode异常向量（从user陷入时跳转到cfx_umon_user_excp_handler）
     setrd   rd2, cfx_umon_user_excp_handler
     cfx2rc  cfx_umon_user_excp_vector, rd2
 

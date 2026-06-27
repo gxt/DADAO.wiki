@@ -17,18 +17,10 @@ RD寄存器的约定如下：
 |   ---         | ---           | ---               | ---               |
 | rd0           | rdzero        | Zero              | Immutable         |
 | rd1           | rderrno       | error number      | -                 |
-| rd2 - rd7     |               | reserved          | -                 |
+| rd2 - rd7     |               | reserved（编译器不得分配使用） | -                 |
 | rd8 - rd15    | rdt0 - rdt7   | temporary regs    | No                |
 | rd16 - rd31   | rda0 - rda15  | temporary regs    | No                |
 | rd32 - rd63   |               | callee saved regs | Yes               |
-
-<!-- [TIP]
-参考ARM的设计，rd7/rb7/rf7用作intra-procedure-call scratch reg，不管caller还是callee都无需进行保存恢复；
-但是编译器或手写汇编的开发人员需要保证其正确性。
-需要注意的是，汇编伪指令不能使用这几个寄存器作为scratch寄存器，以免开发人员使用伪指令时，不清楚展开之后的结果导致错误。
-
-rd6，拟用于linker offset reserved
--->
 
 ### RB寄存器（Base regiseters）
 

@@ -52,13 +52,15 @@ RF寄存器的约定如下：
 
 ### RA寄存器（Return address registers）
 
-RA寄存器的约定如下：
+RA寄存器的约定如下。高 16 位/低 48 位的详细定义见 AEE §返回地址栈。
 
-| Name          | ABI Mnemonic  | Meaning                       | 高16位                    | 低48位                    |
-|   ---         | ---           | ---                           | ---                       | ---                       |
-| ra0           |               | RAS control register          | MemRAS 引用计数            | MemRAS 指针（0=仅 RegRAS） |
-| ra1 - ra62    |               | ra reg stack（RA slot 1-62）   | 返回地址引用计数            | 返回地址                   |
-| ra63          | rasp          | RegRAS 栈顶                    | 返回地址引用计数            | 当前返回地址               |
+| Name          | ABI Mnemonic  | Meaning                                                    | Callee-saved |
+|   ---         | ---           | ---                                                        | :---:        |
+| ra0           |               | RAS control（低48位=0 时仅 RegRAS；≠0 时同时启用 MemRAS）       | —          |
+| ra1 - ra62    |               | 返回地址栈 slot 1-62（call/ret 自动压栈/弹栈）                  | —          |
+| ra63          | rasp          | RegRAS 栈顶（call/ret 操作的寄存器）                           | —          |
+
+压栈溢出触发 RASOF 异常，弹栈下溢触发 RASUF 异常（详见 AEE）。
 
 ## 数据表示
 

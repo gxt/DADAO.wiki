@@ -125,7 +125,7 @@ cfx_smon_probe_cfx:
 ; 获取 SBI 版本
 trap    cfx_smon, SBI_SMON_GET_VERSION
 
-; 探测 cfx_hart 的功能
+; 探测 cfx_llc 的功能
 setrd   rd16, 16
 trap    cfx_smon, SBI_SMON_PROBE_CFX
 ```

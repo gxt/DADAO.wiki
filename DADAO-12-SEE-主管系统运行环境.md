@@ -37,7 +37,7 @@ DADAO定义了四种运行模式，用两位编码：
 
 每个核芯功能扩展提供自己特有的功能调用，并负责响应和处理所管理设备的中断，因此，异常的进入和退出也都隶属于某个核芯功能扩展：
 
-- 指令执行过程中，核芯触发的同步异常，根据指令执行时的运行模式，分别由 `cfx-umon`/`cfx-jmon`/`cfx-smon`/`cfx_hmon` 进行异常处理
+- 指令执行过程中，核芯触发的同步异常，根据指令执行时的运行模式，分别由 `cfx_umon`/`cfx_jmon`/`cfx_smon`/`cfx_hmon` 进行异常处理
 - 地址转换过程中，地址转换部件触发的异常，由 `cfx_ptw` 或 `cfx_tlb` 进行异常处理
 - 外部设备触发的异常，根据中断源，分别由相应的核芯功能扩展进行处理
 
@@ -361,7 +361,7 @@ H-mode 寄存器（cg=3）定义见 HEE 文档 §1。
 
 cg8-cg63 为专有寄存器设计，不同的核芯功能扩展设计规范不同。此外，不同核芯功能扩展的异常编号不同，也在这部分分别说明。
 
-### cfx-umon - user monitor
+### cfx_umon - user monitor
 
 **异常原因表**
 
@@ -376,17 +376,17 @@ cg8-cg63 为专有寄存器设计，不同的核芯功能扩展设计规范不�
 | `1 << 11`  | RASOF   | RAS上溢     | 否 | 准备压栈的返回地址                   |
 | `1 << 12`  | RASUF   | RAS下溢     | 否 | 全零（无效）                      |
 
-### cfx-jmon - jail monitor
+### cfx_jmon - jail monitor
 
-异常原因编码与 cfx-umon 一致。
+异常原因编码与 cfx_umon 一致。
 
-### cfx-smon - supervisor monitor
+### cfx_smon - supervisor monitor
 
-异常原因编码与 cfx-umon 一致。
+异常原因编码与 cfx_umon 一致。
 
 ### cfx_hmon - hypervisor monitor
 
-异常原因编码与 cfx-umon 一致。详细定义见 HEE 文档 §2。
+异常原因编码与 cfx_umon 一致。详细定义见 HEE 文档 §2。
 
 ### cfx_ptw - page table walker
 
@@ -590,7 +590,7 @@ UART寄存器的读写操作通过 `cfx2rd`/`cfx2rc` 指令完成。若寄存器
 | `1 << 33`  | UART1   | UART1中断    | 可 | 全零              |
 | `1 << 34`  | UART2   | UART2中断    | 可 | 全零              |
 | ...        | ...     | ...        | 可 | 全零              |
-| `1 << 63`  | UART31  | UART31中断   | 可 |                  |
+| `1 << 63`  | UART31  | UART31中断   | 可 | 全零              |
 
 ### cfx_power - power management
 
@@ -658,7 +658,7 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
 //     异常原因表中 `1 << n` 的 n 即位索引，cause = 1 << n。
 // 1. 确定核芯功能扩展
 if instruction ∈ {TRAP, ESCAPE, CFXLD, CFXST, CFX2RD, CFX2RC}:
-    if cfxcode ∈ {7..15, 20..61}:
+    if cfxcode ∈ {7..14, 19..61}:
         cause      <= ILLI
         temp_cfx_code <= sync_cfx              // reserved→ILLI，重定向到 cfx0-3
     else:

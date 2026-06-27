@@ -72,6 +72,9 @@ cfx2rc  cfx_power_excp_prev_cfx_mask, rd2
 setrd   rd2, target_addr
 cfx2rc  cfx_power_excp_cause_ip, rd2
 
+; 传递设备树指针（rb16），与 HBI 引导约定一致
+setrb   rb16, fdt_addr
+
 ; 执行 escape 跳转到 supv 入口，切换到 supv
 escape cfx63, 0
 ```

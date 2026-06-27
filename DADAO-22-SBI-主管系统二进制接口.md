@@ -346,7 +346,7 @@ cfx2rc  cfx_timer_supv_excp_vector, rd2
 
 ; 允许 cfx_timer 从 supv 触发
 cfx2rd  cfx_smon_supv_global_cfx_mask, rd2
-setrd   rd3, ~(1<<19)
+setrd   rd3, ~(1<<18)                                ; cfx_timer = cfx18
 and     rd2, rd2, rd3
 cfx2rc  cfx_smon_supv_global_cfx_mask, rd2
 ```

@@ -26,12 +26,12 @@ DADAO定义了四种运行模式，用两位编码：
 | 4 | ptw | 页表步进，管理页表 |
 | 5 | tlb | TLB 管理 |
 | 6 | cache | Cache 管理 |
-| 7-15 | reserved | 保留，未定义 |
-| 16 | hart | Hart 管理和本地计数 |
-| 17 | llc | 最后一级缓存，跨 hart 共享 |
-| 18 | phymem | 物理存储器管理 |
-| 19 | timer | 定时器/计数器 |
-| 20-61 | reserved | 保留，未定义 |
+| 7-14 | reserved | 保留，未定义 |
+| 15 | hart | Hart 管理和本地计数 |
+| 16 | llc | 最后一级缓存，跨 hart 共享 |
+| 17 | phymem | 物理存储器管理 |
+| 18 | timer | 定时器/计数器 |
+| 19-61 | reserved | 保留，未定义 |
 | 62 | uart | 串口控制器 |
 | 63 | power | 电源管理 |
 
@@ -47,8 +47,7 @@ DADAO定义了四种运行模式，用两位编码：
 |------|:--:|
 | rd/rb/rf/ra、inner_* | per-hart |
 | cfx0-cfx15 | per-hart |
-| cfx16 | per-hart |
-| cfx17-cfx63 | per-system |
+| cfx16-cfx63 | per-system |
 
 ## 2. 地址空间
 
@@ -615,7 +614,7 @@ UART寄存器的读写操作通过 `cfx2rd`/`cfx2rc` 指令完成。若寄存器
 
 ## 5. 异常进入与异常退出
 
-trap 指令可以在任意运行模式下执行，陷入到任意已定义核芯功能扩展中。若 cfxcode 为 reserved 核芯功能扩展（7-15、20-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 user/jail 直接进入 hmon 到 power 之间的核芯功能扩展，则需要在这些核芯功能扩展的 TRAP 处理中，检查 `cfx_⟨cfxname⟩_excp_prev_run_mode`，如果异常前的运行模式为 user/jail，则可按非法指令进行处理。
+trap 指令可以在任意运行模式下执行，陷入到任意已定义核芯功能扩展中。若 cfxcode 为 reserved 核芯功能扩展（7-14、19-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 user/jail 直接进入 hmon 到 power 之间的核芯功能扩展，则需要在这些核芯功能扩展的 TRAP 处理中，检查 `cfx_⟨cfxname⟩_excp_prev_run_mode`，如果异常前的运行模式为 user/jail，则可按非法指令进行处理。
 
 escape/cfxld/cfxst/cfx2rd/cfx2rc 指令同理：若 cfxcode 为 reserved 核芯功能扩展，均触发 ILLI 异常。
 
@@ -628,7 +627,7 @@ escape 指令的第一个参数会指定 cfxcode，通常该参数应该和当�
 X-mode（任意运行模式）下发生异常时，硬件自动执行以下操作序列：
 
 1. **确定核芯功能扩展**：
-   - Trap/escape/cfxld/cfxst/cfx2rd/cfx2rc 指令触发的异常：根据指令的 cfxcode 参数作为目标核芯功能扩展；若 cfxcode 为 reserved 核芯功能扩展（7-15、20-61），则触发 ILLI 异常，进入 cfx_umon-cfx_hmon
+   - Trap/escape/cfxld/cfxst/cfx2rd/cfx2rc 指令触发的异常：根据指令的 cfxcode 参数作为目标核芯功能扩展；若 cfxcode 为 reserved 核芯功能扩展（7-14、19-61），则触发 ILLI 异常，进入 cfx_umon-cfx_hmon
    - 其它指令执行触发的同步异常：根据发生异常前的运行模式（U-mode/J-mode/S-mode/H-mode）分别判断进入 cfx_umon/cfx_jmon/cfx_smon/cfx_hmon 核芯功能扩展
    - 页表步进中产生的异常（PTBR 权限、页缺失等）：判断应进入 cfx_ptw 核芯功能扩展
    - TLB 命中时产生的异常（权限不符、fragment 缺失）：判断应进入 cfx_tlb 核芯功能扩展

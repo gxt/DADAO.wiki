@@ -402,7 +402,7 @@ cg8-cg63 为专有寄存器设计，不同的核芯功能扩展设计规范不�
 | 8 | 2 | ptw supv perm | cfx_ptw_supv_perm | 全1 | RW | supv的PTBR权限位图 |
 | 8 | 3 | ptw hypv perm | cfx_ptw_hypv_perm | 全1 | RW | hypv的PTBR权限位图 |
 | 8 | 8 | ptw ptbr enable | cfx_ptw_ptbr_enable | 全0 | RW | PTBR使能位图，0=disable，1=enable |
-| 9 | 0-63 | ptw ptbr | cfx_ptw_ptbr[0..63] | 0 | RW | 页表基地址，bits[63:16]×64KiB对齐 |
+| 9 | 0-63 | ptw ptbr | cfx_ptw_ptbr[0..63] | 0 | RW | 页表基地址物理地址高48位（bits[63:16]），低16位强制为0（64KiB 对齐） |
 | 10 | 0-63 | ptw pthi | cfx_ptw_pthi[0..63] | 0 | RW | 页表结构物理地址高16位 |
 | 11 | 0-63 | ptw pahi | cfx_ptw_pahi[0..63] | 0 | RW | 物理地址高16位 |
 

@@ -136,15 +136,17 @@ cfx_ptw 为地址转换部件，管理页表和 PTBR。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
-| 0 | SBI_PTW_SET_PTBR | rd16 = idx, rb16 = base | — | 设置第 idx 个 PTBR 的页表基地址（64KiB 对齐）。调用前须用 `cfx2rc` 将对应 PTBR 的 `pthi[idx]` 和 `pahi[idx]`（PA[63:48]）写入 cfx_ptw 寄存器 |
+| 0 | SBI_PTW_SET_PTBR | rd16 = idx, rb16 = base | — | 设置第 idx 个 PTBR 的页表基地址。base 为 PA[63:16]（高 48 位），低 16 位强制为 0（64KiB 对齐）。调用前须已写入 pthi[idx] 和 pahi[idx] |
 | 1 | SBI_PTW_GET_PTBR | rd16 = idx | rd31 = base | 读取第 idx 个 PTBR 的值 |
-| 2 | SBI_PTW_SET_PTBR_PERM | rd16 = mode, rd17 = perm | — | 设置 mode=0(U)/1(B)/2(S)/3(H) 的 PTBR 权限位图 |
-| 3 | SBI_PTW_ENABLE_PTBR | rd16 = mask | — | 设置 PTBR 使能位图（1=enable） |
-| 4 | SBI_PTW_SET_PTE | rd16 = level, rd17 = idx, rb16 = pte | — | 设置 level 页表（1=L1, 2=L2）中第 idx 个 PTE |
-| 5 | SBI_PTW_VA2PA | rb16 = va | rd31 = pa | 将虚拟地址翻译为物理地址。成功时 rd31 >= 0 为物理地址，失败时 rd31 < 0 为错误码 |
+| 2 | SBI_PTW_SET_PTBR_PERM | rd16 = mode, rd17 = perm | — | 设置 mode=0(U)/1(B)/2(S)/3(H) 的 PTBR 权限位图（64 位，bit i=1 表示允许第 i 个 PTBR） |
+| 3 | SBI_PTW_ENABLE_PTBR | rd16 = mask | — | 设置 PTBR 使能位图（64 位，bit i=1 表示 enable 第 i 个 PTBR） |
+| 4 | SBI_PTW_SET_PTE | rd16 = ptbr_code, rd17 = level, rb16 = va, rf16 = pte | — | 设置 level 页表（1=L1, 2=L2）中 VA 对应索引的 PTE 为 pte |
+| 5 | SBI_PTW_VA2PA | rd16 = ptbr_code, rb16 = va | rd31 = pa | 将虚拟地址翻译为物理地址。成功时 rd31 >= 0 为物理地址，失败时 rd31 < 0 为错误码 |
 | 6 | SBI_PTW_HANDLE_FAULT | rb16 = fault_addr, rd16 = cause | rd31 = result | 处理页表异常。ptw 执行页表步进修复后返回结果 |
+| 7 | SBI_PTW_SET_PTHI | rd16 = idx, rb16 = pthi | — | 设置第 idx 个 PTBR 的页表步进物理地址高 16 位（PA[63:48]） |
+| 8 | SBI_PTW_SET_PAHI | rd16 = idx, rb16 = pahi | — | 设置第 idx 个 PTBR 的最终转换结果物理地址高 16 位（PA[63:48]） |
 
-> **注意**：`SBI_PTW_SET_PTBR` 仅设置页表基地址的低 48 位。`PA[63:48]` 由 `cfx_ptw_pthi[idx]` 和 `cfx_ptw_pahi[idx]`（cg10/cg11）控制，调用方须在调用本函数前通过 `cfx2rc` 写入正确的 pthi/pahi 值，否则 VA→PA 转换时的高位可能错误。
+> **PTBR 与 pthi/pahi 的关系**：PTBR 存放页表基地址的高 48 位（bits[63:16]，低 16 位强制为 0）。`pthi[idx]`（cg10）提供**页表步进**时访问页表项的 PA[63:48]；`pahi[idx]`（cg11）提供**最终转换结果**物理地址的 PA[63:48]。调用 `SBI_PTW_SET_PTBR` 前须通过 `cfx2rc` 写入正确的 pthi/pahi 值。
 
 ### 初始化
 
@@ -184,11 +186,15 @@ cfx_ptw_trap_dispatch:
     breq    rd2, rd3, cfx_ptw_va2pa                 ; func 5
     setrd   rd3, 6
     breq    rd2, rd3, cfx_ptw_handle_fault           ; func 6
+    setrd   rd3, 7
+    breq    rd2, rd3, cfx_ptw_set_pthi               ; func 7
+    setrd   rd3, 8
+    breq    rd2, rd3, cfx_ptw_set_pahi               ; func 8
     escape cfx_ptw, 1
 
 cfx_ptw_set_ptbr:
-    ; rd16 = idx, rb16 = base（64KiB 对齐的低 48 位）
-    ; 调用前须已通过 cfx2rc 写入 cfx_ptw_pthi[idx]/cfx_ptw_pahi[idx]
+    ; rd16 = idx, rb16 = base（页表基地址高 48 位，低 16 位强制为 0）
+    ; 调用前须已通过 cfx2rc 写入 cfx_ptw_pthi[idx] 和 cfx_ptw_pahi[idx]
     ; TODO: PTBR 为 cg9 rc0-63 索引寄存器数组，cfx2rc 的 rc 参数为编译时常量，
     ;       动态索引需通过 SRAM 块传输（cfxld/cfxst）或跳转表实现
     escape cfx_ptw, 1
@@ -199,18 +205,18 @@ cfx_ptw_get_ptbr:
     escape cfx_ptw, 1
 
 cfx_ptw_set_ptbr_perm:
-    ; rd16 = ptbr_code, rd17 = perm_bits
-    ; TODO: 根据 ptbr_code 和 perm_bits 配置 cfx_ptw_*_perm 寄存器
+    ; rd16 = mode（0=U/1=J/2=S/3=H）, rd17 = perm（64 位权限位图）
+    ; TODO: 根据 mode 配置 cfx_ptw_user/jail/supv/hypv_perm 寄存器
     escape cfx_ptw, 1
 
 cfx_ptw_enable_ptbr:
-    ; rd16 = ptbr_code
-    ; TODO: 置 cfx_ptw_ptbr_enable 中对应位为 1
+    ; rd16 = mask（64 位使能位图）
+    ; TODO: 写入 cfx_ptw_ptbr_enable 寄存器
     escape cfx_ptw, 1
 
 cfx_ptw_set_pte:
-    ; rd16 = ptbr_code, rb16 = va（含 L1/L2 index）, rd17 = pte_value
-    ; TODO: 根据 ptbr/va 定位 PTE，写入 pte_value，若有 TLB 则同步 invalid
+    ; rd16 = ptbr_code, rd17 = level（1=L1, 2=L2）, rb16 = va, rf16 = pte
+    ; TODO: 根据 ptbr/level/va 定位 PTE，写入 pte，若有 TLB 则同步 invalid
     escape cfx_ptw, 1
 
 cfx_ptw_va2pa:
@@ -221,6 +227,16 @@ cfx_ptw_va2pa:
 cfx_ptw_handle_fault:
     ; rd16 = cause, rb16 = fault_addr（由调用方传入）
     ; ... 根据 cause 类型执行页表步进、phymem 分配、PTE 更新 ...
+    escape cfx_ptw, 1
+
+cfx_ptw_set_pthi:
+    ; rd16 = idx, rb16 = pthi（PA[63:48] 用于页表步进）
+    ; TODO: 写入 cfx_ptw_pthi[idx]
+    escape cfx_ptw, 1
+
+cfx_ptw_set_pahi:
+    ; rd16 = idx, rb16 = pahi（PA[63:48] 用于最终转换结果）
+    ; TODO: 写入 cfx_ptw_pahi[idx]
     escape cfx_ptw, 1
 ```
 

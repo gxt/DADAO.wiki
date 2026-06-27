@@ -43,7 +43,23 @@ SBI 定义不同核芯功能扩展之间的功能调用。大部分功能调用�
 
 **被调方运行模式**：陷入后的实际运行模式由固件预先配置的 `cfxcode_*_switch_run_mode` 寄存器决定。
 
-## 2. 系统信息（cfx2）
+## 2. 用户态异常处理（umon / jmon）
+
+umon（cfx0）为 user 模式的异常入口，处理用户态系统调用。系统调用遵循 ABI 约定的双层模型：`immu18` 为硬件事务编号（指令编码层），`rd15` 为软件系统调用号（功能分发层），参数和返回值与 ABI 传参规范一致。
+
+| immu18 | 名称 | 入参 | 出参 | 说明 |
+|--------|------|------|------|------|
+| 0 | SBI_UMON_SYSCALL | rd15 = nr | rd31 = result | 用户态系统调用分发 |
+| 1 | SBI_UMON_GET_VERSION | — | rd31 = version | 返回 umon 版本号 |
+
+jmon（cfx1）为 jail 模式的异常入口，处理受限用户态系统调用。jmon 与 umon 为独立上下文，immu18 各自编号互不冲突。
+
+| immu18 | 名称 | 入参 | 出参 | 说明 |
+|--------|------|------|------|------|
+| 0 | SBI_JMON_SYSCALL | rd15 = nr | rd31 = result | 受限用户态系统调用分发 |
+| 1 | SBI_JMON_GET_VERSION | — | rd31 = version | 返回 jmon 版本号 |
+
+## 3. 系统信息（smon）
 
 cfx_smon 提供 SBI 版本查询和核芯功能扩展探测。
 
@@ -114,7 +130,7 @@ setrd   rd16, 16
 trap    cfx2, SBI_PROBE_CFX
 ```
 
-## 3. 地址转换（cfx-ptw）
+## 4. 地址转换（cfx-ptw）
 
 cfx-ptw 为地址转换部件，管理页表和 PTBR。
 
@@ -148,7 +164,7 @@ cfx_ptw_handle_fault:
 
 各 cfx 之间的委托关系：cfx-tlb 委托 cfx-ptw 处理页表异常（通过 SBI_PTW_HANDLE_FAULT），cfx-ptw 委托 cfx-phymem 申请物理页。
 
-## 4. TLB管理（cfx-tlb）
+## 5. TLB管理（cfx-tlb）
 
 cfx-tlb 为 TLB 管理部件，提供 TLB 无效化服务。
 
@@ -257,7 +273,7 @@ setrd   rd16, 2^42                               ; 集合内全部 VA 空间
 trap    cfx-tlb, SBI_TLB_INVALIDATE
 ```
 
-## 5. Cache管理（cfx-cache）
+## 6. Cache管理（cfx-cache）
 
 cfx-cache 为 Cache 管理部件，提供 I-Cache 和 D-Cache 的无效化和刷新。
 
@@ -267,7 +283,7 @@ cfx-cache 为 Cache 管理部件，提供 I-Cache 和 D-Cache 的无效化和刷
 | 1 | SBI_CACHE_DC_INVALID | — | 无效化所有 D-Cache |
 | 2 | SBI_CACHE_DC_FLUSH | — | 刷新所有 D-Cache（写回脏数据后无效化） |
 
-## 6. Hart管理（cfx-hart）
+## 7. Hart管理（cfx-hart）
 
 cfx-hart 为 Hart 管理部件，提供 hart ID 和本地计数。
 
@@ -276,7 +292,7 @@ cfx-hart 为 Hart 管理部件，提供 hart ID 和本地计数。
 | 0 | SBI_HART_GET_ID | — | rd31 = id | 返回当前 hart 编号 |
 
 
-## 7. LLC管理（cfx-llc）
+## 8. LLC管理（cfx-llc）
 
 cfx-llc 为最后一级缓存管理部件，跨 hart 共享。
 
@@ -284,7 +300,7 @@ cfx-llc 为最后一级缓存管理部件，跨 hart 共享。
 |--------|------|------|------|
 | 0 | SBI_LLC_INVALID | — | 无效化所有 LLC |
 
-## 8. 物理存储器管理（cfx-phymem）
+## 9. 物理存储器管理（cfx-phymem）
 
 cfx-phymem 为存储器管理部件，S-mode 可查询 hypv 固件设置的物理存储器区域配置。
 
@@ -295,7 +311,7 @@ cfx-phymem 为存储器管理部件，S-mode 可查询 hypv 固件设置的物�
 | 2 | SBI_MEM_GET_PM_SIZE | rd16 = idx | rd31 = size | 查询第 idx 个 PM 区域的大小 |
 | 3 | SBI_MEM_GET_PM_ATTR | rd16 = idx | rd31 = attr | 查询第 idx 个 PM 区域的属性 |
 
-## 9. 定时器/计数器（cfx-timer）
+## 10. 定时器/计数器（cfx-timer）
 
 cfx-timer 为定时器/计数器，提供定时器服务。
 
@@ -384,7 +400,7 @@ trap    cfx-timer, SBI_SET_TIMER
 trap    cfx-timer, SBI_GET_TIME
 ; 返回值在 rd31
 
-## 10. 串口控制台（cfx-uart）
+## 11. 串口控制台（cfx-uart）
 
 cfx-uart 为 UART 控制器，提供控制台输入输出。
 
@@ -485,7 +501,7 @@ trap    cfx-uart, SBI_CONSOLE_GETCHAR
 ; 返回值在 rd31
 ```
 
-## 11. 系统控制（cfx-power）
+## 12. 系统控制（cfx-power）
 
 cfx-power 为电源管理，提供关机和重启服务。cfx-power 需要 hypv 权限操作 `power_ctrl` 寄存器，固件应将其 `switch_run_mode` 配置为 hypv。
 
@@ -580,7 +596,7 @@ trap    cfx-power, SBI_SYSTEM_HARD_RESET
 trap    cfx-power, SBI_SYSTEM_SOFT_RESET
 ```
 
-## 12. 代码示例
+## 13. 代码示例
 
 ### 示例：主管系统异常向量
 
@@ -619,6 +635,6 @@ cfx_umon_user_excp_handler:
 
 syscall_handler、illi_handler、fpexcp_handler 等具体处理函数由操作系统实现。
 
-## 13. 扩展
+## 14. 扩展
 
 新增硬件核芯功能扩展时，按其 cfxcode 在本文档中新增对应章节，定义 immu18 功能码表即可。保留 immu18 值 0x3FFFF（最大）用于将来可能的 "SBI 协议版本协商" 功能。

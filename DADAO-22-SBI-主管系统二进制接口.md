@@ -265,12 +265,12 @@ cfx_tlb_invalidate:
 ; 使虚拟地址 addr 对应的 64K 区域 TLB 表项无效
 setrb   rb16, addr
 setrd   rd16, 65536                              ; 64K
-trap    cfx-tlb, SBI_TLB_INVALIDATE
+trap    cfx_tlb, SBI_TLB_INVALIDATE
 
 ; 使对应 ptbr 的所有 TLB 表项无效
 setrb   rb16, 0
-setrd   rd16, 2^42                               ; 集合内全部 VA 空间
-trap    cfx-tlb, SBI_TLB_INVALIDATE
+setrd   rd16, 0x40000000000                       ; 2^42 = 集合内全部 VA 空间
+trap    cfx_tlb, SBI_TLB_INVALIDATE
 ```
 
 ## 6. Cache管理（cfx-cache）
@@ -392,10 +392,10 @@ cfx_timer_int:
 
 ; 设置定时器在 timeout 周期后触发
 setrd   rd16, timeout
-trap    cfx-timer, SBI_SET_TIMER
+trap    cfx_timer, SBI_SET_TIMER
 
 ; 读取当前周期计数
-trap    cfx-timer, SBI_GET_TIME
+trap    cfx_timer, SBI_GET_TIME
 ; 返回值在 rd31
 
 ## 11. 串口控制台（cfx-uart）
@@ -492,10 +492,10 @@ cfx_uart_read:
 
 ; 写入字符 'A'
 setrd   rd16, 65
-trap    cfx-uart, SBI_CONSOLE_PUTCHAR
+trap    cfx_uart, SBI_CONSOLE_PUTCHAR
 
 ; 读取字符
-trap    cfx-uart, SBI_CONSOLE_GETCHAR
+trap    cfx_uart, SBI_CONSOLE_GETCHAR
 ; 返回值在 rd31
 ```
 
@@ -585,13 +585,13 @@ cfx_power_soft_reset:
 #define SBI_SYSTEM_SOFT_RESET   2
 
 ; 关闭系统电源
-trap    cfx-power, SBI_SYSTEM_SHUTDOWN
+trap    cfx_power, SBI_SYSTEM_SHUTDOWN
 
 ; 硬复位
-trap    cfx-power, SBI_SYSTEM_HARD_RESET
+trap    cfx_power, SBI_SYSTEM_HARD_RESET
 
 ; 软复位
-trap    cfx-power, SBI_SYSTEM_SOFT_RESET
+trap    cfx_power, SBI_SYSTEM_SOFT_RESET
 ```
 
 ## 13. 代码示例

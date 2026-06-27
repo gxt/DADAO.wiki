@@ -448,15 +448,16 @@ Dadao中的octa是64位，即8字节，而gas中的.octa定义的数据是16字�
 setrd   rd2, 0                     ; 循环变量
 cfx_tlb_inv_loop:
     ; 仅 invalid PTBR 0-15
-    slo    rd3, rd2, 42
-    cfx2rc cfx_tlb_tlb_addr_start, rd3
-    setrd  rd3, 2^42               ; 集合内全部 VA 空间
-    cfx2rc cfx_tlb_tlb_addr_size, rd3
-    setrd  rd4, 2                  ; bit1 = invalid by addr range
-    cfx2rc cfx_tlb_tlb_control, rd4
+    shlu    rd3, rd2, rd0, 42      ; rd3 = cfxcode << 42（构造 addr_start）
+    cfx2rc  cfx_tlb_addr_start, rd3
+    setrd   rd3, 0x40000000000     ; 2^42 = 集合内全部 VA 空间
+    cfx2rc  cfx_tlb_addr_size, rd3
+    setrd   rd4, 2                 ; bit1 = invalid by addr range
+    cfx2rc  cfx_tlb_control, rd4
     addi    rd2, rd2, 1
-    setrd  rd3, 16
-    brlt   rd2, rd3, cfx_tlb_inv_loop
+    setrd   rd3, 16
+    cmps    rd5, rd2, rd3          ; rd5 = rd2 < rd3 ?
+    brn     rd5, cfx_tlb_inv_loop
 ```
 
 ## 系统调用规范

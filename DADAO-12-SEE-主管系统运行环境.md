@@ -216,7 +216,7 @@ A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新
 
 A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新 TLB 内条目的同时，对主存中的 PTE 表项执行原子读-修改-写，将对应位置 1。
 
-普通页大小为2^16字节（64 KiB），划分为8个小页（SPF, Page Fragment），每个小页大小为2^13字节（8 KiB）。普通页的虚拟地址和物理地址需要 64 KiB 对齐，其内部小页 8 KiB 对齐。
+普通页大小为2^16字节（64 KiB），划分为8个小页（GPF, Page Fragment），每个小页大小为2^13字节（8 KiB）。普通页的虚拟地址和物理地址需要 64 KiB 对齐，其内部小页 8 KiB 对齐。
 
 物理页分配由操作系统负责预留对应的物理地址空间；物理页从外存加载时，由操作系统决定具体加载的小页位置与数量。
 
@@ -245,9 +245,9 @@ A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新
 
 1. PTBR 模式权限不符 → NUPERM/NBPERM/NSPERM/NHPERM
 2. L1 Present = 0 → IGPTRAP/DGPTRAP（超页则 ISPTRAP/DSPTRAP）
-3. L1 Present = 1, SPF 字段中对应标记位 = 0 → 对应 I/DPFTRAP
+3. L1 Present = 1, SPF 字段中对应标记位 = 0（仅超页）→ 对应 I/DPFTRAP
 4. L2 Present = 0（普通页）→ IGPTRAP/DGPTRAP
-5. L2 GPF 字段中对应标记位 = 0（普通页）→ 对应 I/DPFTRAP
+5. L2 Present = 1, GPF 字段中对应标记位 = 0（普通页）→ 对应 I/DPFTRAP
 6. 权限不符（R/W/X）→ NRPERM/NWPERM/NXPERM
 
 仅触发优先级最高的异常，后续检查不再执行。
@@ -438,6 +438,7 @@ cg8-cg63 为专有寄存器设计，不同的核芯功能扩展设计规范不�
 | 8 | 0 | tlb exist | cfx_tlb_exist | — | RO | 硬件设置，指示对应VA空间是否有TLB |
 | 8 | 8 | tlb enable | cfx_tlb_enable | 同 tlb_exist | RW | 软件配置，0=关闭，1=开启 |
 | 12 | 0 | tlb control | cfx_tlb_control | 0 | WO | bit0=invalid all；bit1=invalid by addr range |
+| 12 | 1 | — | — | — | — | 保留 |
 | 12 | 2 | tlb addr start | cfx_tlb_addr_start | 0 | RW | TLB操作的起始虚拟地址 |
 | 12 | 3 | tlb addr size | cfx_tlb_addr_size | 65536 | RW | TLB操作的地址范围大小 |
 
@@ -612,8 +613,8 @@ UART寄存器的读写操作通过 `cfx2rd`/`cfx2rc` 指令完成。若寄存器
 | `1 << 1`   | CFXMEM      | 访问核内地址空间故障 | 否 | 访存地址         |
 | `1 << 2`   | CFXREG      | 非法核芯功能扩展寄存器访问 | 否 | 指令编码         |
 | `1 << 8`   | POWEROFF    | 硬件关机      | 否 | 全零         |
-| `1 << 9`   | HARD RESET  | 硬件重启      | 否 | 全零         |
-| `1 << 10`  | SOFT RESET  | 软件重启      | 可 | 指令编码         |
+| `1 << 9`   | HARD_RESET | 硬件重启      | 否 | 全零         |
+| `1 << 10`  | SOFT_RESET | 软件重启      | 可 | 指令编码         |
 
 ## 5. 异常进入与异常退出
 

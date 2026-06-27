@@ -137,14 +137,18 @@ cfx_ptw 为地址转换部件，管理页表和 PTBR。
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
 | 0 | SBI_PTW_SET_PTBR | rd16 = idx, rb16 = base | — | 设置第 idx 个 PTBR 的页表基地址（64KiB 对齐）。调用前须用 `cfx2rc` 将对应 PTBR 的 `pthi[idx]` 和 `pahi[idx]`（PA[63:48]）写入 cfx_ptw 寄存器 |
-
-> **注意**：`SBI_PTW_SET_PTBR` 仅设置页表基地址的低 48 位。`PA[63:48]` 由 `cfx_ptw_pthi[idx]` 和 `cfx_ptw_pahi[idx]`（cg10/cg11）控制，调用方须在调用本函数前通过 `cfx2rc` 写入正确的 pthi/pahi 值，否则 VA→PA 转换时的高位可能错误。
 | 1 | SBI_PTW_GET_PTBR | rd16 = idx | rd31 = base | 读取第 idx 个 PTBR 的值 |
 | 2 | SBI_PTW_SET_PTBR_PERM | rd16 = mode, rd17 = perm | — | 设置 mode=0(U)/1(B)/2(S)/3(H) 的 PTBR 权限位图 |
 | 3 | SBI_PTW_ENABLE_PTBR | rd16 = mask | — | 设置 PTBR 使能位图（1=enable） |
 | 4 | SBI_PTW_SET_PTE | rd16 = level, rd17 = idx, rb16 = pte | — | 设置 level 页表（1=L1, 2=L2）中第 idx 个 PTE |
 | 5 | SBI_PTW_VA2PA | rb16 = va | rd31 = pa | 将虚拟地址翻译为物理地址。成功时 rd31 >= 0 为物理地址，失败时 rd31 < 0 为错误码 |
 | 6 | SBI_PTW_HANDLE_FAULT | rb16 = fault_addr, rd16 = cause | rd31 = result | 处理页表异常。ptw 执行页表步进修复后返回结果 |
+
+> **注意**：`SBI_PTW_SET_PTBR` 仅设置页表基地址的低 48 位。`PA[63:48]` 由 `cfx_ptw_pthi[idx]` 和 `cfx_ptw_pahi[idx]`（cg10/cg11）控制，调用方须在调用本函数前通过 `cfx2rc` 写入正确的 pthi/pahi 值，否则 VA→PA 转换时的高位可能错误。
+
+### 初始化
+
+> 初始化方式与其他 cfx 一致：探测 cfx_ptw 的存在性，设置异常向量并清除 global_cfx_mask 对应位（bit 4）。cfx_ptw 为 per-hart cfx，每个 hart 独立初始化。
 
 cfx_ptw 的异常入口处理——页表步进异常由硬件直接路由至此，也可由其它 cfx（如 cfx_tlb）通过功能调用委托处理：
 

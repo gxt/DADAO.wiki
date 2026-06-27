@@ -212,7 +212,7 @@ andi    rdha, rdhb, immu12
 
 无需提供专门的ori指令，可以采用orw指令实现相同的功能。
 
-> `andi` 采用 `rrii` 格式，`immu12` 零扩展后与 `rdhb` 按位与，结果写入 `rdha`。`rdha` 的高位（bits[63:12]）不受影响，保留 `rdha` 原有高位值。
+> `andi` 采用 `rrii` 格式，`immu12` 零扩展后与 `rdhb` 按位与，结果写入 `rdha`。`rdha` 的高位（bits[63:12]）被清零。
 
 ### Bit manipulating：位操作指令
 

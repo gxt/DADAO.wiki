@@ -37,8 +37,8 @@ DADAO定义了四种运行模式，用两位编码：
 
 每个核芯功能扩展提供自己特有的功能调用，并负责响应和处理所管理设备的中断，因此，异常的进入和退出也都隶属于某个核芯功能扩展：
 
-- 指令执行过程中，核芯触发的同步异常，根据指令执行时的运行模式，分别由 `cfx-umon`/`cfx-jmon`/`cfx-smon`/`cfx-hmon` 进行异常处理
-- 地址转换过程中，地址转换部件触发的异常，由 `cfx-ptw` 或 `cfx-tlb` 进行异常处理
+- 指令执行过程中，核芯触发的同步异常，根据指令执行时的运行模式，分别由 `cfx-umon`/`cfx-jmon`/`cfx-smon`/`cfx_hmon` 进行异常处理
+- 地址转换过程中，地址转换部件触发的异常，由 `cfx_ptw` 或 `cfx_tlb` 进行异常处理
 - 外部设备触发的异常，根据中断源，分别由相应的核芯功能扩展进行处理
 
 多核系统中各资源的作用域：
@@ -95,7 +95,7 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
 **第二步：TLB 查找**
 
 - 若 `cfx_tlb_enable` 对应位置 1，则查 TLB。以 `VA[47:42]` 选择对应 TLB 集合，集合内以 L1 index（`VA[41:29]`）作为索引键。
-- TLB 命中时直接检查 PTE 中的 Fragment 位和 R/W/X 权限。Fragment 位为 0 触发对应 PFTRAP 异常，权限不符触发 NRPERM/NWPERM/NXPERM 异常。TLB 产生的这些异常属于 cfx-ptw 异常原因的子集，应通过调用 cfx-ptw 的功能来处理。
+- TLB 命中时直接检查 PTE 中的 Fragment 位和 R/W/X 权限。Fragment 位为 0 触发对应 PFTRAP 异常，权限不符触发 NRPERM/NWPERM/NXPERM 异常。TLB 产生的这些异常属于 cfx_ptw 异常原因的子集，应通过调用 cfx_ptw 的功能来处理。
 - 若 TLB 命中且权限符合，则跳过第三步（页表步进），直接进入第四步（形成最终物理地址）。
 - 若 TLB 未命中，则继续执行第三步。步进完成后将结果填入对应集合的 TLB。
 
@@ -136,7 +136,7 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
 **第二步：TLB 查找**
 
 - 若 `cfx_tlb_enable` 对应位置 1，则查 TLB。以 `VA[47:42]` 选择对应 TLB 集合，集合内以 L1 index（`VA[41:29]`）和 L2 index（`VA[28:16]`）作为索引键。
-- TLB 命中时直接检查 PTE 中的 Fragment 位和 R/W/X 权限。Fragment 位为 0 触发对应 PFTRAP 异常，权限不符触发 NRPERM/NWPERM/NXPERM 异常。TLB 产生的这些异常属于 cfx-ptw 异常原因的子集，应通过调用 cfx-ptw 的功能来处理。
+- TLB 命中时直接检查 PTE 中的 Fragment 位和 R/W/X 权限。Fragment 位为 0 触发对应 PFTRAP 异常，权限不符触发 NRPERM/NWPERM/NXPERM 异常。TLB 产生的这些异常属于 cfx_ptw 异常原因的子集，应通过调用 cfx_ptw 的功能来处理。
 - 若 TLB 命中且权限符合，则跳过第三步（页表步进），直接进入第四步（形成最终物理地址）。
 - 若 TLB 未命中，则继续执行第三步。步进完成后将结果填入对应集合的 TLB。
 
@@ -233,9 +233,9 @@ A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新
 
 操作系统在切换进程时须执行以下步骤：
 
-1. 通过 cfx-tlb 将旧进程的 PTBR 对应 TLB 集合 invalid（`tlb_addr_start[47:42]` = 旧 PTBR 编号，`tlb_addr_size` = 2^42）
-2. 通过 cfx-ptw 设置新进程的 PTBR（`SBI_PTW_SET_PTBR`）
-3. 通过 cfx-tlb 使能新 PTBR 的 TLB（设置 `cfx_tlb_enable` 对应位置 1）
+1. 通过 cfx_tlb 将旧进程的 PTBR 对应 TLB 集合 invalid（`tlb_addr_start[47:42]` = 旧 PTBR 编号，`tlb_addr_size` = 0x40000000000（2^42））
+2. 通过 cfx_ptw 设置新进程的 PTBR（`SBI_PTW_SET_PTBR`）
+3. 通过 cfx_tlb 使能新 PTBR 的 TLB（设置 `cfx_tlb_enable` 对应位置 1）
 4. 保存和恢复暂存寄存器（cg6）
 
 #### 2.2.6 异常检查优先级
@@ -385,11 +385,11 @@ cg8-cg63 为专有寄存器设计，不同的核芯功能扩展设计规范不�
 
 异常原因编码与 cfx-umon 一致。
 
-### cfx-hmon - hypervisor monitor
+### cfx_hmon - hypervisor monitor
 
 异常原因编码与 cfx-umon 一致。详细定义见 HEE 文档 §2。
 
-### cfx-ptw - page table walker
+### cfx_ptw - page table walker
 
 **专有寄存器表**
 
@@ -427,7 +427,7 @@ cg8-cg63 为专有寄存器设计，不同的核芯功能扩展设计规范不�
 | `1 << 22`  | DGPFTRAP | 数据读写普通页小页缺失 | 否 | 读写地址         |
 | `1 << 23`  | DSPFTRAP | 数据读写超页小页缺失 | 否 | 读写地址         |
 
-### cfx-tlb - TLB management
+### cfx_tlb - TLB management
 
 **专有寄存器表**
 
@@ -437,7 +437,7 @@ cg8-cg63 为专有寄存器设计，不同的核芯功能扩展设计规范不�
 | 8 | 8 | tlb enable | cfx_tlb_enable | 同 tlb_exist | RW | 软件配置，0=关闭，1=开启 |
 | 12 | 0 | tlb control | cfx_tlb_control | 0 | WO | bit0=invalid all；bit1=invalid by addr range |
 | 12 | 2 | tlb addr start | cfx_tlb_addr_start | 0 | RW | TLB操作的起始虚拟地址 |
-| 12 | 3 | tlb addr size | cfx_tlb_addr_size | 64K | RW | TLB操作的地址范围大小 |
+| 12 | 3 | tlb addr size | cfx_tlb_addr_size | 65536 | RW | TLB操作的地址范围大小 |
 
 TLB 按虚拟地址的 VA[47:42]（PTBR 索引）划分为 64 个独立集合，每个集合对应一个 PTBR 的 TLB 表项。硬件实现可简化集合数量，但必须与软件约定一致。
 
@@ -458,9 +458,9 @@ TLB 操作的目标集合由 `tlb_addr_start[47:42]` 指定，集合内的 VA �
 | `1 << 22`  | DGPFTRAP | 数据读写普通页小页缺失 | 否 | 读写地址         |
 | `1 << 23`  | DSPFTRAP | 数据读写超页小页缺失 | 否 | 读写地址         |
 
-TLB 产生的上述异常是 cfx-ptw 异常原因的子集。TLB handler 应通过调用 cfx-ptw 的功能（如 SBI_PTW_VA2PA 等）来处理，并在 ptw 处理完成返回后，根据返回值对 TLB 表项执行相应的 invalid 或填充操作。
+TLB 产生的上述异常是 cfx_ptw 异常原因的子集。TLB handler 应通过调用 cfx_ptw 的功能（如 SBI_PTW_VA2PA 等）来处理，并在 ptw 处理完成返回后，根据返回值对 TLB 表项执行相应的 invalid 或填充操作。
 
-### cfx-cache - cache organization
+### cfx_cache - cache organization
 
 **专有寄存器表**
 
@@ -478,9 +478,9 @@ TLB 产生的上述异常是 cfx-ptw 异常原因的子集。TLB handler 应通�
 | `1 << 1`   | CFXMEM   | 访问核内地址空间故障 | 否 | 访存地址         |
 | `1 << 2`   | CFXREG   | 非法核芯功能扩展寄存器访问 | 否 | 指令编码         |
 
-### cfx-hart - hart management
+### cfx_hart - hart management
 
-管理独立的指令流水线（hart）。多核时每个 hart 有独立的 cfx-hart。
+管理独立的指令流水线（hart）。多核时每个 hart 有独立的 cfx_hart。
 
 **专有寄存器表**
 
@@ -501,7 +501,7 @@ TLB 产生的上述异常是 cfx-ptw 异常原因的子集。TLB handler 应通�
 | `1 << 2`   | CFXREG   | 非法核芯功能扩展寄存器访问 | 否 | 指令编码         |
 | `1 << 8`   | IPI       | 核间中断      | 可 | 中断源 hart ID |
 
-### cfx-llc - last level cache
+### cfx_llc - last level cache
 
 最后一级缓存（LLC）管理，跨 hart 共享。
 
@@ -520,9 +520,9 @@ TLB 产生的上述异常是 cfx-ptw 异常原因的子集。TLB handler 应通�
 | `1 << 1`   | CFXMEM   | 访问核内地址空间故障 | 否 | 访存地址         |
 | `1 << 2`   | CFXREG   | 非法核芯功能扩展寄存器访问 | 否 | 指令编码         |
 
-### cfx-phymem - physical memory management
+### cfx_phymem - physical memory management
 
-cfx-phymem 管理物理存储器（Physical Memory, PM）区域，最多支持 64 个不连续 PM 区域。PM 仅指普通 DRAM 存储器，与 device 或 MMIO 无关——device 的存储空间由各设备核芯功能扩展自行管理。
+cfx_phymem 管理物理存储器（Physical Memory, PM）区域，最多支持 64 个不连续 PM 区域。PM 仅指普通 DRAM 存储器，与 device 或 MMIO 无关——device 的存储空间由各设备核芯功能扩展自行管理。
 
 **专有寄存器表**
 
@@ -545,7 +545,7 @@ cfx-phymem 管理物理存储器（Physical Memory, PM）区域，最多支持 6
 
 > shareability、inner/outer cacheability 等进阶属性留待多核 SMP 阶段再定义。当前单核 MVP 仅需 prefetchable 和 coherent 位即可满足。
 
-### cfx-timer - timer/counter
+### cfx_timer - timer/counter
 
 **专有寄存器表**
 
@@ -565,7 +565,7 @@ cfx-phymem 管理物理存储器（Physical Memory, PM）区域，最多支持 6
 | `1 << 2`   | CFXREG      | 非法核芯功能扩展寄存器访问 | 否 | 指令编码         |
 | `1 << 10`  | TIMER       | 本地定时器     | 可 | 全零         |
 
-### cfx-uart - uart
+### cfx_uart - uart
 
 **专有寄存器表**
 
@@ -593,7 +593,7 @@ UART寄存器的读写操作通过 `cfx2rd`/`cfx2rc` 指令完成。若寄存器
 | ...        | ...     | ...        | 可 | 全零              |
 | `1 << 63`  | UART31  | UART31中断   | 可 |                  |
 
-### cfx-power - power management
+### cfx_power - power management
 
 **专有寄存器表**
 
@@ -628,10 +628,10 @@ escape 指令的第一个参数会指定 cfxcode，通常该参数应该和当�
 X-mode（任意运行模式）下发生异常时，硬件自动执行以下操作序列：
 
 1. **确定核芯功能扩展**：
-   - Trap/escape/cfxld/cfxst/cfx2rd/cfx2rc 指令触发的异常：根据指令的 cfxcode 参数作为目标核芯功能扩展；若 cfxcode 为 reserved 核芯功能扩展（7-15、20-61），则触发 ILLI 异常，进入 cfx0-cfx3
-   - 其它指令执行触发的同步异常：根据发生异常前的运行模式（U-mode/J-mode/S-mode/H-mode）分别判断进入 cfx0/cfx1/cfx2/cfx3 核芯功能扩展
-   - 页表步进中产生的异常（PTBR 权限、页缺失等）：判断应进入 cfx-ptw 核芯功能扩展
-   - TLB 命中时产生的异常（权限不符、fragment 缺失）：判断应进入 cfx-tlb 核芯功能扩展
+   - Trap/escape/cfxld/cfxst/cfx2rd/cfx2rc 指令触发的异常：根据指令的 cfxcode 参数作为目标核芯功能扩展；若 cfxcode 为 reserved 核芯功能扩展（7-15、20-61），则触发 ILLI 异常，进入 cfx_umon-cfx_hmon
+   - 其它指令执行触发的同步异常：根据发生异常前的运行模式（U-mode/J-mode/S-mode/H-mode）分别判断进入 cfx_umon/cfx_jmon/cfx_smon/cfx_hmon 核芯功能扩展
+   - 页表步进中产生的异常（PTBR 权限、页缺失等）：判断应进入 cfx_ptw 核芯功能扩展
+   - TLB 命中时产生的异常（权限不符、fragment 缺失）：判断应进入 cfx_tlb 核芯功能扩展
    - CFXMEM（核内地址空间非法访问，仅在对应 PTBR 未开启时触发）：根据核内地址高 6 位 bits[47:42] 指定的 cfxcode 作为目标核芯功能扩展
    - 异步中断：根据中断源判断进入对应的核芯功能扩展
 2. **判断是否为不可屏蔽异常**：检查 `cfx_⟨cfxname⟩_excp_cause_nonmaskable` 对应位，若置1则该异常不可屏蔽，跳过步骤3-5直接进入步骤6
@@ -673,10 +673,10 @@ elif sync:
 elif mem_access:
     if cause == CFXMEM:                         // 核内地址空间异常 → addr[47:42]
         temp_cfx_code  <= addr[47:42]
-    elif from_tlb:                              // TLB命中时产生的异常 → cfx-tlb
+    elif from_tlb:                              // TLB命中时产生的异常 → cfx_tlb
         temp_cfx_code  <= 5
     else:
-        temp_cfx_code  <= 4                      // 页表步进异常 → cfx-ptw
+        temp_cfx_code  <= 4                      // 页表步进异常 → cfx_ptw
 else:
     temp_cfx_code          <= intr_cfx               // 异步中断 → 硬件固定路由
 

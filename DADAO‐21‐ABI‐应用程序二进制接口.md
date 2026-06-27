@@ -450,7 +450,7 @@ cfx_tlb_inv_loop:
     ; 仅 invalid PTBR 0-15
     shlu    rd3, rd2, 42              ; rd3 = cfxcode << 42（构造 addr_start）
     cfx2rc  cfx_tlb_addr_start, rd3
-    setrd   rd3, 0x40000000000     ; 2^42 = 集合内全部 VA 空间
+    setrd   rd3, 0x40000000000     ; 0x40000000000（2^42） = 集合内全部 VA 空间
     cfx2rc  cfx_tlb_addr_size, rd3
     setrd   rd4, 2                 ; bit1 = invalid by addr range
     cfx2rc  cfx_tlb_control, rd4

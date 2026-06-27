@@ -125,14 +125,14 @@ cfx_smon_probe_cfx:
 ; 获取 SBI 版本
 trap    cfx_smon, SBI_SMON_GET_VERSION
 
-; 探测 cfx-hart 的功能
+; 探测 cfx_hart 的功能
 setrd   rd16, 16
 trap    cfx_smon, SBI_SMON_PROBE_CFX
 ```
 
-## 4. 地址转换（cfx-ptw）
+## 4. 地址转换（cfx_ptw）
 
-cfx-ptw 为地址转换部件，管理页表和 PTBR。
+cfx_ptw 为地址转换部件，管理页表和 PTBR。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
@@ -144,7 +144,7 @@ cfx-ptw 为地址转换部件，管理页表和 PTBR。
 | 5 | SBI_PTW_VA2PA | rb16 = va | rd31 = pa | 将虚拟地址翻译为物理地址。成功时 rd31 >= 0 为物理地址，失败时 rd31 < 0 为错误码 |
 | 6 | SBI_PTW_HANDLE_FAULT | rb16 = fault_addr, rd16 = cause | rd31 = result | 处理页表异常。ptw 执行页表步进修复后返回结果 |
 
-cfx-ptw 的异常入口处理——页表步进异常由硬件直接路由至此，也可由其它 cfx（如 cfx-tlb）通过功能调用委托处理：
+cfx_ptw 的异常入口处理——页表步进异常由硬件直接路由至此，也可由其它 cfx（如 cfx_tlb）通过功能调用委托处理：
 
 ```simrisc
 cfx_ptw_supv_excp_handler:
@@ -154,7 +154,7 @@ cfx_ptw_supv_excp_handler:
     setrd   rd3, 1
     breq    rd2, rd3, cfx_ptw_trap_dispatch
 
-    ; 页缺失异常 → 委托 cfx-phymem 分配物理页，修复 PTE
+    ; 页缺失异常 → 委托 cfx_phymem 分配物理页，修复 PTE
     ; 具体处理根据 cause_id 分发
 
 cfx_ptw_unknown:
@@ -178,11 +178,11 @@ cfx_ptw_handle_fault:
     escape cfx_ptw, 1
 ```
 
-各 cfx 之间的委托关系：cfx-tlb 委托 cfx-ptw 处理页表异常（通过 SBI_PTW_HANDLE_FAULT），cfx-ptw 委托 cfx-phymem 申请物理页。
+各 cfx 之间的委托关系：cfx_tlb 委托 cfx_ptw 处理页表异常（通过 SBI_PTW_HANDLE_FAULT），cfx_ptw 委托 cfx_phymem 申请物理页。
 
-## 5. TLB管理（cfx-tlb）
+## 5. TLB管理（cfx_tlb）
 
-cfx-tlb 为 TLB 管理部件，提供 TLB 无效化服务。
+cfx_tlb 为 TLB 管理部件，提供 TLB 无效化服务。
 
 | immu18 | 名称 | 入参 | 说明 |
 |--------|------|------|------|
@@ -191,11 +191,11 @@ cfx-tlb 为 TLB 管理部件，提供 TLB 无效化服务。
 ### 初始化
 
 ```simrisc
-; 设置 cfx-tlb 的 supv 异常向量，允许 supv 内核调用
+; 设置 cfx_tlb 的 supv 异常向量，允许 supv 内核调用
 setrd   rd2, cfx_tlb_supv_excp_handler
 cfx2rc  cfx_tlb_supv_excp_vector, rd2
 
-; 允许 cfx-tlb 从 supv 触发（清除 global_cfx_mask 对应位）
+; 允许 cfx_tlb 从 supv 触发（清除 global_cfx_mask 对应位）
 cfx2rd  cfx_smon_supv_global_cfx_mask, rd2
 setrd   rd3, ~(1<<5)
 and     rd2, rd2, rd3
@@ -212,7 +212,7 @@ cfx_tlb_supv_excp_handler:
     setrd   rd3, 1
     breq    rd2, rd3, cfx_tlb_trap_dispatch
 
-    ; 页表相关异常（TLB 命中时产生）→ 委托 cfx-ptw 处理
+    ; 页表相关异常（TLB 命中时产生）→ 委托 cfx_ptw 处理
     setrd   rd3, 1<<12                               ; NXPERM
     breq    rd2, rd3, cfx_tlb_ptw_delegate
     setrd   rd3, 1<<13                               ; NWPERM
@@ -240,7 +240,7 @@ cfx_tlb_trap_dispatch:
     escape cfx_tlb, 1
 
 cfx_tlb_ptw_delegate:
-    ; 委托 cfx-ptw 处理页表异常（通过 SBI_PTW_HANDLE_FAULT）
+    ; 委托 cfx_ptw 处理页表异常（通过 SBI_PTW_HANDLE_FAULT）
     cfx2rd  cfx_tlb_excp_cause_info, rd8             ; 故障地址（保存至 rd8）
     setrb   rb16, rd8
     cfx2rd  cfx_tlb_excp_cause_id, rd16              ; 异常原因（cause_id）
@@ -272,7 +272,7 @@ cfx_tlb_invalidate:
     escape cfx_tlb, 1
 ```
 
-页表异常委托处理（`cfx_tlb_ptw_delegate`）由 cfx-ptw 完成页表步进，cfx-tlb 根据返回结果 invalid 或填充对应 TLB 表项。
+页表异常委托处理（`cfx_tlb_ptw_delegate`）由 cfx_ptw 完成页表步进，cfx_tlb 根据返回结果 invalid 或填充对应 TLB 表项。
 
 ### 功能调用示例
 
@@ -286,13 +286,13 @@ trap    cfx_tlb, SBI_TLB_INVALIDATE
 
 ; 使对应 ptbr 的所有 TLB 表项无效
 setrb   rb16, 0
-setrd   rd16, 0x40000000000                       ; 2^42 = 集合内全部 VA 空间
+setrd   rd16, 0x40000000000                       ; 0x40000000000（2^42） = 集合内全部 VA 空间
 trap    cfx_tlb, SBI_TLB_INVALIDATE
 ```
 
-## 6. Cache管理（cfx-cache）
+## 6. Cache管理（cfx_cache）
 
-cfx-cache 为 Cache 管理部件，提供 I-Cache 和 D-Cache 的无效化和刷新。
+cfx_cache 为 Cache 管理部件，提供 I-Cache 和 D-Cache 的无效化和刷新。
 
 | immu18 | 名称 | 入参 | 说明 |
 |--------|------|------|------|
@@ -300,26 +300,26 @@ cfx-cache 为 Cache 管理部件，提供 I-Cache 和 D-Cache 的无效化和刷
 | 1 | SBI_CACHE_DC_INVALID | — | 无效化所有 D-Cache |
 | 2 | SBI_CACHE_DC_FLUSH | — | 刷新所有 D-Cache（写回脏数据后无效化） |
 
-## 7. Hart管理（cfx-hart）
+## 7. Hart管理（cfx_hart）
 
-cfx-hart 为 Hart 管理部件，提供 hart ID 和本地计数。
+cfx_hart 为 Hart 管理部件，提供 hart ID 和本地计数。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
 | 0 | SBI_HART_GET_ID | — | rd31 = id | 返回当前 hart 编号 |
 
 
-## 8. LLC管理（cfx-llc）
+## 8. LLC管理（cfx_llc）
 
-cfx-llc 为最后一级缓存管理部件，跨 hart 共享。
+cfx_llc 为最后一级缓存管理部件，跨 hart 共享。
 
 | immu18 | 名称 | 入参 | 说明 |
 |--------|------|------|------|
 | 0 | SBI_LLC_INVALID | — | 无效化所有 LLC |
 
-## 9. 物理存储器管理（cfx-phymem）
+## 9. 物理存储器管理（cfx_phymem）
 
-cfx-phymem 为存储器管理部件，S-mode 可查询 hypv 固件设置的物理存储器区域配置。
+cfx_phymem 为存储器管理部件，S-mode 可查询 hypv 固件设置的物理存储器区域配置。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
@@ -328,9 +328,9 @@ cfx-phymem 为存储器管理部件，S-mode 可查询 hypv 固件设置的物�
 | 2 | SBI_PHYMEM_GET_PM_SIZE | rd16 = idx | rd31 = size | 查询第 idx 个 PM 区域的大小 |
 | 3 | SBI_PHYMEM_GET_PM_ATTR | rd16 = idx | rd31 = attr | 查询第 idx 个 PM 区域的属性 |
 
-## 10. 定时器/计数器（cfx-timer）
+## 10. 定时器/计数器（cfx_timer）
 
-cfx-timer 为定时器/计数器，提供定时器服务。
+cfx_timer 为定时器/计数器，提供定时器服务。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
@@ -340,11 +340,11 @@ cfx-timer 为定时器/计数器，提供定时器服务。
 ### 初始化
 
 ```simrisc
-; 设置 cfx-timer 的 supv 异常向量
+; 设置 cfx_timer 的 supv 异常向量
 setrd   rd2, cfx_timer_supv_excp_handler
 cfx2rc  cfx_timer_supv_excp_vector, rd2
 
-; 允许 cfx-timer 从 supv 触发
+; 允许 cfx_timer 从 supv 触发
 cfx2rd  cfx_smon_supv_global_cfx_mask, rd2
 setrd   rd3, ~(1<<19)
 and     rd2, rd2, rd3
@@ -414,9 +414,9 @@ trap    cfx_timer, SBI_TIMER_GET_TIME
 ; 返回值在 rd31
 ```
 
-## 11. 串口控制台（cfx-uart）
+## 11. 串口控制台（cfx_uart）
 
-cfx-uart 为 UART 控制器，提供控制台输入输出。
+cfx_uart 为 UART 控制器，提供控制台输入输出。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
@@ -428,11 +428,11 @@ cfx-uart 为 UART 控制器，提供控制台输入输出。
 ### 初始化
 
 ```simrisc
-; 设置 cfx-uart 的 supv 异常向量
+; 设置 cfx_uart 的 supv 异常向量
 setrd   rd2, cfx_uart_supv_excp_handler
 cfx2rc  cfx_uart_supv_excp_vector, rd2
 
-; 允许 cfx-uart 从 supv 触发
+; 允许 cfx_uart 从 supv 触发
 cfx2rd  cfx_smon_supv_global_cfx_mask, rd2
 setrd   rd3, ~(1<<62)
 and     rd2, rd2, rd3
@@ -515,9 +515,9 @@ trap    cfx_uart, SBI_UART_GETCHAR
 ; 返回值在 rd31
 ```
 
-## 12. 系统控制（cfx-power）
+## 12. 系统控制（cfx_power）
 
-cfx-power 为电源管理，提供关机和重启服务。cfx-power 需要 hypv 权限操作 `power_ctrl` 寄存器，固件应将其 `switch_run_mode` 配置为 hypv。
+cfx_power 为电源管理，提供关机和重启服务。cfx_power 需要 hypv 权限操作 `power_ctrl` 寄存器，固件应将其 `switch_run_mode` 配置为 hypv。
 
 | immu18 | 名称 | 入参 | 说明 |
 |--------|------|------|------|
@@ -528,11 +528,11 @@ cfx-power 为电源管理，提供关机和重启服务。cfx-power 需要 hypv 
 ### 初始化
 
 ```simrisc
-; 设置 cfx-power 的 supv 异常向量
+; 设置 cfx_power 的 supv 异常向量
 setrd   rd2, cfx_power_supv_excp_handler
 cfx2rc  cfx_power_supv_excp_vector, rd2
 
-; 允许 cfx-power 从 supv 触发（清除 global_cfx_mask 对应位）
+; 允许 cfx_power 从 supv 触发（清除 global_cfx_mask 对应位）
 cfx2rd  cfx_smon_supv_global_cfx_mask, rd2
 setrd   rd3, ~(1<<63)
 and     rd2, rd2, rd3
@@ -614,7 +614,7 @@ trap    cfx_power, SBI_POWER_SOFT_RESET
 
 ### 示例：主管系统异常向量
 
-cfx0-cfx3 为运行模式 monitor，配置方式同上（设置异常向量 + 清除 global_cfx_mask）。
+cfx_umon-cfx_hmon 为运行模式 monitor，配置方式同上（设置异常向量 + 清除 global_cfx_mask）。
 
 ```simrisc
 ; ===== 系统初始化 =====

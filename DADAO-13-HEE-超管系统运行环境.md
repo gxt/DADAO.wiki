@@ -19,7 +19,7 @@
 
 `hypv global` 开头的寄存器为全局寄存器，即所有核芯功能扩展共享同一个寄存器。
 
-## 2. cfx-hmon - hypervisor monitor
+## 2. cfx_hmon - hypervisor monitor
 
 hmon 为 hypv 下的同步异常处理核芯功能扩展，处理 hypv 下的同步异常。hmon 核芯功能扩展的寄存器的读写，只有当前运行环境是 hypv 时才能进行，否则触发非法指令异常。
 

@@ -4,7 +4,7 @@
 
 本文档定义 DADAO 超管系统运行环境（Hypervisor Execution Environment, HEE）的体系结构规范。
 
-## 1. hypv mode 寄存器
+## 1. cg3 - hypv mode 寄存器
 
 每个核芯功能扩展中针对超管模式（hypv）有以下 6 个寄存器（cg=3）。这部分寄存器的读写，只有当前运行环境是 hypv 时才能进行，否则触发非法指令异常。
 
@@ -19,7 +19,7 @@
 
 `hypv global` 开头的寄存器为全局寄存器，即所有核芯功能扩展共享同一个寄存器。
 
-## 2. hmon 异常原因表
+## 2. cfx-hmon - hypervisor monitor
 
 hmon 为 hypv 下的同步异常处理核芯功能扩展，处理 hypv 下的同步异常。hmon 核芯功能扩展的寄存器的读写，只有当前运行环境是 hypv 时才能进行，否则触发非法指令异常。
 
@@ -33,8 +33,6 @@ hmon 为 hypv 下的同步异常处理核芯功能扩展，处理 hypv 下的同
 | `1 << 10`  | FPEXCP  | 浮点异常      | 可 | 异常结果（浮点运算部件给出，通常为qNaN或sNaN） |
 | `1 << 11`  | RASOF   | RAS上溢     | 否 | 准备压栈的返回地址                   |
 | `1 << 12`  | RASUF   | RAS下溢     | 否 | 全零（无效）                      |
-
-umon/jmon/smon 的异常原因编码与此表基本一致，在触发条件上有所区别。
 
 ## 3. 启动和硬件复位后的行为
 

@@ -245,9 +245,9 @@ A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新
 
 ## 3. 共有寄存器设计规范
 
-cg0-cg7 为共有寄存器设计，不同的核芯功能扩展设计规范相同。`X-mode global` 开头的寄存器为全局寄存器，即所有核芯功能扩展共享此类寄存器。
+cg0-cg7 为共有寄存器设计，不同的核芯功能扩展设计规范相同。
 
-### user mode 寄存器
+### cg0 - user mode 寄存器
 
 每个核芯功能扩展中针对用户模式（user）有以下5个寄存器（cg=0）：
 
@@ -263,7 +263,7 @@ cg0-cg7 为共有寄存器设计，不同的核芯功能扩展设计规范相同
 
 为支持用户程序通过系统调用陷入操作系统内核，硬件应至少支持 `cfx_umon_user_*` 这一组寄存器或 `cfx_smon_user_*` 这一组寄存器。
 
-### jail mode 寄存器
+### cg1 - jail mode 寄存器
 
 jail mode 为受限用户模式，MVP 阶段与 user mode 行为一致。受限规则（如禁止指令、二阶段翻译等）留待后续版本定义。
 
@@ -279,7 +279,7 @@ jail mode 为受限用户模式，MVP 阶段与 user mode 行为一致。受限�
 
 `jail global` 开头的寄存器为全局寄存器，即所有核芯功能扩展共享同一个寄存器。
 
-### supv mode 寄存器
+### cg2 - supv mode 寄存器
 
 每个核芯功能扩展中针对主管模式（supv）有以下5个寄存器（cg=2）：
 
@@ -293,24 +293,24 @@ jail mode 为受限用户模式，MVP 阶段与 user mode 行为一致。受限�
 
 `supv global` 开头的寄存器为全局寄存器，即所有核芯功能扩展共享同一个寄存器。
 
-### hypv mode 寄存器
+### cg3 - hypv mode 寄存器
 
 H-mode 寄存器（cg=3）定义见 HEE 文档 §1。
 
-### 核芯功能扩展配置寄存器
+### cg4 - 核芯功能扩展配置寄存器
 
 每个核芯功能扩展都有以下6个通用寄存器（cg=4）：
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
-| 4 | 0 | cfx id | cfx_⟨cfxname⟩_id | — | RO | 核芯功能扩展标识符 |
+| 4 | 0 | cfx cfx_id | cfx_⟨cfxname⟩_cfx_id | — | RO | 核芯功能扩展标识符 |
 | 4 | 1 | cfx version | cfx_⟨cfxname⟩_version | — | RO | 版本号 |
 | 4 | 2 | cfx trap num | cfx_⟨cfxname⟩_trap_num | 0 | HW | trap指令陷入该核芯功能扩展的次数 |
 | 4 | 3 | cfx excp num | cfx_⟨cfxname⟩_excp_num | 0 | HW | 非trap指令陷入该核芯功能扩展的次数 |
 | 4 | 4 | cfx escape num | cfx_⟨cfxname⟩_escape_num | 0 | HW | escape退出该核芯功能扩展的次数 |
 | 4 | 6 | cfx scratch regs num | cfx_⟨cfxname⟩_scratch_regs_num | — | RO | 暂存寄存器数量，至少2，最多64 |
 
-### 异常现场寄存器
+### cg5 - 异常现场寄存器
 
 每个核芯功能扩展都有以下6个异常寄存器（cg=5）：
 
@@ -325,7 +325,7 @@ H-mode 寄存器（cg=3）定义见 HEE 文档 §1。
 
 所有异常原因编码为 one-hot（64 位），各核芯功能扩展的异常原因表定义该核芯功能扩展可处理的异常位。表中未列出的位属于保留或未使用，若硬件错误触发此类位，表示该核芯功能扩展出现不可恢复的错误。`1 << 3` 至 `1 << 7` 保留用于未来扩展（debug 异常等）。
 
-### 暂存寄存器
+### cg6 - 暂存寄存器
 
 每个核芯功能扩展都有暂存寄存器（cg=6），数量由 `cfx_⟨cfxname⟩_scratch_regs_num`（cg=4, rc=6）指定，硬件实现至少 2 个、最多 64 个。
 
@@ -335,15 +335,13 @@ H-mode 寄存器（cg=3）定义见 HEE 文档 §1。
 |----|----|---------|---------|--------|------|------|
 | 6 | 0−(N−1) | scratch regs | cfx_⟨cfxname⟩_scratch_regs[0..N−1] | 未定义 | RW | 暂存寄存器（软件用） |
 
-### 内部存储（SRAM）
+### cg7 - 内部存储控制寄存器
 
 每个核芯功能扩展可根据自身需求实现零个或多个内部存储块（SRAM），用于 cfxld/cfxst 指令在内存与核芯功能扩展内部之间的批量数据传输。
 
 - 内部存储块的数量与每块大小由各核芯功能扩展的硬件实现决定，与暂存寄存器（cg6）无关联。
 - 每块为一段连续的字节可寻址空间，大小按 64 字节对齐。
 - cfxld/cfxst 通过 cfx_⟨cfxname⟩_sram_block_sel 选择目标块，通过 cfx_⟨cfxname⟩_sram_addr 指定块内传输起始偏移。
-
-### 内部存储控制寄存器
 
 每个核芯功能扩展都有以下内部存储控制寄存器（cg=7）：
 
@@ -356,9 +354,7 @@ H-mode 寄存器（cg=3）定义见 HEE 文档 §1。
 
 cg8-cg63 为专有寄存器设计，不同的核芯功能扩展设计规范不同。此外，不同核芯功能扩展的异常编号不同，也在这部分分别说明。
 
-### cfx0-cfx3 - user/jail/supervisor/hypervisor monitor
-
-四种运行模式的异常原因编码基本一致。cfx3 的详细定义见 HEE 文档 §2。
+### cfx-umon - user monitor
 
 **异常原因表**
 
@@ -372,6 +368,18 @@ cg8-cg63 为专有寄存器设计，不同的核芯功能扩展设计规范不�
 | `1 << 10`  | FPEXCP  | 浮点异常      | 可 | 异常结果（浮点运算部件给出，通常为qNaN或sNaN） |
 | `1 << 11`  | RASOF   | RAS上溢     | 否 | 准备压栈的返回地址                   |
 | `1 << 12`  | RASUF   | RAS下溢     | 否 | 全零（无效）                      |
+
+### cfx-jmon - jail monitor
+
+异常原因编码与 cfx-umon 一致。
+
+### cfx-smon - supervisor monitor
+
+异常原因编码与 cfx-umon 一致。
+
+### cfx-hmon - hypervisor monitor
+
+异常原因编码与 cfx-umon 一致。详细定义见 HEE 文档 §2。
 
 ### cfx-ptw - page table walker
 
@@ -461,7 +469,6 @@ TLB 产生的上述异常是 cfx-ptw 异常原因的子集。TLB handler 应通�
 | `1 << 0`   | CFXTRAP  | 功能调用      | 否 | 指令编码         |
 | `1 << 1`   | CFXMEM   | 访问核内地址空间故障 | 否 | 访存地址         |
 | `1 << 2`   | CFXREG   | 非法核芯功能扩展寄存器访问 | 否 | 指令编码         |
-
 
 ### cfx-hart - hart management
 

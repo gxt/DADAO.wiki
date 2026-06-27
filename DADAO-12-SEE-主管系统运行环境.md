@@ -622,7 +622,8 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
 1. **确定核芯功能扩展**：
    - Trap/escape/cfxld/cfxst/cfx2rd/cfx2rc 指令触发的异常：根据指令的 cfxcode 参数作为目标核芯功能扩展；若 cfxcode 为 reserved 核芯功能扩展（cfx8-15、cfx20-61），则触发 ILLI 异常，进入 cfx0-cfx3
    - 其它指令执行触发的同步异常：根据发生异常前的运行模式（U-mode/J-mode/S-mode/H-mode）分别判断进入 cfx0/cfx1/cfx2/cfx3 核芯功能扩展
-   - 访存触发的同步异常（页缺失/权限等 MMU 异常）：判断应进入 cfx-ptw 核芯功能扩展
+   - 页表步进中产生的异常（PTBR 权限、页缺失等）：判断应进入 cfx-ptw 核芯功能扩展
+   - TLB 命中时产生的异常（权限不符、fragment 缺失）：判断应进入 cfx-tlb 核芯功能扩展
    - CFXMEM（核内地址空间非法访问，仅在对应 PTBR 未开启时触发）：根据核内地址高 6 位 bits[47:42] 指定的 cfxcode 作为目标核芯功能扩展
    - 异步中断：根据中断源判断进入对应的核芯功能扩展
 2. **判断是否为不可屏蔽异常**：检查 `cfx_⟨cfxname⟩_excp_cause_nonmaskable` 对应位，若置1则该异常不可屏蔽，跳过步骤3-5直接进入步骤6
@@ -664,8 +665,10 @@ elif sync:
 elif mem_access:
     if cause == CFXMEM:                         // 核内地址空间异常 → addr[47:42]
         temp_cfx_code  <= addr[47:42]
+    elif from_tlb:                              // TLB命中时产生的异常 → cfx-tlb
+        temp_cfx_code  <= 5
     else:
-        temp_cfx_code  <= 4                      // MMU异常 → cfx-ptw
+        temp_cfx_code  <= 4                      // 页表步进异常 → cfx-ptw
 else:
     temp_cfx_code          <= intr_cfx               // 异步中断 → 硬件固定路由
 

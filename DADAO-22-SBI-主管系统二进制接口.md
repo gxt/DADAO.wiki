@@ -127,6 +127,8 @@ cfx-ptw 为地址转换部件，管理页表和 PTBR。
 | 4 | SBI_SET_PTE | rd16 = level, rd17 = idx, rb16 = pte | — | 设置 level 页表（1=L1, 2=L2）中第 idx 个 PTE |
 | 5 | SBI_VA2PA | rb16 = va | rd31 = pa | 将虚拟地址翻译为物理地址。成功时 rd31 >= 0 为物理地址，失败时 rd31 < 0 为错误码 |
 
+> cfx-ptw 在页表步进过程中需要分配物理页时，通过 trap cfx18 调用 cfx-phymem 的功能。各 cfx 之间的委托关系：cfx-tlb 委托 cfx-ptw 处理页表异常，cfx-ptw 委托 cfx-phymem 申请物理页。
+
 ## 4. TLB管理（cfx-tlb）
 
 cfx-tlb 为 TLB 管理部件，提供 TLB 无效化服务。
@@ -159,7 +161,7 @@ cfx_tlb_supv_excp_handler:
     setrd   rd3, 1
     breq    rd2, rd3, cfx_tlb_trap_dispatch
 
-    ; 页表相关异常 → 委托 cfx-ptw 处理
+    ; 页表相关异常（TLB 命中时产生）→ 委托 cfx-ptw 处理
     setrd   rd3, 1<<12                               ; NXPERM
     breq    rd2, rd3, cfx_tlb_ptw_delegate
     setrd   rd3, 1<<13                               ; NWPERM

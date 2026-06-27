@@ -41,12 +41,13 @@ SimRISC没有在编码上进行过多的拆分，操作数类型简单而规整�
 - `rrii`：三个操作数，其中两个寄存器，一个12位立即数
 - `riii`：两个操作数，其中一个寄存器，一个18位立即数
 - `rwii`：三个操作数，其中一个寄存器，一个wyde-position，一个16位立即数
+  - wyde-position 在 `hb[5:4]`，`immu16` 的高4位在 `hb[3:0]`，低12位在 `hc+hd`（`hc[5:0]` 为 bits[11:6]，`hd[5:0]` 为 bits[5:0]）
 
-以下三种格式含 `c`（cfxcode，6 位核芯功能扩展编码），用于核芯功能扩展访问指令：
+以下三种格式含 `c`（cfxcode，6 位核芯功能扩展编码），cfxcode 始终在 `ha[5:0]`：
 
-- `ciii`：一个操作数，其中 cfxcode 在 hb[5:0]，18 位立即数在 hc/hd（trap/escape）
-- `crrr`：四个操作数，其中 cfxcode 在 hb[5:0]，三个寄存器在 hc/hd/ha（cfx2rd/cfx2rc）
-- `crii`：三个操作数，其中 cfxcode 在 hb[5:0]，一个寄存器在 hc，12 位立即数在 hd[47:36]（cfxld/cfxst）
+- `ciii`：cfxcode + 18 位立即数，立即数分布在 `hb[5:0]`+`hc[5:0]`+`hd[5:0]`（trap/escape）
+- `crrr`：cfxcode + 三个 6 位寄存器编号，cg 在 `hb`，rc 在 `hc`，rd 在 `hd`（cfx2rd/cfx2rc）
+- `crii`：cfxcode + 6 位 rb 寄存器在 `hb` + 12 位立即数在 `hc[5:0]`+`hd[5:0]`（cfxld/cfxst）
 
 关于目的寄存器的位置，SimRISC中通常采用指令域中的第一个寄存器为目的寄存器。
 将目的操作数放在前面，从而可以把立即数放在最后，并且立即数通常为最后一个源操作数，可以直观的从二进制上判断出立即数。

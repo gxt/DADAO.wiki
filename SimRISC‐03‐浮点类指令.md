@@ -130,11 +130,11 @@ fomadd  rfha, rfhb, rfhc, rfhd
 还有一种是一个源操作数，一个目的操作数，操作数类型为 `orri`。
 
 ```simrisc
-ftroot  rfhb, rfhc, imm6
-ftlog   rfhb, rfhc, imm6
+ftroot  rfhb, rfhc, immu6
+ftlog   rfhb, rfhc, immu6
 
-foroot  rfhb, rfhc, imm6
-folog   rfhb, rfhc, imm6
+foroot  rfhb, rfhc, immu6
+folog   rfhb, rfhc, immu6
 ```
 
 ftroot和foroot指令用来实现`rootn(x, n)`运算，其中n的指存放在imm6中。硬件不支持的`n`值将触发非法指令异常。

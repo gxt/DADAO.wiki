@@ -49,6 +49,8 @@ DADAO定义了四种运行模式，用两位编码：
 | cfx0-cfx15 | per-hart |
 | cfx16-cfx63 | per-system |
 
+> `inner_*` 为硬件内部寄存器（不对外暴露），用于异常处理流程中的中间状态保存。`inner_run_mode`（2 位）记录当前偏移运行模式（0=user, 1=jail, 2=supv, 3=hypv），`inner_cfx_mask`（64 位，per-hart）和 `inner_excp_cause_*` 等用于异常屏蔽判断与现场保存。详细语义见 §5 异常进入伪代码。
+
 ## 2. 地址空间
 
 CPU 内部地址总线固定为 48 位，若对应的 PTBR 未开启，则不会发生地址转换，此时，仅可以访问核芯内部的资源，可称之为核内地址空间；若对应的 PTBR 开启，则会发生地址转换，则称之为虚拟地址空间。
@@ -499,7 +501,7 @@ TLB 产生的上述异常是 cfx_ptw 异常原因的子集。TLB handler 应通�
 | `1 << 0`   | CFXTRAP  | 功能调用      | 否 | 指令编码         |
 | `1 << 1`   | CFXMEM   | 访问核内地址空间故障 | 否 | 访存地址         |
 | `1 << 2`   | CFXREG   | 非法核芯功能扩展寄存器访问 | 否 | 指令编码         |
-| `1 << 8`   | IPI       | 核间中断      | 可 | 中断源 hart ID |
+| `1 << 8`   | IPI       | 核间中断      | 可 | 中断源 hart ID（低 6 位有效，高 58 位保留为 0） |
 
 ### cfx_llc - last level cache
 
@@ -693,13 +695,13 @@ else:
 if (cfx_⟨cfxname⟩_excp_cause_nonmaskable & cause) == 0:
 
     // 3. 判断 inner_cfx_mask 是否屏蔽
-    if (inner_cfx_mask & (1 << cfxcode)) != 0:
+    if (inner_cfx_mask & (1 << temp_cfx_code)) != 0:
         if sync:  instruction ← nop
         else:     cfx_⟨cfxname⟩_pending ← cfx_⟨cfxname⟩_pending | cause
         return
 
     // 4. 判断 global_cfx_mask 是否屏蔽
-    if (cfx_⟨cfxname⟩_<mode>_global_cfx_mask & (1 << cfxcode)) != 0:
+    if (cfx_⟨cfxname⟩_<mode>_global_cfx_mask & (1 << temp_cfx_code)) != 0:
         if sync:  instruction ← nop               // 同步异常被屏蔽 → no-op
         else:     cfx_⟨cfxname⟩_pending ← cfx_⟨cfxname⟩_pending | cause // 异步中断被屏蔽 → pending
         return

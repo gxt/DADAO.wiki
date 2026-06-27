@@ -106,7 +106,7 @@ cfx_smon_unknown:
 
 ```simrisc
 cfx_smon_get_version:
-    setrd   rd31, 0x00000001                        ; v0.1
+    setrd   rd31, 0x00060000                        ; v0.6.0
     escape cfx_smon, 1
 
 cfx_smon_probe_cfx:
@@ -152,11 +152,27 @@ cfx_ptw_supv_excp_handler:
 
     ; CFXTRAP (1<<0) → SBI 功能调用分发
     setrd   rd3, 1
-    breq    rd2, rd3, cfx_ptw_handle_fault        ; 页异常处理
+    breq    rd2, rd3, cfx_ptw_trap_dispatch
 
     ; 页缺失异常 → 委托 cfx-phymem 分配物理页，修复 PTE
+    ; 具体处理根据 cause_id 分发
+
+cfx_ptw_unknown:
+    escape cfx_ptw, 1
+
+cfx_ptw_trap_dispatch:
+    cfx2rd  cfx_ptw_excp_cause_info, rd2
+    setrd   rd3, 0x3FFFF
+    and     rd2, rd2, rd3
+    setrd   rd3, 0
+    breq    rd2, rd3, cfx_ptw_set_ptbr              ; func 0
+    setrd   rd3, 1
+    breq    rd2, rd3, cfx_ptw_get_ptbr              ; func 1
+    setrd   rd3, 6
+    breq    rd2, rd3, cfx_ptw_handle_fault           ; func 6
+    escape cfx_ptw, 1
+
 cfx_ptw_handle_fault:
-    ; 处理完成后 escape 返回，调用方根据 rd31 决定后续操作
     ; rd16 = cause, rb16 = fault_addr（由调用方传入）
     ; ... 根据 cause 类型执行页表步进、phymem 分配、PTE 更新 ...
     escape cfx_ptw, 1
@@ -225,16 +241,17 @@ cfx_tlb_trap_dispatch:
 
 cfx_tlb_ptw_delegate:
     ; 委托 cfx-ptw 处理页表异常（通过 SBI_PTW_HANDLE_FAULT）
-    cfx2rd  cfx_tlb_excp_cause_info, rd16           ; 故障地址
-    setrb   rb16, rd16
+    cfx2rd  cfx_tlb_excp_cause_info, rd8             ; 故障地址（保存至 rd8）
+    setrb   rb16, rd8
     cfx2rd  cfx_tlb_excp_cause_id, rd16              ; 异常原因（cause_id）
     trap    cfx_ptw, SBI_PTW_HANDLE_FAULT
     ; 返回后 rd31 = 结果：>=0 ptw修复成功，<0 失败
-    ; ptw 修复成功后，invalid 对应 TLB 表项确保后续访问重新步进
-    setrd   rd16, 65536                                 ; 64K = 普通页大小
-    setrd   rd3, 0                                    ; start = 0（invalid 整个页）
+    ; 修复成功后，invalid 故障地址对应的 TLB 表项
+    setrd   rd3, -65536                               ; = 0xFFFF...FFFF0000（低16位清零掩码）
+    and     rd8, rd8, rd3                              ; rd8 = 页面起始地址
+    cfx2rc  cfx_tlb_addr_start, rd8
+    setrd   rd16, 65536                               ; 64K = 普通页大小
     cfx2rc  cfx_tlb_addr_size, rd16
-    cfx2rc  cfx_tlb_addr_start, rd3
     setrd   rd2, 2
     cfx2rc  cfx_tlb_control, rd2                     ; bit1 = invalid by addr
     escape cfx_tlb, 1

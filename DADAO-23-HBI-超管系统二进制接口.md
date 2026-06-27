@@ -10,9 +10,9 @@ HBI 定义 H-mode（超管模式）核芯功能扩展提供的功能调用，供
 
 与 SBI 调用约定一致（参见 SBI §1）。
 
-## 2. 系统信息（cfx3）
+## 2. 系统信息（cfx_hmon）
 
-cfx3 为 H-mode monitor，提供 HBI 版本查询和硬件信息。
+cfx_hmon 为 hypv 的 monitor，提供 HBI 版本查询和硬件信息。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
@@ -29,8 +29,8 @@ cfx3 为 H-mode monitor，提供 HBI 版本查询和硬件信息。
 hypv 引导代码完成最小初始化后，按以下流程将控制权移交 supv 内核：
 
 ```simrisc
-; 清除各 cfx 的 cg reg delegation，允许 supv 访问所有 cg（cg3 固定禁止）
-setrd   rd2, ~(1<<3)
+; 清除各 cfx 的 cg reg delegation，允许 supv 访问所有 cg（cg3 固定禁止，bit3 硬件忽略写入）
+setrd   rd2, 0
 cfx2rc  cfx_umon_hypv_cg_reg_deleg, rd2
 cfx2rc  cfx_jmon_hypv_cg_reg_deleg, rd2
 cfx2rc  cfx_smon_hypv_cg_reg_deleg, rd2

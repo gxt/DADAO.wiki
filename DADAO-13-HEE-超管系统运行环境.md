@@ -60,7 +60,7 @@ cfx2rc  cfx_timer_hypv_cg_reg_deleg, rd2
 cfx2rc  cfx_uart_hypv_cg_reg_deleg, rd2
 cfx2rc  cfx_power_hypv_cg_reg_deleg, rd2
 
-; 设置cfx63的excp_prev_run_mode为supv
+; 设置 cfx_power 的 excp_prev_run_mode 为 supv
 setrd   rd2, 2
 cfx2rc  cfx_power_excp_prev_run_mode, rd2
 

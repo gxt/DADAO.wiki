@@ -20,7 +20,7 @@ cfx3 为 H-mode monitor，提供 HBI 版本查询和硬件信息。
 
 ## 3. 引导移交约定
 
-硬件复位后（参见 HEE 文档 §3），CPU 进入 H-mode，`inner_cfx_code` = cfx-power，跳转到 cfx-power 的 `H-mode_excp_vector` 执行 H-mode 引导代码。
+硬件复位后（参见 HEE 文档 §3），CPU 进入 H-mode，`inner_cfx_code` = cfx_power，跳转到 cfx_power 的 `H-mode_excp_vector` 执行 H-mode 引导代码。
 
 H-mode 引导代码完成最小初始化后，按以下流程将控制权移交 S-mode 内核：
 

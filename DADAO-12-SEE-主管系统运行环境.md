@@ -47,7 +47,8 @@ DADAO定义了四种运行模式，用两位编码：
 |------|:--:|
 | rd/rb/rf/ra、inner_* | per-hart |
 | cfx0-cfx15 | per-hart |
-| cfx16-cfx63 | per-system |
+| cfx16 | per-hart |
+| cfx17-cfx63 | per-system |
 
 ## 2. 地址空间
 

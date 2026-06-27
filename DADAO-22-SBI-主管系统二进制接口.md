@@ -123,11 +123,11 @@ cfx_smon_probe_cfx:
 #define SBI_PROBE_CFX    1
 
 ; 获取 SBI 版本
-trap    cfx2, SBI_GET_VERSION
+trap    cfx_smon, SBI_GET_VERSION
 
 ; 探测 cfx-hart 的功能
 setrd   rd16, 16
-trap    cfx2, SBI_PROBE_CFX
+trap    cfx_smon, SBI_PROBE_CFX
 ```
 
 ## 4. 地址转换（cfx-ptw）
@@ -150,13 +150,13 @@ cfx-ptw 的异常入口处理——页表步进异常由硬件直接路由至此
 cfx_ptw_supv_excp_handler:
     cfx2rd  cfx_ptw_excp_cause_id, rd2
 
-    ; CFXTRAP (1<<0) → SBI 功能调用
+    ; CFXTRAP (1<<0) → SBI 功能调用分发
     setrd   rd3, 1
-    breq    rd2, rd3, cfx_ptw_trap_dispatch
+    breq    rd2, rd3, cfx_ptw_handle_fault        ; 页异常处理
 
     ; 页缺失异常 → 委托 cfx-phymem 分配物理页，修复 PTE
-    ; 处理完成后 escape 返回，调用方（如 cfx-tlb）根据 rd31 决定后续操作
 cfx_ptw_handle_fault:
+    ; 处理完成后 escape 返回，调用方根据 rd31 决定后续操作
     ; rd16 = cause, rb16 = fault_addr（由调用方传入）
     ; ... 根据 cause 类型执行页表步进、phymem 分配、PTE 更新 ...
     escape cfx_ptw, 1
@@ -231,7 +231,7 @@ cfx_tlb_ptw_delegate:
     trap    cfx4, 6                                    ; SBI_PTW_HANDLE_FAULT
     ; 返回后 rd31 = 结果：>=0 ptw修复成功，<0 失败
     ; ptw 修复成功后，invalid 对应 TLB 表项确保后续访问重新步进
-    setrd   rd16, 64K                                 ; 普通页大小
+    setrd   rd16, 65536                                 ; 64K = 普通页大小
     setrd   rd3, 0                                    ; start = 0（invalid 整个页）
     cfx2rc  cfx_tlb_addr_size, rd16
     cfx2rc  cfx_tlb_addr_start, rd3
@@ -329,7 +329,7 @@ cfx2rc  cfx_timer_supv_excp_vector, rd2
 
 ; 允许 cfx-timer 从 supv 触发
 cfx2rd  cfx_smon_supv_global_cfx_mask, rd2
-setrd   rd3, ~(1<<16)
+setrd   rd3, ~(1<<19)
 and     rd2, rd2, rd3
 cfx2rc  cfx_smon_supv_global_cfx_mask, rd2
 ```
@@ -343,8 +343,6 @@ cfx_timer_supv_excp_handler:
     ; CFXTRAP (1<<0) → SBI 功能调用
     setrd   rd3, 1
     breq    rd2, rd3, cfx_timer_trap_dispatch
-
-    setrd   rd3, 512
 
     ; TIMER (1<<10) → 定时器中断
     setrd   rd3, 1024

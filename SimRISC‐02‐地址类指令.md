@@ -16,6 +16,8 @@ ldmo    rbha, rbhb, rdhc, immu6
 stmo    rbha, rbhb, rdhc, immu6
 ```
 
+`ldo`/`sto` 和 `ldmo`/`stmo` 均需 8 字节地址对齐，未对齐触发 MALIGN 异常。
+
 限制如下：
 
 - 装入类指令的`rbha`不能为`rb0`
@@ -31,6 +33,8 @@ RA寄存器都是64位，共有2条指令如下：
 ldmo    raha, rbhb, rdhc, immu6
 stmo    raha, rbhb, rdhc, immu6
 ```
+
+需 8 字节地址对齐，未对齐触发 MALIGN 异常。
 
 限制如下：
 

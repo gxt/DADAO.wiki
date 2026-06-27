@@ -18,6 +18,8 @@ ldmo   rfha, rbhb, rdhc, immu6
 stmo   rfha, rbhb, rdhc, immu6
 ```
 
+对齐要求：`ldo`/`sto`/`ldmo`/`stmo` 需 8 字节对齐，`ldt`/`stt`/`ldmt`/`stmt` 需 4 字节对齐。未对齐触发 MALIGN 异常。
+
 限制如下：
 
 - `immu6`不能为`0`

@@ -81,7 +81,7 @@ cfx2rc    cfx<cfxcode>, cghb, rchc, rdhd
 cfx2rc 是将 rdhd 的值设置到 cfx<cfxcode>-cghb-rchc 中。
 cfx2rd 是将 cfx<cfxcode>-cghb-rchc 的值设置到 rdhd 中。
 
-读写不存在的 cfx<cfxcode>-cghb-rchc 组合时触发 CFXREG 异常；cfx<cfxcode> 为 reserved 核芯功能扩展（8-15、20-61）时触发 ILLI 异常；读写权限不匹配时，触发非法指令异常（ILLI）。
+读写不存在的 cfx<cfxcode>-cghb-rchc 组合时触发 CFXREG 异常；cfx<cfxcode> 为 reserved 核芯功能扩展（7-15、20-61）时触发 ILLI 异常；读写权限不匹配时，触发非法指令异常（ILLI）。
 
 > **注意**：cfx2rd/cfx2rc 的数据通路仅连接 rd 寄存器组。若需要将 rb 或 rf 寄存器的值写入核芯功能扩展寄存器，须先通过 `setrd rdxx, rbyy` 或 `setrd rdxx, rfyy` 中转至 rd 寄存器。
 

@@ -54,11 +54,11 @@ RF寄存器的约定如下：
 
 RA寄存器的约定如下：
 
-| Name          | ABI Mnemonic  | Meaning               |
-|   ---         | ---           | ---                   |
-| ra0           |               | RAS control register（低48位=MemRAS指针，高16位=引用计数） |
-| ra1 - ra63    |               | ra reg stack          |
-| ra63          | rasp          | RegRAS pointer        |
+| Name          | ABI Mnemonic  | Meaning                       | 高16位                    | 低48位                    |
+|   ---         | ---           | ---                           | ---                       | ---                       |
+| ra0           |               | RAS control register          | MemRAS 引用计数            | MemRAS 指针（0=仅 RegRAS） |
+| ra1 - ra62    |               | ra reg stack（RA slot 1-62）   | 返回地址引用计数            | 返回地址                   |
+| ra63          | rasp          | RegRAS 栈顶                    | 返回地址引用计数            | 当前返回地址               |
 
 ## 数据表示
 

@@ -126,8 +126,27 @@ cfx-ptw 为地址转换部件，管理页表和 PTBR。
 | 3 | SBI_ENABLE_PTBR | rd16 = mask | — | 设置 PTBR 使能位图（1=enable） |
 | 4 | SBI_SET_PTE | rd16 = level, rd17 = idx, rb16 = pte | — | 设置 level 页表（1=L1, 2=L2）中第 idx 个 PTE |
 | 5 | SBI_VA2PA | rb16 = va | rd31 = pa | 将虚拟地址翻译为物理地址。成功时 rd31 >= 0 为物理地址，失败时 rd31 < 0 为错误码 |
+| 6 | SBI_PTW_HANDLE_FAULT | rb16 = fault_addr, rd16 = cause | rd31 = result | 处理页表异常。ptw 执行页表步进修复后返回结果 |
 
-> cfx-ptw 在页表步进过程中需要分配物理页时，通过 trap cfx18 调用 cfx-phymem 的功能。各 cfx 之间的委托关系：cfx-tlb 委托 cfx-ptw 处理页表异常，cfx-ptw 委托 cfx-phymem 申请物理页。
+cfx-ptw 的异常入口处理——页表步进异常由硬件直接路由至此，也可由其它 cfx（如 cfx-tlb）通过功能调用委托处理：
+
+```simrisc
+cfx_ptw_supv_excp_handler:
+    cfx2rd  cfx_ptw_excp_cause_id, rd2
+
+    ; CFXTRAP (1<<0) → SBI 功能调用
+    setrd   rd3, 1
+    breq    rd2, rd3, cfx_ptw_trap_dispatch
+
+    ; 页缺失异常 → 委托 cfx-phymem 分配物理页，修复 PTE
+    ; 处理完成后 escape 返回，调用方（如 cfx-tlb）根据 rd31 决定后续操作
+cfx_ptw_handle_fault:
+    ; rd16 = cause, rb16 = fault_addr（由调用方传入）
+    ; ... 根据 cause 类型执行页表步进、phymem 分配、PTE 更新 ...
+    escape cfx4, 1
+```
+
+各 cfx 之间的委托关系：cfx-tlb 委托 cfx-ptw 处理页表异常（通过 SBI_PTW_HANDLE_FAULT），cfx-ptw 委托 cfx-phymem 申请物理页。
 
 ## 4. TLB管理（cfx-tlb）
 
@@ -189,12 +208,19 @@ cfx_tlb_trap_dispatch:
     escape cfx5, 1
 
 cfx_tlb_ptw_delegate:
-    ; 委托 cfx-ptw 处理页表异常（通过 SBI_VA2PA）
-    ; rd16 包含引起异常的虚拟地址（由硬件写入 excp_cause_info）
-    cfx2rd  cfx_tlb_excp_cause_info, rd16
-    trap    cfx4, 5                                    ; SBI_VA2PA
-    ; 返回后 rd31 = 物理地址（>=0）或错误码（<0）
-    ; 根据结果决定 invalid 或填充 TLB（此处省略）
+    ; 委托 cfx-ptw 处理页表异常（通过 SBI_PTW_HANDLE_FAULT）
+    cfx2rd  cfx_tlb_excp_cause_info, rd16           ; 故障地址
+    setrb   rb16, rd16
+    cfx2rd  cfx_tlb_excp_cause_id, rd16              ; 异常原因（cause_id）
+    trap    cfx4, 6                                    ; SBI_PTW_HANDLE_FAULT
+    ; 返回后 rd31 = 结果：>=0 ptw修复成功，<0 失败
+    ; ptw 修复成功后，invalid 对应 TLB 表项确保后续访问重新步进
+    setrd   rd16, 64K                                 ; 普通页大小
+    setrb   rb16, 0
+    cfx2rc  cfx_tlb_addr_size, rd16
+    cfx2rc  cfx_tlb_addr_start, rb16
+    setrd   rd2, 2
+    cfx2rc  cfx_tlb_control, rd2                     ; bit1 = invalid by addr
     escape cfx5, 1
 ```
 

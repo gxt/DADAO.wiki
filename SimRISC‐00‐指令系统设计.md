@@ -1,5 +1,7 @@
 # SimRISC指令系统
 
+> **版本：0.4.0**
+
 SimRISC名称有三重含义：
 
 - 一是Simple RISC，顾名思义，其基础设计理念是“Simple is beautiful" + RISC
@@ -77,7 +79,7 @@ SimRISC不提供专门的标识位寄存器，而是根据数据寄存器所存�
 
 ## SimRISC QFC
 
-SimRISC 0.3版本的指令opcode布局如下。空白单元格表示 reserved（保留未分配）。
+SimRISC 0.4版本的指令opcode布局如下。空白单元格表示 reserved（保留未分配）。
 
 |               | xxxx-x000     | xxxx-x001     | xxxx-x010     | xxxx-x011     | xxxx-x100     | xxxx-x101     | xxxx-x110     | xxxx-x111     |
 | ---           | ---           | ---           | ---           | ---           | ---           | ---           | ---           | ---           |

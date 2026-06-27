@@ -1,6 +1,6 @@
 # DADAO Application Execution Environment
 
-> **版本：0.9.0**（与 ABI 版本号一致，同步更新）
+> **版本：0.9.1**（与 ABI 版本号一致，同步更新。基于 SimRISC 0.4.0 指令系统设计）
 
 应用程序运行环境：Application Execution Environment
 

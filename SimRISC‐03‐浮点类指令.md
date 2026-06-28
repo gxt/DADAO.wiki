@@ -23,6 +23,7 @@ stmo   rfha, rbhb, rdhc, immu6
 限制如下：
 
 - `immu6` = 0 时触发 ILLI 异常
+- `rfha + immu6 > 64`（超出 rf63）时触发 ILLI 异常
 
 ## 寄存器组之间块赋值
 

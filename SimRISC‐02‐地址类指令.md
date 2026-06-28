@@ -36,6 +36,7 @@ stmo    rbha, rbhb, rdhc, immu6
 
 - `rbha` 为 `rb0` 时触发 ILLI 异常
 - `immu6` = 0 时触发 ILLI 异常
+- `rbha + immu6 > 64`（超出 rb63）时触发 ILLI 异常
 - 源和目的寄存器范围可以重叠。硬件按序号递增逐对处理，每对先读后写。重叠时行为依赖顺序，使用者应避免在同一寄存器同时出现在源和目的中
 - 当多寄存器读写的范围包括`rbhb`时，地址计算仍然按照原始的`rbhb`中的数据进行
 
@@ -93,12 +94,7 @@ setzw   rbha, ww, immu16
 orw     rbha, ww, immu16
 andnw   rbha, ww, immu16
 ```
-
-<!-- 
-
-修改ra2rd/rd2ra为ra2rb/rb2ra？
-
-pushra/popra是针对返回地址栈进行的操作，ldmo/stmo是针对寄存器堆进行的操作，ra2rd/rd2ra也是针对寄存器堆进行的操作
+<!-- pushra/popra 为返回地址栈操作，ldmo/stmo 为寄存器堆操作，ra2rd/rd2ra 同为寄存器堆操作 -->
 
 ### 压栈弹栈操作
 

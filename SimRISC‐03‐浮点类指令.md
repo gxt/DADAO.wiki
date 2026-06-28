@@ -1,6 +1,8 @@
 # SimRISC浮点类指令
 
-浮点格式的定义符合IEEE754标准。
+浮点格式的定义符合 IEEE754 标准。舍入模式由 rf0[17:16] 控制，异常标志在 rf0[4:0]，FPEXCP 触发条件见 AEE §浮点。
+
+> **rf0 为目的寄存器约定**：rf0 = FCSR。rf ld/st 中 rf0 为目的时允许，写只读位时静默忽略，rw 位正常写入。浮点运算指令的目的为 rf0 时触发 **ILLI** 异常。
 
 ## 存取RF寄存器
 
@@ -23,6 +25,7 @@ stmo   rfha, rbhb, rdhc, immu6
 限制如下：
 
 - `immu6` = 0 时触发 ILLI 异常
+- 任一起始寄存器 + immu6 > 64 时触发 ILLI 异常
 - `rfha + immu6 > 64`（超出 rf63）时触发 ILLI 异常
 
 ## 寄存器组之间块赋值
@@ -42,6 +45,7 @@ immu6为立即数，存在hd位域中，用来指定寄存器的个数，有效�
 限制如下：
 
 - `immu6` = 0 时触发 ILLI 异常
+- 任一起始寄存器 + immu6 > 64 时触发 ILLI 异常
 
 ## 立即数常数赋值：Immediate constant
 
@@ -88,6 +92,7 @@ uo2fo   rdhb, rfhc, immu6
 限制如下：
 
 - `immu6` = 0 时触发 ILLI 异常
+- 任一起始寄存器 + immu6 > 64 时触发 ILLI 异常
 
 ## 浮点运算指令
 
@@ -113,7 +118,11 @@ forem   rfhb, rfhc, rfhd
 fosclb  rfhb, rfhc, rfhd
 ```
 
-其中，rfhb为目的操作数，rfhc和rfhd分别为第一个源操作数和第二个源操作数。
+其中，rfhb为目的操作数，rfhc和rfhd分别为第一个源操作数和第二个源操作数。硬件先读全部源操作数再写结果，源寄存器被目的覆盖前其值已捕获，行为确定。
+
+`ftrem`/`forem` 为 IEEE 754 remainder 操作（`rfhc − n × rfhd`，n 为最接近 `rfhc/rfhd` 的整数，平局取偶数）。除数为零、Inf 或 NaN 行为遵循 IEEE 754。
+
+`ftsclb`/`fosclb` 为 IEEE 754 scaleB 操作：计算 `rfhc × 2^rfhd`（rfhd 取整数值），舍入模式由 rf0 控制。NaN/Inf/溢出/下溢行为遵循 IEEE 754。
 
 ### S3D1
 
@@ -124,7 +133,7 @@ ftmadd  rfha, rfhb, rfhc, rfhd
 fomadd  rfha, rfhb, rfhc, rfhd
 ```
 
-其中，rfha为目的操作数，其余三个为源操作数，实现`fusedMultiplyAdd(rfhb, rfhc, rfhd)`运算，即$rfha = rfhb \times rfhc + rfhd$
+其中，rfha为目的操作数，其余三个为源操作数，实现`fusedMultiplyAdd(rfhb, rfhc, rfhd)`运算，即$rfha = rfhb \times rfhc + rfhd$。融合乘加为单次舍入（标准 FMA）。硬件先读全部源操作数再写结果。
 
 ### S1D1
 
@@ -138,11 +147,13 @@ foroot  rfhb, rfhc, immu6
 folog   rfhb, rfhc, immu6
 ```
 
-ftroot和foroot指令用来实现`rootn(x, n)`运算，其中n的指存放在imm6中。硬件不支持的`n`值将触发非法指令异常。
+ftroot和foroot指令用来实现`rootn(x, n)`运算，其中 n 的值存放在 immu6 中。支持的 n 值：`2`（平方根）、`3`（立方根）。不支持的 n 值触发 ILLI 异常。
 
-> 注意：当`n`等于`2`时，`ftroot/foroot`的运算基本等同于`ftsqrt/fosqrt`，但是在IEEE754-2019中特意指出，`rootn(-0, 2)`不等于`squareRoot(-0)`，因此，对于`rootn(-0, 2)`的运算结果不做具体要求。
+> 注意：当 n=2 时，`ftroot/foroot` 的运算基本等同于 `ftsqrt/fosqrt`，但是在 IEEE754-2019 中特意指出，`rootn(-0, 2)` 不等于 `squareRoot(-0)`，因此，对于 `rootn(-0, 2)` 的运算结果不做具体要求。
 
-ftlog和folog指令用来实现`log2`和`log10`运算，该对数运算的底存放在imm6中。硬件不支持的`n`值将触发非法指令异常。
+ftlog和folog指令用来实现对数运算，底（base）存放在 immu6 中。支持的底值：`2`（log2）、`e`（自然对数，immu6=1 约定）、`10`（log10，immu6=0 约定）。不支持的底值触发 ILLI 异常。
+
+S1D1 指令硬件先读源操作数再写结果，源被覆盖前其值已捕获，行为确定。
 
 ## 浮点符号位操作指令
 
@@ -158,6 +169,8 @@ fosgnn  rfhb, rfhc, rfhd
 其中，rfhb为目的操作数，rfhc和rfhd为源操作数。
 ftsgnj和fosgnj指令实现`copySign(rfhc, rfhd)`运算，即读取rfhc的除符号位之外的所有位数，和rfhd的符号位组合获得结果，写入rfhb。
 ftsgnn和fosgnn指令是读取rfhc的除符号位之外的所有位数，和rfhd的符号位取反，组合获得结果，写入rfhb。
+
+硬件先读全部源操作数再写结果，源被覆盖前其值已捕获，行为确定。
 
 该类指令的几个特例如下：
 

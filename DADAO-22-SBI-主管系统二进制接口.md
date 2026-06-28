@@ -1,6 +1,6 @@
 # SBI（主管系统二进制接口）
 
-> **版本：0.7.0**（与 SEE 版本号一致，同步更新。基于 SimRISC 0.4.0 指令系统设计）
+> **版本：0.7.1**（与 SEE 版本号一致，同步更新。基于 SimRISC 0.4.1 指令系统设计）
 
 SBI 定义不同核芯功能扩展之间的功能调用。大部分功能调用在同一运行模式（主管模式）进行，仅少数需要访问特权硬件资源的服务才会提升到 H-mode 执行。
 
@@ -50,14 +50,14 @@ umon（cfx0）为 user 模式的异常入口，处理用户态系统调用。系
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
 | 0 | SBI_UMON_SYSCALL | rd15 = nr | rd31 = result | 用户态系统调用分发 |
-| 1 | SBI_UMON_GET_VERSION | — | rd31 = version | 返回 umon 版本号：当前 0.7.0 = `0x00070000`（`(major<<32)|(minor<<16)|patch`） |
+| 1 | SBI_UMON_GET_VERSION | — | rd31 = version | 返回 umon 版本号：当前 0.7.1 = `0x00070001`（`(major<<32)|(minor<<16)|patch`） |
 
 jmon（cfx1）为 jail 模式的异常入口，处理受限用户态系统调用。jmon 与 umon 为独立上下文，immu18 各自编号互不冲突。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
 | 0 | SBI_JMON_SYSCALL | rd15 = nr | rd31 = result | 受限用户态系统调用分发 |
-| 1 | SBI_JMON_GET_VERSION | — | rd31 = version | 返回 jmon 版本号：当前 0.7.0 = `0x00070000` |
+| 1 | SBI_JMON_GET_VERSION | — | rd31 = version | 返回 jmon 版本号：当前 0.7.1 = `0x00070001` |
 
 ## 3. 系统信息（smon）
 
@@ -65,7 +65,7 @@ cfx_smon 提供 SBI 版本查询和核芯功能扩展探测。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
-| 0 | SBI_SMON_GET_VERSION | — | rd31 = version | 返回 SBI 版本号：`(major<<32)\|(minor<<16)\|patch`，当前 0.7.0 = `0x00070000` |
+| 0 | SBI_SMON_GET_VERSION | — | rd31 = version | 返回 SBI 版本号：`(major<<32)\|(minor<<16)\|patch`，当前 0.7.1 = `0x00070001` |
 | 1 | SBI_SMON_PROBE_CFX | rd16 = cfx | rd31 = func_map | 探测 cfx 支持的 SBI 功能位图（bit i = 1 表示 func i 可用）。若 cfx 硬件不存在则触发 CFXREG 异常；rd31=0 表示 cfx 存在但未实现任何 SBI 功能。实现上通过读取 `cfx_*_cfx_id` 寄存器验证存在性 |
 
 ### 初始化
@@ -106,7 +106,7 @@ cfx_smon_unknown:
 
 ```simrisc
 cfx_smon_get_version:
-    setrd   rd31, 0x00070000                        ; v0.7.0
+    setrd   rd31, 0x00070001                        ; v0.7.1
     escape cfx_smon, 1
 
 cfx_smon_probe_cfx:

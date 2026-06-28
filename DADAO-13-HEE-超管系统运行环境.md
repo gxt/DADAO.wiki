@@ -6,11 +6,17 @@
 
 ## 1. cg3 - hypv mode 寄存器
 
-每个核芯功能扩展中针对超管模式（hypv）有以下 6 个寄存器（cg=3）。这部分寄存器的读写，只有当前运行环境是 hypv 时才能进行，否则触发非法指令异常。
+每个核芯功能扩展中针对超管模式（hypv）有以下 12 个寄存器（cg=3）。这部分寄存器的读写，只有当前运行环境是 hypv 时才能进行，否则触发非法指令异常。
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
 | 3 | 1 | hypv global cfx mask | cfx_⟨cfxname⟩_hypv_global_cfx_mask | 全1 | RW | 全局核芯功能扩展掩码，0=可触发，1=屏蔽 |
+| 3 | 2 | hypv cfx2rd cfx mask | cfx_⟨cfxname⟩_hypv_cfx2rd_cfx_mask | 全1 | RW | cfx2rd 指令是否可从其他 cfx 执行，0=可，1=不可 |
+| 3 | 3 | hypv cfx2rc cfx mask | cfx_⟨cfxname⟩_hypv_cfx2rc_cfx_mask | 全1 | RW | cfx2rc 指令是否可从其他 cfx 执行，0=可，1=不可 |
+| 3 | 4 | hypv cfxld cfx mask | cfx_⟨cfxname⟩_hypv_cfxld_cfx_mask | 全1 | RW | cfxld 指令是否可从其他 cfx 执行，0=可，1=不可 |
+| 3 | 5 | hypv cfxst cfx mask | cfx_⟨cfxname⟩_hypv_cfxst_cfx_mask | 全1 | RW | cfxst 指令是否可从其他 cfx 执行，0=可，1=不可 |
+| 3 | 6 | hypv trap cfx mask | cfx_⟨cfxname⟩_hypv_trap_cfx_mask | 全1 | RW | trap 指令是否可从其他 cfx 执行，0=可，1=不可 |
+| 3 | 7 | hypv escape cfx mask | cfx_⟨cfxname⟩_hypv_escape_cfx_mask | 全1 | RW | escape 指令是否可从其他 cfx 执行，0=可，1=不可 |
 | 3 | 8 | hypv switch run mode | cfx_⟨cfxname⟩_hypv_switch_run_mode | 3 (hypv) | RW | 从hypv陷入时切换的运行模式 |
 | 3 | 9 | hypv switch cfx mask | cfx_⟨cfxname⟩_hypv_switch_cfx_mask | 全1 | RW | 从hypv陷入时采用的异常掩码，0=可触发，1=屏蔽 |
 | 3 | 10 | hypv excp vector | cfx_⟨cfxname⟩_hypv_excp_vector | cfxcode<<42 + 0x3ff_ffff_0000 | RW | 从hypv陷入时的异常向量入口地址。cfx_power（cfxcode=63）例外，复位值为 `0xFFFF_FFFF_0000`（见 SEE §2.1） |

@@ -89,7 +89,7 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
 **第一步：访问 PTBR**
 
 - 首先，检查当前运行模式是否允许访问该 PTBR 对应的地址空间 —— 通过 `cfx_ptw_user/jail/supv/hypv_perm` 寄存器判断。
-  - 若不允许，触发 NUPERM/NBPERM/NSPERM/NHPERM 异常。
+  - 若不允许，触发 NUPERM/NJPERM/NSPERM/NHPERM 异常。
 - 其次，检查 `cfx_ptw_ptbr_enable` 寄存器中的该 PTBR 对应位是否为 0，若为 0，则不进行地址转换，直接使用 48 位地址访问核芯内部资源。
 - 最后，根据 `VA[47:42]` 选择对应的 `cfx_ptw_ptbr` ，该 PTBR 提供 64 位一级页表基地址（bits[63:16] × 64KiB 对齐）。
 
@@ -130,7 +130,7 @@ CPU 外部地址总线固定为 64 位，只有对应的 PTBR 开启，通过地
 **第一步：访问 PTBR**
 
 - 首先，检查当前运行模式是否允许访问该 PTBR 对应的地址空间 —— 通过 `cfx_ptw_user/jail/supv/hypv_perm` 寄存器判断。
-  - 若不允许，触发 NUPERM/NBPERM/NSPERM/NHPERM 异常。
+  - 若不允许，触发 NUPERM/NJPERM/NSPERM/NHPERM 异常。
 - 其次，检查 `cfx_ptw_ptbr_enable` 寄存器中的该 PTBR 对应位是否为 0，若为 0，则不进行地址转换，直接使用 48 位地址访问核芯内部资源。
 - 最后，根据 `VA[47:42]` 选择对应的 `cfx_ptw_ptbr` ，该 PTBR 提供 64 位一级页表基地址（bits[63:16] × 64KiB 对齐）。
 
@@ -243,7 +243,7 @@ A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新
 
 当多个异常条件同时满足时，硬件按以下顺序检查，触发第一个满足条件的异常：
 
-1. PTBR 模式权限不符 → NUPERM/NBPERM/NSPERM/NHPERM
+1. PTBR 模式权限不符 → NUPERM/NJPERM/NSPERM/NHPERM
 2. L1 Present = 0 → IGPTRAP/DGPTRAP（超页则 ISPTRAP/DSPTRAP）
 3. L1 Present = 1, SPF 字段中对应标记位 = 0（仅超页）→ 对应 I/DPFTRAP
 4. L2 Present = 0（普通页）→ IGPTRAP/DGPTRAP
@@ -414,7 +414,7 @@ cg8-cg63 为专有寄存器设计，不同的核芯功能扩展设计规范不�
 | `1 << 1`   | CFXMEM   | 访问核内地址空间故障 | 否 | 访存地址         |
 | `1 << 2`   | CFXREG   | 非法核芯功能扩展寄存器访问 | 否 | 指令编码         |
 | `1 << 8`   | NUPERM   | U-mode无权访问  | 否 | 访存地址         |
-| `1 << 9`   | NBPERM   | J-mode无权访问  | 否 | 访存地址         |
+| `1 << 9`   | NJPERM   | J-mode无权访问  | 否 | 访存地址         |
 | `1 << 10`  | NSPERM   | S-mode无权访问  | 否 | 访存地址         |
 | `1 << 11`  | NHPERM   | H-mode无权访问  | 否 | 访存地址         |
 | `1 << 12`  | NXPERM   | 执行不可执行页   | 否 | 取指地址         |
@@ -461,7 +461,7 @@ TLB 操作的目标集合由 `tlb_addr_start[47:42]` 指定，集合内的 VA �
 | `1 << 22`  | DGPFTRAP | 数据读写普通页小页缺失 | 否 | 读写地址         |
 | `1 << 23`  | DSPFTRAP | 数据读写超页小页缺失 | 否 | 读写地址         |
 
-TLB 产生的上述异常是 cfx_ptw 异常原因的子集。TLB handler 应通过调用 cfx_ptw 的功能（如 SBI_PTW_VA2PA 等）来处理，并在 ptw 处理完成返回后，根据返回值对 TLB 表项执行相应的 invalid 或填充操作。
+TLB 产生的上述异常是 cfx_ptw 异常原因的子集。TLB handler 应通过调用 cfx_ptw 的功能（如 SBI_PTW_HANDLE_FAULT 等）来处理，并在 ptw 处理完成返回后，根据返回值对 TLB 表项执行相应的 invalid 或填充操作。
 
 ### cfx_cache - cache organization
 
@@ -625,6 +625,8 @@ trap 指令可以在任意运行模式下执行，陷入到任意已定义核芯
 escape/cfxld/cfxst/cfx2rd/cfx2rc 指令同理：若 cfxcode 为 reserved 核芯功能扩展，均触发 ILLI 异常。
 
 escape 指令的第一个参数会指定 cfxcode，通常该参数应该和当前的核芯功能扩展编号相同，但是硬件实现并不检查其一致性，因此可以采用不同的核芯功能扩展编号，从而可以跳过多层核芯功能扩展的调用，直接跳到需要返回的指令指针。可以通过检查 `cfx_⟨cfxname⟩_trap_num + cfx_⟨cfxname⟩_excp_num` 是否与 `cfx_⟨cfxname⟩_escape_num` 相同，来判断是否有此类现象存在。
+
+> **跨 cfx escape 的安全约束**：escape 指定非当前 cfxcode 时，硬件不保存跳过的中间 cfx 现场。`excp_prev_run_mode` 和 `excp_prev_cfx_mask` 恢复的是**最初 trap 进入当前调用链时的值**（非最近一次 trap 的）。调用链 A→B→C 中，若 B 中使用 `escape cfx_A, N`，硬件直接恢复到 A 的 prev 现场，B 的现场（excp_prev_*/excp_cause_*）被静默丢弃。软件必须保证被跳过的 cfx 不再需要返回（即 B 的调用链已终结，B 不会再次被 escape 回）。跨 cfx escape 后，`excp_prev_cfx_code` 不被硬件更新，因此接收方（A）无法获知中间经过了多少层。
 
 异常嵌套由软件解决：各核芯功能扩展如可能发生同 cfx 嵌套异常，应在进入功能处理函数前保存当前异常现场（`excp_prev_*`、`excp_cause_*`），退出时恢复。硬件不阻止同 cfx 嵌套，但若软件未保存现场，再次进入会覆盖上一次的现场数据。
 

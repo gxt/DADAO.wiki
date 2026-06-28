@@ -140,9 +140,9 @@ cfx_ptw 为地址转换部件，管理页表和 PTBR。
 | 1 | SBI_PTW_GET_PTBR | rd16 = idx | rd31 = base | 读取第 idx 个 PTBR 的值 |
 | 2 | SBI_PTW_SET_PTBR_PERM | rd16 = mode, rd17 = perm | — | 设置 mode=0(U)/1(J)/2(S)/3(H) 的 PTBR 权限位图（64 位，bit i=1 表示允许第 i 个 PTBR） |
 | 3 | SBI_PTW_ENABLE_PTBR | rd16 = mask | — | 设置 PTBR 使能位图（64 位，bit i=1 表示 enable 第 i 个 PTBR） |
-| 4 | SBI_PTW_SET_PTE | rd16 = ptbr_code, rd17 = level, rb16 = va, rf16 = pte | — | 设置 level 页表（1=L1, 2=L2）中 VA 对应索引的 PTE 为 pte |
-| 5 | SBI_PTW_VA2PA | rd16 = ptbr_code, rb16 = va | rd31 = pa | 将虚拟地址翻译为物理地址。成功时 rd31 >= 0 为物理地址，失败时 rd31 < 0 为错误码 |
-| 6 | SBI_PTW_HANDLE_FAULT | rb16 = fault_addr, rd16 = cause | rd31 = result | 处理页表异常。ptw 执行页表步进修复后返回结果 |
+| 4 | SBI_PTW_SET_PTE | rd16 = ptbr_code, rd17 = level, rb16 = va, rd18 = pte | — | 设置 level 页表（1=L1, 2=L2）中 VA 对应索引的 PTE 为 pte |
+| 5 | SBI_PTW_VA2PA | rd16 = ptbr_code, rb16 = va | rd31 = pa, rb31 = status | 将虚拟地址翻译为物理地址。rb31=0 成功（rd31=pa），rb31=1 失败（rd31=错误码） |
+| 6 | SBI_PTW_HANDLE_FAULT | rb16 = fault_addr, rd16 = cause | rd31 = page_mask | 处理页表异常。成功返回页面对齐掩码（如 0xFFFFFFFFFFFF0000 = 64KiB，0xFFFFFFFFE0000000 = 512MiB），失败返回 0 |
 | 7 | SBI_PTW_SET_PTHI | rd16 = idx, rb16 = pthi | — | 设置第 idx 个 PTBR 的页表步进物理地址高 16 位（PA[63:48]） |
 | 8 | SBI_PTW_SET_PAHI | rd16 = idx, rb16 = pahi | — | 设置第 idx 个 PTBR 的最终转换结果物理地址高 16 位（PA[63:48]） |
 
@@ -215,13 +215,14 @@ cfx_ptw_enable_ptbr:
     escape cfx_ptw, 1
 
 cfx_ptw_set_pte:
-    ; rd16 = ptbr_code, rd17 = level（1=L1, 2=L2）, rb16 = va, rf16 = pte
+    ; rd16 = ptbr_code, rd17 = level（1=L1, 2=L2）, rb16 = va, rd18 = pte
     ; TODO: 根据 ptbr/level/va 定位 PTE，写入 pte，若有 TLB 则同步 invalid
     escape cfx_ptw, 1
 
 cfx_ptw_va2pa:
     ; rd16 = ptbr_code, rb16 = va
-    ; TODO: 执行完整页表步进，返回 PA 至 rd31
+    ; 返回：rb31=0 成功（rd31=pa），rb31=1 失败（rd31=错误码）
+    ; TODO: 执行完整页表步进，设置 rb31/rd31
     escape cfx_ptw, 1
 
 cfx_ptw_handle_fault:
@@ -308,16 +309,20 @@ cfx_tlb_ptw_delegate:
     setrb   rb16, rd40
     cfx2rd  cfx_tlb_excp_cause_id, rd16              ; 异常原因（cause_id）
     trap    cfx_ptw, SBI_PTW_HANDLE_FAULT
-    ; 返回后 rd31 = 结果：>=0 ptw修复成功，<0 失败
-    ; 修复成功后，invalid 故障地址对应的 TLB 表项
-    setrd   rd3, -65536                               ; = 0xFFFFFFFFFFFF0000（64位补码，低16位清零掩码）
-    and     rd40, rd40, rd3                           ; rd40 = 页面起始地址
+    ; 返回 rd31 = page_mask（成功：0xFFFF...掩码；失败：0）
+    setrd   rd3, 0
+    breq    rd31, rd3, cfx_tlb_ptw_fail              ; 修复失败 → 跳过
+    ; 修复成功 → invalid 对应 TLB 表项，按实际页大小
+    and     rd40, rd40, rd31                          ; 按掩码对齐至页面起始
     cfx2rc  cfx_tlb_addr_start, rd40
-    setrd   rd16, 65536                               ; 64K = 普通页大小
+    not     rd16, rd31
+    addi    rd16, rd16, 1                             ; addr_size = ~mask + 1
     cfx2rc  cfx_tlb_addr_size, rd16
     setrd   rd2, 2
-    cfx2rc  cfx_tlb_control, rd2                     ; bit1 = invalid by addr
-    escape cfx_tlb, 1
+    cfx2rc  cfx_tlb_control, rd2                      ; bit1 = invalid by addr
+    escape cfx_tlb, 0                                 ; 重试故障指令
+cfx_tlb_ptw_fail:
+    escape cfx_tlb, 1                                 ; 跳过故障指令
 ```
 
 ### 内部实现代码

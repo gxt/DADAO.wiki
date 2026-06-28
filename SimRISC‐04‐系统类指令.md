@@ -141,11 +141,13 @@ fence   immu18
 | bit2 | R | 读屏障：前序读对后序读/写可见 |
 | bit3 | RW | 读写屏障：前序读写对后序读写可见（全屏障） |
 
+bits[17:4] 应为零（SBZ），非零值行为保留。
+
 ### LR-SC指令
 
-LR 指令是 Load Reserved 的缩写，读取保留；SC 指令是 Store Conditional 的缩写，条件存储。
+LR 指令是 Load Reserved 的缩写，读取保留；SC 指令是 Store Conditional 的缩写，条件存储。设计参考 RISC-V RV64A 扩展（A 扩展）。
 
-操作数类型为：`orrr`。lro 指令的 hb（rdhb）固定为 rd0，汇编代码仅需两个操作数。
+操作数类型为：`orrr`。lro 指令的 hb（rdhb）固定为 rd0，汇编代码仅需两个操作数。若手工编码时 hb ≠ 0，触发 ILLI 异常。
 
 ```simrisc
 lro_nn   rdhc, rbhd
@@ -168,3 +170,5 @@ lro 指令是从内存地址 rbhd 中加载内容到 rdhc 寄存器，然后在 
 sco 指令会先判断 rbhd 内存地址是否有设置保留标记，如果设置了，则把 rdhc 值正常写入到 rbhd 内存地址里，并把 rdhb 寄存器设置成 0，表示写入成功；如果 rbhd 内存地址没有设置保留标记，则不执行写入操作，并把 rdhb 寄存器设置成 1， 表示写入失败；不管成功还是失败，sco 指令都会把当前 hart 上的所有保留标记全部清除。
 
 对于 lro/sco 指令，要求 rbhd 寄存器中的地址是按数据宽度对齐的，即8字节对齐，否则会触发 MALIGN 异常。
+
+> **保留机制**（参考 RISC-V RV64A）：一条 lro 指令在 hart 上设置保留标记。sco 指令在保留标记仍在时写入内存并返回 0，否则不写入并返回非 0 值。sco 可能偶发性失败（spurious failure），软件应在循环中重试。以下事件清除 hart 上的保留标记：另一 hart 对保留地址的 store（或另一 hart 对保留地址所在 cache line 的 store，取决于平台实现的保留粒度）、当前 hart 执行另一条 lro 指令、异常或中断进入。如果 hart 在 lro 和 sco 之间执行了异常处理程序，sco 必定失败。保留标记的粒度由平台定义（可实现为精确地址或 cache line）。

@@ -243,6 +243,15 @@ A 位和 D 位为访问和修改标记，由硬件负责更新。硬件在更新
 
 当多个异常条件同时满足时，硬件按以下顺序检查，触发第一个满足条件的异常：
 
+**跨类别优先级**（指令执行流水线从前到后）：
+
+1. IALIGN——取指前检测 PC[1:0] ≠ 00
+2. ILLI/UNDI——译码阶段
+3. MALIGN——地址计算后、访存前
+4. 页表异常——TLB/PTW 访存阶段（以下细表）
+
+**页表步进内部优先级**：
+
 1. PTBR 模式权限不符 → NUPERM/NJPERM/NSPERM/NHPERM
 2. L1 Present = 0 → IGPTRAP/DGPTRAP（超页则 ISPTRAP/DSPTRAP）
 3. L1 Present = 1, SPF 字段中对应标记位 = 0（仅超页）→ 对应 I/DPFTRAP
@@ -557,7 +566,7 @@ cfx_phymem 管理物理存储器（Physical Memory, PM）区域，最多支持 6
 |----|----|---------|---------|--------|------|------|
 | 10 | 0 | timer pending | cfx_timer_pending | 0 | RW | 待处理定时器中断源，写0清位 |
 | 10 | 1 | timer mask | cfx_timer_mask | 全1 | RW | 定时器掩码，0=可触发，1=屏蔽 |
-| 10 | 7 | timer ctrl | cfx_timer_ctrl | 0 | RW | bit0=enable，bit1=mode，bit2=dir |
+| 10 | 7 | timer ctrl | cfx_timer_ctrl | 0 | RW | bit0=enable(1=启动)，bit1=mode(0=one-shot,1=periodic)，bit2=dir(0=decrement,1=increment)，bits[63:3]保留 |
 | 10 | 8-15 | timer regs | cfx_timer_regs[0..7] | 0 | RW | 定时器计数器 |
 
 **异常原因表**
@@ -631,7 +640,7 @@ escape/cfxld/cfxst/cfx2rd/cfx2rc 指令同理：若 cfxcode 为 reserved 核芯�
 
 escape 指令的第一个参数会指定 cfxcode，通常该参数应该和当前的核芯功能扩展编号相同，但是硬件实现并不检查其一致性，因此可以采用不同的核芯功能扩展编号，从而可以跳过多层核芯功能扩展的调用，直接跳到需要返回的指令指针。可以通过检查 `cfx_⟨cfxname⟩_trap_num + cfx_⟨cfxname⟩_excp_num` 是否与 `cfx_⟨cfxname⟩_escape_num` 相同，来判断是否有此类现象存在。
 
-> **跨 cfx escape 的安全约束**：escape 指定非当前 cfxcode 时，硬件不保存跳过的中间 cfx 现场。`excp_prev_run_mode` 和 `excp_prev_cfx_mask` 恢复的是**最初 trap 进入当前调用链时的值**（非最近一次 trap 的）。调用链 A→B→C 中，若 B 中使用 `escape cfx_A, N`，硬件直接恢复到 A 的 prev 现场，B 的现场（excp_prev_*/excp_cause_*）被静默丢弃。软件必须保证被跳过的 cfx 不再需要返回（即 B 的调用链已终结，B 不会再次被 escape 回）。跨 cfx escape 后，`excp_prev_cfx_code` 不被硬件更新，因此接收方（A）无法获知中间经过了多少层。
+> **跨 cfx escape 的安全约束**：escape 指定非当前 cfxcode 时，硬件不保存跳过的中间 cfx 现场。`excp_prev_run_mode` 和 `excp_prev_cfx_mask` 恢复的是**最初 trap 进入当前调用链时的值**（非最近一次 trap 的）。调用链 A→B→C 中，若 B 中使用 `escape cfx_A, N`，硬件直接恢复到 A 的 prev 现场，B 的现场（excp_prev_*/excp_cause_*）被静默丢弃。软件必须保证被跳过的 cfx 不再需要返回（即 B 的调用链已终结，B 不会再次被 escape 回）。
 
 异常嵌套由软件解决：各核芯功能扩展如可能发生同 cfx 嵌套异常，应在进入功能处理函数前保存当前异常现场（`excp_prev_*`、`excp_cause_*`），退出时恢复。硬件不阻止同 cfx 嵌套，但若软件未保存现场，再次进入会覆盖上一次的现场数据。
 

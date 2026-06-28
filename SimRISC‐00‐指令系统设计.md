@@ -45,13 +45,16 @@ SimRISC没有在编码上进行过多的拆分，操作数类型简单而规整�
 - `rrii`：三个操作数，其中两个寄存器，一个12位立即数
 - `riii`：两个操作数，其中一个寄存器，一个18位立即数
 - `rwii`：一个寄存器，一个 wyde-position，和一个拆分为两段的 16 位无符号立即数
-  - wyde-position 在 `hb[5:4]`，immu16 高 4 位在 `hb[3:0]`，低 12 位在 `hc[5:0]`+`hd[5:0]`
+  - wyde-position 在 `hb[5:4]`，编码：`00=w0, 01=w1, 10=w2, 11=w3`
+  - immu16 高 4 位在 `hb[3:0]`，中 6 位在 `hc[5:0]`，低 6 位在 `hd[5:0]`（hb→hc→hd 高位到低位）
 
 以下三种格式含 `c`（cfxcode，6 位核芯功能扩展编码），cfxcode 始终在 `ha[5:0]`：
 
-- `ciii`：cfxcode + 18 位立即数，立即数分布在 `hb[5:0]`+`hc[5:0]`+`hd[5:0]`（trap/escape）
+- `ciii`：cfxcode + 18 位立即数在 `hb[5:0]`+`hc[5:0]`+`hd[5:0]`（hb=高位, hc=中位, hd=低位，trap/escape）
 - `crrr`：cfxcode + 三个 6 位寄存器编号，cg 在 `hb`，rc 在 `hc`，rd 在 `hd`（cfx2rd/cfx2rc）
-- `crii`：cfxcode + 6 位 rb 寄存器在 `hb` + 12 位立即数在 `hc[5:0]`+`hd[5:0]`（cfxld/cfxst）
+- `crii`：cfxcode + 6 位 rb 寄存器在 `hb` + 12 位立即数在 `hc[5:0]`+`hd[5:0]`（hc=高位, hd=低位，cfxld/cfxst）
+
+> 多域拼接立即数规则：hb→hc→hd 按高位到低位依次拼接。12 位立即数（rrii/orii/crii）由 hc（高 6 位）和 hd（低 6 位）组成。18 位立即数（riii/ciii/oiii）由 hb（高 6 位）、hc（中 6 位）、hd（低 6 位）组成。orri 格式的 6 位立即数在 `hd[5:0]`。
 
 关于目的寄存器的位置，SimRISC中通常采用指令域中的第一个寄存器为目的寄存器。
 将目的操作数放在前面，从而可以把立即数放在最后，并且立即数通常为最后一个源操作数，可以直观的从二进制上判断出立即数。

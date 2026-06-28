@@ -141,12 +141,13 @@ cfx_ptw 为地址转换部件，管理页表和 PTBR。
 | 2 | SBI_PTW_SET_PTBR_PERM | rd16 = mode, rd17 = perm | — | 设置 mode=0(U)/1(J)/2(S)/3(H) 的 PTBR 权限位图（64 位，bit i=1 表示允许第 i 个 PTBR） |
 | 3 | SBI_PTW_ENABLE_PTBR | rd16 = mask | — | 设置 PTBR 使能位图（64 位，bit i=1 表示 enable 第 i 个 PTBR） |
 | 4 | SBI_PTW_SET_PTE | rd16 = ptbr_code, rd17 = level, rb16 = va, rd18 = pte | — | 设置 level 页表（1=L1, 2=L2）中 VA 对应索引的 PTE 为 pte |
-| 5 | SBI_PTW_VA2PA | rd16 = ptbr_code, rb16 = va | rd31 = pa, rb31 = status | 将虚拟地址翻译为物理地址。rb31=0 成功（rd31=pa），rb31=1 失败（rd31=错误码） |
-| 6 | SBI_PTW_HANDLE_FAULT | rb16 = fault_addr, rd16 = cause | rd31 = page_mask | 处理页表异常。成功返回页面对齐掩码（如 0xFFFFFFFFFFFF0000 = 64KiB，0xFFFFFFFFE0000000 = 512MiB），失败返回 0 |
-| 7 | SBI_PTW_SET_PTHI | rd16 = idx, rb16 = pthi | — | 设置第 idx 个 PTBR 的页表步进物理地址高 16 位（PA[63:48]） |
-| 8 | SBI_PTW_SET_PAHI | rd16 = idx, rb16 = pahi | — | 设置第 idx 个 PTBR 的最终转换结果物理地址高 16 位（PA[63:48]） |
+| 5 | SBI_PTW_HANDLE_FAULT | rb16 = fault_addr, rd16 = cause | rd31 = page_mask | 处理页表异常。成功返回页面对齐掩码（如 0xFFFFFFFFFFFF0000 = 64KiB，0xFFFFFFFFE0000000 = 512MiB），失败返回 0 |
+| 6 | SBI_PTW_SET_PTHI | rd16 = idx, rb16 = pthi | — | 设置第 idx 个 PTBR 的页表步进物理地址高 16 位（PA[63:48]） |
+| 7 | SBI_PTW_SET_PAHI | rd16 = idx, rb16 = pahi | — | 设置第 idx 个 PTBR 的最终转换结果物理地址高 16 位（PA[63:48]） |
 
 > **PTBR 与 pthi/pahi 的关系**：PTBR 存放页表基地址的高 48 位（bits[63:16]，低 16 位强制为 0）。`pthi[idx]`（cg10）提供**页表步进**时访问页表项的 PA[63:48]；`pahi[idx]`（cg11）提供**最终转换结果**物理地址的 PA[63:48]。调用 `SBI_PTW_SET_PTBR` 前须通过 `cfx2rc` 写入正确的 pthi/pahi 值。
+>
+> **页表访问**：cfx_ptw handler 通过正常虚拟地址访问 PTE。操作系统在启动阶段须将页表所在的物理区域映射到虚拟地址空间，handler 可直接对 PTE 所在虚拟地址执行 ld/st 来读写页表项，无需专门的物理内存直接访问机制。
 
 ### 初始化
 
@@ -183,25 +184,43 @@ cfx_ptw_trap_dispatch:
     setrd   rd3, 4
     breq    rd2, rd3, cfx_ptw_set_pte               ; func 4
     setrd   rd3, 5
-    breq    rd2, rd3, cfx_ptw_va2pa                 ; func 5
+    breq    rd2, rd3, cfx_ptw_handle_fault           ; func 5
     setrd   rd3, 6
-    breq    rd2, rd3, cfx_ptw_handle_fault           ; func 6
+    breq    rd2, rd3, cfx_ptw_set_pthi               ; func 6
     setrd   rd3, 7
-    breq    rd2, rd3, cfx_ptw_set_pthi               ; func 7
-    setrd   rd3, 8
-    breq    rd2, rd3, cfx_ptw_set_pahi               ; func 8
+    breq    rd2, rd3, cfx_ptw_set_pahi               ; func 7
     escape cfx_ptw, 1
 
 cfx_ptw_set_ptbr:
     ; rd16 = idx, rb16 = base（页表基地址高 48 位，低 16 位强制为 0）
     ; 调用前须已通过 cfx2rc 写入 cfx_ptw_pthi[idx] 和 cfx_ptw_pahi[idx]
-    ; TODO: PTBR 为 cg9 rc0-63 索引寄存器数组，cfx2rc 的 rc 参数为编译时常量，
-    ;       动态索引需通过 SRAM 块传输（cfxld/cfxst）或跳转表实现
+    ; 采用跳转表实现动态索引（64 路 × 8 字节）
+    shlu    rd16, rd16, 3                          ; idx × 8（每路 2 条指令 = 8 字节）
+    setrd   rd3, cfx_ptw_ptbr_table
+    add     rd3, rd3, rd16
+    jump    rb0, rd3, 0
+cfx_ptw_ptbr_table:
+    cfx2rc  cfx_ptw, 9, 0,  rb16 ; PTBR[0]
+    escape cfx_ptw, 1
+    cfx2rc  cfx_ptw, 9, 1,  rb16 ; PTBR[1]
+    escape cfx_ptw, 1
+    ; ... 共 64 路，rc 0-63 ...
+    cfx2rc  cfx_ptw, 9, 63, rb16 ; PTBR[63]
     escape cfx_ptw, 1
 
 cfx_ptw_get_ptbr:
     ; rd16 = idx，返回 rd31 = base
-    ; TODO: 同 SET_PTBR，动态索引需通过 SRAM 或跳转表
+    shlu    rd16, rd16, 3
+    setrd   rd3, cfx_ptw_get_ptbr_table
+    add     rd3, rd3, rd16
+    jump    rb0, rd3, 0
+cfx_ptw_get_ptbr_table:
+    cfx2rd  cfx_ptw, 9, 0,  rd31 ; PTBR[0]
+    escape cfx_ptw, 1
+    cfx2rd  cfx_ptw, 9, 1,  rd31 ; PTBR[1]
+    escape cfx_ptw, 1
+    ; ... 共 64 路，rc 0-63 ...
+    cfx2rd  cfx_ptw, 9, 63, rd31 ; PTBR[63]
     escape cfx_ptw, 1
 
 cfx_ptw_set_ptbr_perm:
@@ -217,12 +236,6 @@ cfx_ptw_enable_ptbr:
 cfx_ptw_set_pte:
     ; rd16 = ptbr_code, rd17 = level（1=L1, 2=L2）, rb16 = va, rd18 = pte
     ; TODO: 根据 ptbr/level/va 定位 PTE，写入 pte，若有 TLB 则同步 invalid
-    escape cfx_ptw, 1
-
-cfx_ptw_va2pa:
-    ; rd16 = ptbr_code, rb16 = va
-    ; 返回：rb31=0 成功（rd31=pa），rb31=1 失败（rd31=错误码）
-    ; TODO: 执行完整页表步进，设置 rb31/rd31
     escape cfx_ptw, 1
 
 cfx_ptw_handle_fault:

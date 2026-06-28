@@ -677,8 +677,7 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
 3. **判断 inner_cfx_mask 是否屏蔽**：检查 `inner_cfx_mask` 第 cfxcode 位，若为1则该核芯功能扩展被当前运行掩码屏蔽
 4. **判断 global_cfx_mask 是否屏蔽**：检查 `cfx_⟨cfxname⟩_<mode>_global_cfx_mask` 第 cfxcode 位，若为1则该核芯功能扩展被屏蔽
 5. **判断异常原因是否被屏蔽**：检查 `cfx_⟨cfxname⟩_<mode>_excp_cause_mask` 对应位，若为1则该异常原因被屏蔽
-    - 如果异常原因被屏蔽，则忽略此次异常
-    - 同步异常若被屏蔽，则引发该异常的指令无法被正确执行，其行为等价于空操作（no-op），将导致软件逻辑不可预测，需审慎配置异常掩码
+    - 同步异常中仅 FPEXCP 可被屏蔽——被屏蔽时目的寄存器已按 IEEE 754 写入正常结果，只需设置 `cfx_⟨cfxname⟩_pending` 对应位（与异步中断一致），后续 mask 解除时触发。其余同步异常均为不可屏蔽，不存在此路径
     - 异步中断若被屏蔽，则处于待处理状态（pending），并将对应位置1到 `cfx_⟨cfxname⟩_pending` 寄存器中（OR语义，不影响其他pending位）。软件可通过写0清除对应pending位。
 6. **更新陷入计数**：根据异常类型递增 `cfx_⟨cfxname⟩_trap_num`（trap 指令）或 `cfx_⟨cfxname⟩_excp_num`（其他异常）
 7. **保存现场**：`cfx_⟨cfxname⟩_excp_prev_run_mode` 记录异常前的运行模式，`cfx_⟨cfxname⟩_excp_prev_cfx_mask` 保存异常前的核芯功能扩展掩码
@@ -773,9 +772,9 @@ if (cfx_⟨cfxname⟩_excp_cause_nonmaskable & cause) == 0:
         return
 
     // 5. 判断异常原因是否被屏蔽
+    //    同步异常中仅 FPEXCP 可被屏蔽，被屏蔽时目的寄存器已写入正常结果
     if (cfx_⟨cfxname⟩_<mode>_excp_cause_mask & cause) != 0:
-        if sync:  instruction ← nop
-        else:     cfx_⟨cfxname⟩_pending ← cfx_⟨cfxname⟩_pending | cause
+        cfx_⟨cfxname⟩_pending ← cfx_⟨cfxname⟩_pending | cause   // 同步可屏蔽或异步：设置 pending
         return
 
 // 6. 更新陷入计数

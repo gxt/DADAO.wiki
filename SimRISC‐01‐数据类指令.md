@@ -135,7 +135,7 @@ add     rdha, rdhb, rdhc, rdhd
 sub     rdha, rdhb, rdhc, rdhd
 ```
 
-当`rdha`为`rd0`寄存器时，由于`rd0`只读，意味着丢弃溢出的数据值。
+`rdha` 和 `rdhb` 均可为 `rd0`（丢弃对应部分的结果），但不能**同时**为 `rd0`，也不能为同一非 `rd0` 寄存器。违反上述任一规则触发 ILLI 异常。
 
 ### 自增自减
 
@@ -183,7 +183,7 @@ divu rdha, rdhb, rdhc, rdhd
 divs rdha, rdhb, rdhc, rdhd
 ```
 
-特例：乘法指令中，如果rdha为rd0寄存器时，由于rd0只读，意味着丢弃高64位的数据。
+`rdha` 和 `rdhb` 均可为 `rd0`（丢弃对应部分的结果），但不能**同时**为 `rd0`，也不能为同一非 `rd0` 寄存器。违反上述任一规则触发 ILLI 异常。
 
 ## 逻辑运算类指令
 

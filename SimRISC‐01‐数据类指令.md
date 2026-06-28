@@ -185,6 +185,14 @@ divs rdha, rdhb, rdhc, rdhd
 
 `rdha` 和 `rdhb` 均可为 `rd0`（丢弃对应部分的结果），但不能**同时**为 `rd0`，也不能为同一非 `rd0` 寄存器。违反上述任一规则触发 ILLI 异常。
 
+除法指令附加规则：
+
+- **除数为零**：触发 ILLI 异常。
+- **截断方向**：`divs` 采用 truncate-toward-zero（C99 标准），余数符号 = 被除数符号，即 `remainder = dividend − trunc(dividend / divisor) × divisor`。
+- **溢出**：`divs` 中 INT64_MIN ÷ −1 触发 ILLI 异常（唯一溢出情况，结果超出 int64_t 范围）。`divu` 不存在溢出。
+- **fault 时寄存器**：精确异常，`rdha`/`rdhb` 未写入（无副作用）。
+- **操作数重叠**：rrrr 格式先读全部源操作数（`rdhc`/`rdhd`）再写结果（`rdha`/`rdhb`），源值在覆盖前已捕获，行为确定。
+
 ## 逻辑运算类指令
 
 ### Logic operators：逻辑运算

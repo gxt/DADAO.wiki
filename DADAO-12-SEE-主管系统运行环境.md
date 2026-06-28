@@ -345,6 +345,7 @@ H-mode 寄存器（cg=3）定义见 HEE 文档 §1。
 | 4 | 2 | cfx trap num | cfx_⟨cfxname⟩_trap_num | 0 | HW | trap指令陷入该核芯功能扩展的次数 |
 | 4 | 3 | cfx excp num | cfx_⟨cfxname⟩_excp_num | 0 | HW | 非trap指令陷入该核芯功能扩展的次数 |
 | 4 | 4 | cfx escape num | cfx_⟨cfxname⟩_escape_num | 0 | HW | escape退出该核芯功能扩展的次数 |
+| 4 | 5 | — | — | — | — | 保留 |
 | 4 | 6 | cfx scratch regs num | cfx_⟨cfxname⟩_scratch_regs_num | — | RO | 暂存寄存器数量，至少2，最多64 |
 
 ### cg5 - 异常现场寄存器

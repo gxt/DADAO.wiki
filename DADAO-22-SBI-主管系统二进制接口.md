@@ -225,17 +225,34 @@ cfx_ptw_get_ptbr_table:
 
 cfx_ptw_set_ptbr_perm:
     ; rd16 = mode（0=U/1=J/2=S/3=H）, rd17 = perm（64 位权限位图）
-    ; TODO: 根据 mode 配置 cfx_ptw_user/jail/supv/hypv_perm 寄存器
+    ; 通过跳转表将 rd17 写入对应 mode 的 cfx_ptw_*_perm 寄存器
+    shlu    rd16, rd16, 2                          ; mode × 4（跳转表偏移）
+    setrd   rd3, cfx_ptw_perm_table
+    add     rd3, rd3, rd16
+    jump    rb0, rd3, 0
+cfx_ptw_perm_table:
+    cfx2rc  cfx_ptw_user_perm, rd17               ; U-mode (0)
+    escape cfx_ptw, 1
+    cfx2rc  cfx_ptw_jail_perm, rd17               ; J-mode (1)
+    escape cfx_ptw, 1
+    cfx2rc  cfx_ptw_supv_perm, rd17               ; S-mode (2)
+    escape cfx_ptw, 1
+    cfx2rc  cfx_ptw_hypv_perm, rd17               ; H-mode (3)
     escape cfx_ptw, 1
 
 cfx_ptw_enable_ptbr:
     ; rd16 = mask（64 位使能位图）
-    ; TODO: 写入 cfx_ptw_ptbr_enable 寄存器
+    cfx2rc  cfx_ptw_ptbr_enable, rd16
     escape cfx_ptw, 1
 
 cfx_ptw_set_pte:
     ; rd16 = ptbr_code, rd17 = level（1=L1, 2=L2）, rb16 = va, rd18 = pte
-    ; TODO: 根据 ptbr/level/va 定位 PTE，写入 pte，若有 TLB 则同步 invalid
+    ; 算法步骤：
+    ; 1. 读取 cfx_ptw_ptbr[ptbr_code] 获得页表基地址
+    ; 2. level=1: offset = VA[41:29]×8; level=2: offset = VA[28:16]×8
+    ; 3. 用 ld 指令从页表地址+offset 读取/写入 PTE 所在的 8 字节
+    ; 4. 若对应 TLB 集合已 enable，需 invalid 对应 VA 的 TLB 条目
+    ; TODO: PTBR 动态索引 + phymem 地址计算
     escape cfx_ptw, 1
 
 cfx_ptw_handle_fault:
@@ -245,12 +262,34 @@ cfx_ptw_handle_fault:
 
 cfx_ptw_set_pthi:
     ; rd16 = idx, rb16 = pthi（PA[63:48] 用于页表步进）
-    ; TODO: 写入 cfx_ptw_pthi[idx]
+    ; 跳转表动态索引写入 cfx_ptw_pthi[idx]（cg=10, rc=0-63）
+    shlu    rd16, rd16, 3
+    setrd   rd3, cfx_ptw_set_pthi_table
+    add     rd3, rd3, rd16
+    jump    rb0, rd3, 0
+cfx_ptw_set_pthi_table:
+    cfx2rc  cfx_ptw, 10, 0,  rb16 ; pthi[0]
+    escape cfx_ptw, 1
+    cfx2rc  cfx_ptw, 10, 1,  rb16 ; pthi[1]
+    escape cfx_ptw, 1
+    ; ... 共 64 路 ...
+    cfx2rc  cfx_ptw, 10, 63, rb16 ; pthi[63]
     escape cfx_ptw, 1
 
 cfx_ptw_set_pahi:
     ; rd16 = idx, rb16 = pahi（PA[63:48] 用于最终转换结果）
-    ; TODO: 写入 cfx_ptw_pahi[idx]
+    ; 跳转表动态索引写入 cfx_ptw_pahi[idx]（cg=11, rc=0-63）
+    shlu    rd16, rd16, 3
+    setrd   rd3, cfx_ptw_set_pahi_table
+    add     rd3, rd3, rd16
+    jump    rb0, rd3, 0
+cfx_ptw_set_pahi_table:
+    cfx2rc  cfx_ptw, 11, 0,  rb16 ; pahi[0]
+    escape cfx_ptw, 1
+    cfx2rc  cfx_ptw, 11, 1,  rb16 ; pahi[1]
+    escape cfx_ptw, 1
+    ; ... 共 64 路 ...
+    cfx2rc  cfx_ptw, 11, 63, rb16 ; pahi[63]
     escape cfx_ptw, 1
 ```
 

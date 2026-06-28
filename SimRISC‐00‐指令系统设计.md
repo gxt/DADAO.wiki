@@ -145,7 +145,7 @@ SimRISC 0.4版本的指令opcode布局如下。空白单元格表示 reserved（
 | 001-xxx   |           |           |           |           |           |           |           |               |
 | 010-xxx   |           |           |           |           |           |           |           |               |
 | 011-xxx   |           |           |           |           |           |           |           |               |
-| 100-xxx   | lro_nn    | lro_nr    | lro_an    | lro_ar    |           |           |           |               |
-| 101-xxx   | sco_nn    | sco_nr    | sco_an    | sco_ar    |           |           |           |               |
+| 100-xxx   | lro_nn-orrr| lro_nr-orrr| lro_an-orrr| lro_ar-orrr|           |           |           |               |
+| 101-xxx   | sco_nn-orrr| sco_nr-orrr| sco_an-orrr| sco_ar-orrr|           |           |           |               |
 | 110-xxx   |           |           |           |           |           |           |           |               |
 | 111-xxx   |           |           |           |           |           |           |           |               |

@@ -22,7 +22,7 @@ stmo   rfha, rbhb, rdhc, immu6
 
 限制如下：
 
-- `immu6`不能为`0`
+- `immu6` = 0 时触发 ILLI 异常
 
 ## 寄存器组之间块赋值
 
@@ -40,7 +40,7 @@ immu6为立即数，存在hd位域中，用来指定寄存器的个数，有效�
 
 限制如下：
 
-- `immu6`不能为`0`
+- `immu6` = 0 时触发 ILLI 异常
 
 ## 立即数常数赋值：Immediate constant
 
@@ -86,7 +86,7 @@ uo2fo   rdhb, rfhc, immu6
 
 限制如下：
 
-- `immu6`不能为`0`
+- `immu6` = 0 时触发 ILLI 异常
 
 ## 浮点运算指令
 

@@ -807,12 +807,26 @@ inner_inst_pointer           <= cfx_⟨cfxname⟩_<mode>_excp_vector
 
 通过 `escape` 指令完成异常退出。`escape` 指令编码中指定了核芯功能扩展编号 `cfxcode`。下面的步骤和伪代码描述 `escape` 指令的硬件语义：
 
+0. **检查 escape cfx mask**：若目标 cfxcode 非自身，检查 `cfx_⟨cfxname⟩_<mode>_escape_cfx_mask` 第 cfxcode 位。若为 1，触发 ILLI 异常（escape 被禁止）
 1. **恢复核芯功能扩展掩码**：根据 `cfx_⟨cfxname⟩_excp_prev_cfx_mask` 寄存器的值恢复核芯功能扩展掩码
 2. **恢复运行模式**：依据 `cfx_⟨cfxname⟩_excp_prev_run_mode` 还原为异常发生前的运行模式
 3. **更新退出计数**：`cfx_⟨cfxname⟩_escape_num` 递增 1
 4. **计算返回地址并跳转**：根据 `cfx_⟨cfxname⟩_excp_cause_ip` 寄存器的地址和 `escape` 指令的 `imms18`（指令字偏移）作为偏移值，计算出返回地址并跳转
 
 ```
+// 0. 检查 escape cfx mask（自身 cfxcode 不检查）
+if cfxcode != inner_cfx_code:
+    if (cfx_⟨cfxname⟩_<mode>_escape_cfx_mask & (1 << cfxcode)) != 0:
+        cause      <= ILLI                          // escape 被禁止 → ILLI
+        ; 重定向到当前模式 monitor
+        case inner_run_mode of
+            U-mode: temp_cfx_code <= 0
+            J-mode: temp_cfx_code <= 1
+            S-mode: temp_cfx_code <= 2
+            H-mode: temp_cfx_code <= 3
+        ; 跳转至异常进入流程步骤 2
+        goto check_nonmaskable
+
 // 1. 恢复核芯功能扩展掩码
 inner_cfx_mask               <= cfx_⟨cfxname⟩_excp_prev_cfx_mask
 // 2. 恢复运行模式

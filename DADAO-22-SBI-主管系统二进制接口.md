@@ -247,12 +247,7 @@ cfx_ptw_enable_ptbr:
 
 cfx_ptw_set_pte:
     ; rd16 = ptbr_code, rd17 = level（1=L1, 2=L2）, rb16 = va, rd18 = pte
-    ; 算法步骤：
-    ; 1. 读取 cfx_ptw_ptbr[ptbr_code] 获得页表基地址
-    ; 2. level=1: offset = VA[41:29]×8; level=2: offset = VA[28:16]×8
-    ; 3. 用 ld 指令从页表地址+offset 读取/写入 PTE 所在的 8 字节
-    ; 4. 若对应 TLB 集合已 enable，需 invalid 对应 VA 的 TLB 条目
-    ; TODO: PTBR 动态索引 + phymem 地址计算
+    ; TODO: 读取 PTBR[ptbr_code]，按 level 计算 PTE 偏移，通过 OS 映射的虚拟地址写 PTE
     escape cfx_ptw, 1
 
 cfx_ptw_handle_fault:

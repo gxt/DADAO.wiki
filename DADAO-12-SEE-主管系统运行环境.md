@@ -707,7 +707,7 @@ if instruction ∈ {TRAP, ESCAPE, CFXLD, CFXST, CFX2RD, CFX2RC}:
             J-mode: temp_cfx_code <= 1
             S-mode: temp_cfx_code <= 2
             H-mode: temp_cfx_code <= 3
-    elif cfx_⟨cfxname⟩_<mode>_<instr>_cfx_mask & (1 << cfxcode):
+    elif cfxcode != inner_cfx_code and cfx_⟨cfxname⟩_<mode>_<instr>_cfx_mask & (1 << cfxcode):
         cause      <= ILLI
         ; 指令类型 cfx mask 禁止 → ILLI，重定向到当前模式 monitor
         case inner_run_mode of

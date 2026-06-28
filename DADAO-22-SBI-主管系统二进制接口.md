@@ -226,7 +226,7 @@ cfx_ptw_get_ptbr_table:
 cfx_ptw_set_ptbr_perm:
     ; rd16 = mode（0=U/1=J/2=S/3=H）, rd17 = perm（64 位权限位图）
     ; 通过跳转表将 rd17 写入对应 mode 的 cfx_ptw_*_perm 寄存器
-    shlu    rd16, rd16, 2                          ; mode × 4（跳转表偏移）
+    shlu    rd16, rd16, 3                          ; mode × 8（跳转表偏移，每路 2 条指令）
     setrd   rd3, cfx_ptw_perm_table
     add     rd3, rd3, rd16
     jump    rb0, rd3, 0

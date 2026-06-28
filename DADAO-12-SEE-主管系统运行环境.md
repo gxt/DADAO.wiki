@@ -620,6 +620,10 @@ UART寄存器的读写操作通过 `cfx2rd`/`cfx2rc` 指令完成。若寄存器
 
 > **重要**：异常原因编码（`excp cause id`，即 `1 << n` 中的位索引 `n`）在各核芯功能扩展间 **独立编址**，不存在跨 cfx 冲突。例如 `1<<8` 在 cfx_umon 中为 ILLI，在 cfx_ptw 中为 NUPERM，在 cfx_hart 中为 IPI——它们属于不同 cfx 的异常表，互不干扰。每个 cfx 的异常原因编码空间为 0-63，硬件通过 cfxcode 区分目标。
 
+> **精确异常**：所有同步异常和异步中断均为精确异常——PC 指向触发指令（同步）或下一条指令边界（异步），指令未完成，目标寄存器/内存/RA 未更新（无副作用）。页表步进异常（GPTRAP/SPTRAP/PFTRAP/NxPERM）同为精确——访存未执行。FPEXCP 被屏蔽时不触发异常，结果寄存器按 IEEE 754 标准写入默认值；未被屏蔽时与其他同步异常一致，硬件保证无副作用。
+>
+> **系统控制例外**：POWEROFF/HARD_RESET/SOFT_RESET 为系统控制动作，不适用一般异常处理的 PC/寄存器保存语义。
+
 trap 指令可以在任意运行模式下执行，陷入到任意已定义核芯功能扩展中。若 cfxcode 为 reserved 核芯功能扩展（7-14、19-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 user/jail 直接进入 hmon 到 power 之间的核芯功能扩展，则需要在这些核芯功能扩展的 TRAP 处理中，检查 `cfx_⟨cfxname⟩_excp_prev_run_mode`，如果异常前的运行模式为 user/jail，则可按非法指令进行处理。
 
 escape/cfxld/cfxst/cfx2rd/cfx2rc 指令同理：若 cfxcode 为 reserved 核芯功能扩展，均触发 ILLI 异常。

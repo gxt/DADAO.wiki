@@ -446,7 +446,7 @@ cg8-cg63 为专有寄存器设计，不同的核芯功能扩展设计规范不�
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
 | 8 | 0 | tlb exist | cfx_tlb_exist | — | RO | 硬件设置，指示对应VA空间是否有TLB |
-| 8 | 8 | tlb enable | cfx_tlb_enable | 同 tlb_exist | RW | 软件配置，0=关闭，1=开启 |
+| 8 | 8 | tlb enable | cfx_tlb_enable | 同 tlb_exist | RW | 软件配置，0=关闭，1=开启。复位后每一位等于对应 tlb_exist 位的值（即已存在 TLB 的集合默认开启） |
 | 12 | 0 | tlb control | cfx_tlb_control | 0 | WO | bit0=invalid all；bit1=invalid by addr range |
 | 12 | 1 | — | — | — | — | 保留 |
 | 12 | 2 | tlb addr start | cfx_tlb_addr_start | 0 | RW | TLB操作的起始虚拟地址 |
@@ -480,7 +480,7 @@ TLB 产生的上述异常是 cfx_ptw 异常原因的子集。TLB handler 应通�
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
 | 8 | 0 | cache exist | cfx_cache_exist | — | RO | 硬件设置，指示对应VA空间是否有cache |
-| 8 | 8 | cache enable | cfx_cache_enable | 同 cache_exist | RW | 软件配置，0=关闭，1=开启 |
+| 8 | 8 | cache enable | cfx_cache_enable | 同 cache_exist | RW | 软件配置，0=关闭，1=开启。复位后每一位等于对应 cache_exist 位的值（即已存在 I/D-Cache 的集合默认开启） |
 | 8 | 9 | cache ctrl | cfx_cache_ctrl | 0 | WO | bit0=invalid icache；bit1=invalid dcache；bit2=flush dcache |
 
 **异常原因表**

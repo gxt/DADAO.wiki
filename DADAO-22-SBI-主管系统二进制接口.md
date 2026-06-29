@@ -194,18 +194,18 @@ cfx_ptw_trap_dispatch:
 cfx_ptw_set_ptbr:
     ; rd16 = idx, rb16 = base（页表基地址高 48 位，低 16 位强制为 0）
     ; 调用前须已通过 cfx2rc 写入 cfx_ptw_pthi[idx] 和 cfx_ptw_pahi[idx]
-    ; 采用跳转表实现动态索引（64 路 × 8 字节）
+    setrd   rd17, rb16                              ; rb→rd 中转（cfx2rc 源操作数须为 rd）
     shlu    rd16, rd16, 3                          ; idx × 8（每路 2 条指令 = 8 字节）
     setrd   rd3, cfx_ptw_ptbr_table
     add     rd3, rd3, rd16
     jump    rb0, rd3, 0
 cfx_ptw_ptbr_table:
-    cfx2rc  cfx_ptw, 9, 0,  rb16 ; PTBR[0]
+    cfx2rc  cfx_ptw, 9, 0,  rd17 ; PTBR[0]
     escape cfx_ptw, 1
-    cfx2rc  cfx_ptw, 9, 1,  rb16 ; PTBR[1]
+    cfx2rc  cfx_ptw, 9, 1,  rd17 ; PTBR[1]
     escape cfx_ptw, 1
     ; ... 共 64 路，rc 0-63 ...
-    cfx2rc  cfx_ptw, 9, 63, rb16 ; PTBR[63]
+    cfx2rc  cfx_ptw, 9, 63, rd17 ; PTBR[63]
     escape cfx_ptw, 1
 
 cfx_ptw_get_ptbr:
@@ -257,34 +257,34 @@ cfx_ptw_handle_fault:
 
 cfx_ptw_set_pthi:
     ; rd16 = idx, rb16 = pthi（PA[63:48] 用于页表步进）
-    ; 跳转表动态索引写入 cfx_ptw_pthi[idx]（cg=10, rc=0-63）
+    setrd   rd17, rb16                              ; rb→rd 中转
     shlu    rd16, rd16, 3
     setrd   rd3, cfx_ptw_set_pthi_table
     add     rd3, rd3, rd16
     jump    rb0, rd3, 0
 cfx_ptw_set_pthi_table:
-    cfx2rc  cfx_ptw, 10, 0,  rb16 ; pthi[0]
+    cfx2rc  cfx_ptw, 10, 0,  rd17 ; pthi[0]
     escape cfx_ptw, 1
-    cfx2rc  cfx_ptw, 10, 1,  rb16 ; pthi[1]
+    cfx2rc  cfx_ptw, 10, 1,  rd17 ; pthi[1]
     escape cfx_ptw, 1
     ; ... 共 64 路 ...
-    cfx2rc  cfx_ptw, 10, 63, rb16 ; pthi[63]
+    cfx2rc  cfx_ptw, 10, 63, rd17 ; pthi[63]
     escape cfx_ptw, 1
 
 cfx_ptw_set_pahi:
     ; rd16 = idx, rb16 = pahi（PA[63:48] 用于最终转换结果）
-    ; 跳转表动态索引写入 cfx_ptw_pahi[idx]（cg=11, rc=0-63）
+    setrd   rd17, rb16                              ; rb→rd 中转
     shlu    rd16, rd16, 3
     setrd   rd3, cfx_ptw_set_pahi_table
     add     rd3, rd3, rd16
     jump    rb0, rd3, 0
 cfx_ptw_set_pahi_table:
-    cfx2rc  cfx_ptw, 11, 0,  rb16 ; pahi[0]
+    cfx2rc  cfx_ptw, 11, 0,  rd17 ; pahi[0]
     escape cfx_ptw, 1
-    cfx2rc  cfx_ptw, 11, 1,  rb16 ; pahi[1]
+    cfx2rc  cfx_ptw, 11, 1,  rd17 ; pahi[1]
     escape cfx_ptw, 1
     ; ... 共 64 路 ...
-    cfx2rc  cfx_ptw, 11, 63, rb16 ; pahi[63]
+    cfx2rc  cfx_ptw, 11, 63, rd17 ; pahi[63]
     escape cfx_ptw, 1
 ```
 

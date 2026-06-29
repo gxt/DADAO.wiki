@@ -343,9 +343,9 @@ H-mode 寄存器（cg=3）定义见 HEE 文档 §1。
 | 4 | 0 | cfx cfx_id | cfx_⟨cfxname⟩_cfx_id | — | RO | 核芯功能扩展标识符 |
 | 4 | 1 | cfx version | cfx_⟨cfxname⟩_version | — | RO | 版本号 |
 | 4 | 2 | cfx trap num | cfx_⟨cfxname⟩_trap_num | 0 | HW | trap指令陷入该核芯功能扩展的次数 |
-| 4 | 3 | cfx excp num | cfx_⟨cfxname⟩_excp_num | 0 | HW | 非trap指令陷入该核芯功能扩展的次数 |
-| 4 | 4 | cfx escape num | cfx_⟨cfxname⟩_escape_num | 0 | HW | escape退出该核芯功能扩展的次数 |
-| 4 | 5 | — | — | — | — | 保留 |
+| 4 | 3 | cfx excp sync num | cfx_⟨cfxname⟩_excp_sync_num | 0 | HW | 除trap外同步异常陷入该核芯功能扩展的次数 |
+| 4 | 4 | cfx excp async num | cfx_⟨cfxname⟩_excp_async_num | 0 | HW | 异步中断陷入该核芯功能扩展的次数 |
+| 4 | 5 | cfx escape num | cfx_⟨cfxname⟩_escape_num | 0 | HW | escape退出该核芯功能扩展的次数 |
 | 4 | 6 | cfx scratch regs num | cfx_⟨cfxname⟩_scratch_regs_num | — | RO | 暂存寄存器数量，至少2，最多64 |
 
 ### cg5 - 异常现场寄存器
@@ -658,7 +658,7 @@ trap 指令可以在任意运行模式下执行，陷入到任意已定义核芯
 
 escape/cfxld/cfxst/cfx2rd/cfx2rc 指令同理：若 cfxcode 为 reserved 核芯功能扩展，均触发 ILLI 异常。
 
-escape 指令的第一个参数会指定 cfxcode，通常该参数应该和当前的核芯功能扩展编号相同，但是硬件实现并不检查其一致性，因此可以采用不同的核芯功能扩展编号，从而可以跳过多层核芯功能扩展的调用，直接跳到需要返回的指令指针。可以通过检查 `cfx_⟨cfxname⟩_trap_num + cfx_⟨cfxname⟩_excp_num` 是否与 `cfx_⟨cfxname⟩_escape_num` 相同，来判断是否有此类现象存在。
+escape 指令的第一个参数会指定 cfxcode，通常该参数应该和当前的核芯功能扩展编号相同，但是硬件实现并不检查其一致性，因此可以采用不同的核芯功能扩展编号，从而可以跳过多层核芯功能扩展的调用，直接跳到需要返回的指令指针。可以通过检查 `cfx_⟨cfxname⟩_trap_num + cfx_⟨cfxname⟩_excp_sync_num + cfx_⟨cfxname⟩_excp_async_num` 是否与 `cfx_⟨cfxname⟩_escape_num` 相同，来判断是否有此类现象存在。
 
 > **跨 cfx escape 的安全约束**：escape 指定非当前 cfxcode 时，硬件不保存跳过的中间 cfx 现场。`excp_prev_run_mode` 和 `excp_prev_cfx_mask` 恢复的是**最初 trap 进入当前调用链时的值**（非最近一次 trap 的）。调用链 A→B→C 中，若 B 中使用 `escape cfx_A, N`，硬件直接恢复到 A 的 prev 现场，B 的现场（excp_prev_*/excp_cause_*）被静默丢弃。软件必须保证被跳过的 cfx 不再需要返回（即 B 的调用链已终结，B 不会再次被 escape 回）。
 
@@ -681,7 +681,7 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
 5. **判断异常原因是否被屏蔽**：检查 `cfx_⟨cfxname⟩_<mode>_excp_cause_mask` 对应位，若为1则该异常原因被屏蔽
     - 同步异常中仅 FPEXCP 可被屏蔽——被屏蔽时目的寄存器已按 IEEE 754 写入正常结果，只需设置 `cfx_⟨cfxname⟩_pending` 对应位（与异步中断一致），后续 mask 解除时触发。其余同步异常均为不可屏蔽，不存在此路径
     - 异步中断若被屏蔽，则处于待处理状态（pending），并将对应位置1到 `cfx_⟨cfxname⟩_pending` 寄存器中（OR语义，不影响其他pending位）。软件可通过写0清除对应pending位。
-6. **更新陷入计数**：根据异常类型递增 `cfx_⟨cfxname⟩_trap_num`（trap 指令）或 `cfx_⟨cfxname⟩_excp_num`（其他异常）
+6. **更新陷入计数**：根据异常类型递增 `cfx_⟨cfxname⟩_trap_num`（trap 指令）、`cfx_⟨cfxname⟩_excp_sync_num`（同步异常）或 `cfx_⟨cfxname⟩_excp_async_num`（异步中断）
 7. **保存现场**：`cfx_⟨cfxname⟩_excp_prev_run_mode` 记录异常前的运行模式，`cfx_⟨cfxname⟩_excp_prev_cfx_mask` 保存异常前的核芯功能扩展掩码
 8. **模式切换**：将运行模式和核芯功能扩展掩码改为 `cfx_⟨cfxname⟩_<mode>_switch_run_mode` 和 `cfx_⟨cfxname⟩_<mode>_switch_cfx_mask` 寄存器的值
 9. **保存异常信息**：
@@ -783,9 +783,11 @@ if (cfx_⟨cfxname⟩_excp_cause_nonmaskable & cause) == 0:
 
 // 6. 更新陷入计数
 if cause == CFXTRAP:
-    cfx_⟨cfxname⟩_trap_num      <= cfx_⟨cfxname⟩_trap_num + 1
+    cfx_⟨cfxname⟩_trap_num        <= cfx_⟨cfxname⟩_trap_num + 1
+elif async:
+    cfx_⟨cfxname⟩_excp_async_num  <= cfx_⟨cfxname⟩_excp_async_num + 1
 else:
-    cfx_⟨cfxname⟩_excp_num      <= cfx_⟨cfxname⟩_excp_num + 1
+    cfx_⟨cfxname⟩_excp_sync_num   <= cfx_⟨cfxname⟩_excp_sync_num + 1
 
 // 7. 保存现场
 cfx_⟨cfxname⟩_excp_prev_run_mode  <= inner_run_mode

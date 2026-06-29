@@ -197,7 +197,7 @@ cfx_ptw_set_ptbr:
     setrd   rd17, rb16                              ; rb→rd 中转（cfx2rc 源操作数须为 rd）
     shlu    rd16, rd16, 3                          ; idx × 8（每路 2 条指令 = 8 字节）
     setrd   rd3, cfx_ptw_ptbr_table
-    add     rd3, rd3, rd16
+    add     rd0, rd3, rd3, rd16
     jump    rb0, rd3, 0
 cfx_ptw_ptbr_table:
     cfx2rc  cfx_ptw, 9, 0,  rd17 ; PTBR[0]
@@ -212,7 +212,7 @@ cfx_ptw_get_ptbr:
     ; rd16 = idx，返回 rd31 = base
     shlu    rd16, rd16, 3
     setrd   rd3, cfx_ptw_get_ptbr_table
-    add     rd3, rd3, rd16
+    add     rd0, rd3, rd3, rd16
     jump    rb0, rd3, 0
 cfx_ptw_get_ptbr_table:
     cfx2rd  cfx_ptw, 9, 0,  rd31 ; PTBR[0]
@@ -228,7 +228,7 @@ cfx_ptw_set_ptbr_perm:
     ; 通过跳转表将 rd17 写入对应 mode 的 cfx_ptw_*_perm 寄存器
     shlu    rd16, rd16, 3                          ; mode × 8（跳转表偏移，每路 2 条指令）
     setrd   rd3, cfx_ptw_perm_table
-    add     rd3, rd3, rd16
+    add     rd0, rd3, rd3, rd16
     jump    rb0, rd3, 0
 cfx_ptw_perm_table:
     cfx2rc  cfx_ptw_user_perm, rd17               ; U-mode (0)
@@ -260,7 +260,7 @@ cfx_ptw_set_pthi:
     setrd   rd17, rb16                              ; rb→rd 中转
     shlu    rd16, rd16, 3
     setrd   rd3, cfx_ptw_set_pthi_table
-    add     rd3, rd3, rd16
+    add     rd0, rd3, rd3, rd16
     jump    rb0, rd3, 0
 cfx_ptw_set_pthi_table:
     cfx2rc  cfx_ptw, 10, 0,  rd17 ; pthi[0]
@@ -276,7 +276,7 @@ cfx_ptw_set_pahi:
     setrd   rd17, rb16                              ; rb→rd 中转
     shlu    rd16, rd16, 3
     setrd   rd3, cfx_ptw_set_pahi_table
-    add     rd3, rd3, rd16
+    add     rd0, rd3, rd3, rd16
     jump    rb0, rd3, 0
 cfx_ptw_set_pahi_table:
     cfx2rc  cfx_ptw, 11, 0,  rd17 ; pahi[0]
@@ -447,7 +447,7 @@ cfx_phymem 为存储器管理部件，S-mode 可查询 hypv 固件设置的物�
 | 1 | SBI_PHYMEM_GET_PM_START | rd16 = idx | rd31 = start | 查询第 idx 个 PM 区域的起始地址 |
 | 2 | SBI_PHYMEM_GET_PM_SIZE | rd16 = idx | rd31 = size | 查询第 idx 个 PM 区域的大小 |
 | 3 | SBI_PHYMEM_GET_PM_ATTR | rd16 = idx | rd31 = attr | 查询第 idx 个 PM 区域的属性 |
-| 4 | SBI_PHYMEM_ALLOC_PAGE | rd16 = size_hint | rd31 = ppn | 从 PM 区域分配物理页。成功返回 PPN（物理页号），失败返回 0。由 cfx_ptw 委托调用 |
+| 4 | SBI_PHYMEM_ALLOC_PAGE | rd16 = size_hint | rd31 = ppn | 从 PM 区域分配物理页。成功返回 PPN（物理页号，>=0），失败返回 -1。由 cfx_ptw 委托调用 |
 | 5 | SBI_PHYMEM_FREE_PAGE | rd16 = ppn | — | 释放物理页，由 cfx_ptw 委托调用 |
 
 > 初始化方式与其他 cfx 一致：探测 cfx_phymem 的存在性，设置异常向量并清除 global_cfx_mask 对应位（bit 17）。cfx_phymem 的 PM 区域配置由 hypv 固件在 H-mode 初始化阶段完成（见 HBI §3）。
@@ -479,7 +479,7 @@ cfx_phymem_unknown:
 
 cfx_phymem_get_pm_count:
     cfx2rd  cfx_phymem_exist, rd31
-    popcnt  rd31, rd31, rd31                          ; 统计置 1 的位数 = PM 区域数
+    ; TODO: 遍历 cfx_phymem_exist 位图，统计置 1 的位数 = PM 区域数
     escape cfx_phymem, 1
 
 cfx_phymem_get_pm_start:

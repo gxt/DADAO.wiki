@@ -126,8 +126,8 @@ SimRISC 0.4.1版本的指令opcode布局如下。空白单元格表示 reserved�
 
 |           | xxx-000   | xxx-001   | xxx-010   | xxx-011   | xxx-100   | xxx-101   | xxx-110   | xxx-111       |
 | ---       | ---       | ---       | ---       | ---       | ---       | ---       | ---       | ---           |
-| 000-xxx   | ftcls-orrr | ft2fo-orri |           |           |           |           | ftroot-orri| ftlog-orri   |
-| 001-xxx   | focls-orrr | fo2ft-orri |           |           |           |           | foroot-orri| folog-orri   |
+| 000-xxx   | ftcls-orri | ft2fo-orri |           |           |           |           | ftroot-orri| ftlog-orri   |
+| 001-xxx   | focls-orri | fo2ft-orri |           |           |           |           | foroot-orri| folog-orri   |
 | 010-xxx   | ftadd-orrr | ftsub-orrr | ftmul-orrr | ftdiv-orrr | ftrem-orrr | ftsclb-orrr| ftsgnn-orrr| ftsgnj-orrr  |
 | 011-xxx   | foadd-orrr | fosub-orrr | fomul-orrr | fodiv-orrr | forem-orrr | fosclb-orrr| fosgnn-orrr| fosgnj-orrr  |
 | 100-xxx   | ftqcmp-orrr| ftscmp-orrr|           |           |           |           |           |               |

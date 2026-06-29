@@ -377,9 +377,9 @@ H-mode 寄存器（cg=3）定义见 HEE 文档 §1。
 
 每个核芯功能扩展可根据自身需求实现零个或多个内部存储块（SRAM），用于 cfxld/cfxst 指令在内存与核芯功能扩展内部之间的批量数据传输。
 
-- 内部存储块的数量与每块大小由各核芯功能扩展的硬件实现决定，与暂存寄存器（cg6）无关联。
-- 内部存储块可映射为核内地址空间；对cfx的内部存储块进行非法访问时，例如访问不存在的地址，或试图写只读的区域，会触发对应核芯功能扩展的 CFXMEM 异常。
-- 每块为一段连续的字节可寻址空间，大小按 64 字节对齐。
+- 内部存储块的数量与每块大小由各核芯功能扩展的硬件实现决定，每块为一段连续的字节可寻址空间。
+- 内部存储块可映射为核内地址空间；核内地址空间也可通过内部存储块机制进行访问；具体方式由各核芯功能扩展自行定义。
+- 对cfx的内部存储块进行非法访问时，例如访问不存在的地址，或试图写只读的区域，会触发对应核芯功能扩展的 CFXMEM 异常。
 - cfxld/cfxst 通过 cfx_⟨cfxname⟩_sram_block_sel 选择目标块，通过 cfx_⟨cfxname⟩_sram_addr 指定块内传输起始偏移。
 
 每个核芯功能扩展都有以下内部存储控制寄存器（cg=7）：
@@ -387,7 +387,7 @@ H-mode 寄存器（cg=3）定义见 HEE 文档 §1。
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
 | 7 | 0 | cfx sram block select | cfx_⟨cfxname⟩_sram_block_sel | 0 | RW | cfxld/cfxst 的目标内部存储块编号 |
-| 7 | 1 | cfx sram address | cfx_⟨cfxname⟩_sram_addr | 0 | RW | 块内字节偏移（64字节对齐） |
+| 7 | 1 | cfx sram address | cfx_⟨cfxname⟩_sram_addr | 0 | RW | 块内字节偏移 |
 
 ## 4. 专有寄存器设计规范
 
@@ -670,8 +670,12 @@ escape 指令的第一个参数会指定 cfxcode，通常该参数应该和当�
 X-mode（任意运行模式）下发生异常时，硬件自动执行以下操作序列：
 
 1. **确定核芯功能扩展**：
-   - Trap/escape/cfxld/cfxst/cfx2rd/cfx2rc 指令触发的异常：根据指令的 cfxcode 参数作为目标核芯功能扩展；若 cfxcode 为 reserved 核芯功能扩展（7-14、19-61），则触发 ILLI 异常，进入当前运行模式 monitor；若 cfxcode 合法但指令类型 cfx mask（`cfx_⟨cfxname⟩_<mode>_<instr>_cfx_mask`）禁止该 cfxcode，同样触发 ILLI 异常
-   - 其它指令执行触发的同步异常：根据发生异常前的运行模式（U-mode/J-mode/S-mode/H-mode）分别判断进入 cfx_umon/cfx_jmon/cfx_smon/cfx_hmon 核芯功能扩展
+   - 特权指令：
+     - trap/cfx2rd/cfx2rc 按 cfxcode 路由；
+     - cfxld/cfxst 访问 cfx 内部存储块，仅触发 CFXMEM，按 cfxcode 路由
+     - 若 cfxcode 为 reserved（7-14、19-61），触发 ILLI 进入当前 monitor；若 cfxcode 合法但指令 cfx mask 禁止，同样触发 ILLI
+   - 其它指令执行触发的 ILLI/UNDI/RASOF/RASUP/FEXCP/IALIGN/MALIGN 异常：
+     - 根据发生异常前的运行模式（U-mode/J-mode/S-mode/H-mode）分别判断进入 cfx_umon/cfx_jmon/cfx_smon/cfx_hmon 核芯功能扩展
    - 页表步进中产生的异常（PTBR 权限、页缺失等）：判断应进入 cfx_ptw 核芯功能扩展
    - TLB 命中时产生的异常（权限不符、fragment 缺失）：判断应进入 cfx_tlb 核芯功能扩展
    - CFXMEM（核内地址空间非法访问，仅在对应 PTBR 未开启时触发）：根据核内地址高 6 位 bits[47:42] 指定的 cfxcode 作为目标核芯功能扩展
@@ -723,17 +727,8 @@ if instruction ∈ {TRAP, ESCAPE, CFXLD, CFXST, CFX2RD, CFX2RC}:
         ; cause 已由硬件执行阶段确定（CFXREG），此处仅路由
         temp_cfx_code  <= cfxcode
     elif instruction ∈ {CFXLD, CFXST}:
-        ; 根据实际异常原因选择路由目标
-        if cause ∈ {MALIGN} ∪ {DGPTRAP, DSPTRAP, DGPFTRAP, DSPFTRAP, NXPERM, NRPERM, NWPERM}:
-            ; 内存类异常 → 当前模式 monitor
-            case inner_run_mode of
-                U-mode: temp_cfx_code <= 0
-                J-mode: temp_cfx_code <= 1
-                S-mode: temp_cfx_code <= 2
-                H-mode: temp_cfx_code <= 3
-        else:
-            ; CFXREG/CFXMEM 等 → 指令指定的 cfxcode
-            temp_cfx_code  <= cfxcode
+        ; cfxld/cfxst 访问核芯功能扩展内部存储块，仅触发 CFXMEM
+        temp_cfx_code  <= cfxcode
     // ESCAPE（非 reserved）：由异常退出流程处理，不在此处路由
 elif sync:
     case inner_run_mode of
@@ -760,6 +755,7 @@ else:
     temp_cfx_code          <= intr_cfx               // 异步中断 → 硬件固定路由
 
 // 2. 判断是否为不可屏蔽异常
+check_nonmaskable:
 if (cfx_⟨cfxname⟩_excp_cause_nonmaskable & cause) == 0:
 
     // 3. 判断 inner_cfx_mask 是否屏蔽（自身 cfxcode 不检查）
@@ -785,9 +781,9 @@ if (cfx_⟨cfxname⟩_excp_cause_nonmaskable & cause) == 0:
 // 6. 更新陷入计数
 if cause == CFXTRAP:
     cfx_⟨cfxname⟩_trap_num        <= cfx_⟨cfxname⟩_trap_num + 1
-elif async:
+elif not sync:                                    // 异步中断
     cfx_⟨cfxname⟩_excp_async_num  <= cfx_⟨cfxname⟩_excp_async_num + 1
-else:
+else:                                             // 同步异常（非trap）
     cfx_⟨cfxname⟩_excp_sync_num   <= cfx_⟨cfxname⟩_excp_sync_num + 1
 
 // 7. 保存现场

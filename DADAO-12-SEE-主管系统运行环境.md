@@ -649,21 +649,31 @@ UART寄存器的读写操作通过 `cfx2rd`/`cfx2rc` 指令完成。若寄存器
 
 ## 5. 异常进入与异常退出
 
-> **重要**：异常原因编码（`excp cause id`，即 `1 << n` 中的位索引 `n`）在各核芯功能扩展间 **独立编址**，不存在跨 cfx 冲突。例如 `1<<8` 在 cfx_umon 中为 ILLI，在 cfx_ptw 中为 NUPERM，在 cfx_hart 中为 IPI——它们属于不同 cfx 的异常表，互不干扰。每个 cfx 的异常原因编码空间为 0-63，硬件通过 cfxcode 区分目标。
+**重要**：异常原因编码（`excp cause id`，即 `1 << n` 中的位索引 `n`）在各核芯功能扩展间 **独立编址**，不存在跨 cfx 冲突。例如 `1<<8` 在 cfx_umon 中为 ILLI，在 cfx_ptw 中为 NUPERM，在 cfx_hart 中为 IPI——它们属于不同 cfx 的异常表，互不干扰。每个 cfx 的异常原因编码空间为 0-63，硬件通过 cfxcode 区分目标。
 
-> **精确异常**：所有同步异常和异步中断均为精确异常——PC 指向触发指令（同步）或下一条指令边界（异步），指令未完成，目标寄存器/内存/RA 未更新（无副作用）。页表步进异常（GPTRAP/SPTRAP/PFTRAP/NxPERM）同为精确——访存未执行。IALIGN 为精确异常——取指前检测 PC[1:0] ≠ 00，PC 停留在非法地址。FPEXCP 被屏蔽时不触发异常，结果寄存器按 IEEE 754 标准写入默认值；未被屏蔽时与其他同步异常一致，硬件保证无副作用。
->
-> **系统控制例外**：POWEROFF/HARD_RESET/SOFT_RESET 为系统控制动作，不适用一般异常处理的 PC/寄存器保存语义。
+**精确异常**：所有同步异常和异步中断均为精确异常——PC 指向触发指令（同步）或下一条指令边界（异步），指令未完成，目标寄存器/内存/RA 未更新（无副作用）。页表步进异常（GPTRAP/SPTRAP/PFTRAP/NxPERM）同为精确——访存未执行。IALIGN 为精确异常——取指前检测 PC[1:0] ≠ 00，PC 停留在非法地址。FPEXCP 被屏蔽时不触发异常，结果寄存器按 IEEE 754 标准写入默认值；未被屏蔽时与其他同步异常一致，硬件保证无副作用。
 
-trap 指令可以在任意运行模式下执行，陷入到任意已定义核芯功能扩展中。若 cfxcode 为 reserved 核芯功能扩展（7-14、19-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 user/jail 直接进入 hmon 到 power 之间的核芯功能扩展，则需要在这些核芯功能扩展的 TRAP 处理中，检查 `cfx_⟨cfxname⟩_excp_prev_run_mode`，如果异常前的运行模式为 user/jail，则可按非法指令进行处理。
+**中断信号为电平触发**：硬件源持续有效且 mask 开启时，中断在指令边界检查并触发。mask 解除后若 pending 仍置 1，在下一指令边界触发中断。多个 pending 位同时置 1 或不同 cfx 同时产生中断时，低编号 cfxcode 优先。
 
-escape/cfxld/cfxst/cfx2rd/cfx2rc 指令同理：若 cfxcode 为 reserved 核芯功能扩展，均触发 ILLI 异常。
+**系统控制例外**：POWEROFF/HARD_RESET/SOFT_RESET 为系统控制动作，不适用一般异常处理的 PC/寄存器保存语义。
 
-escape 指令的第一个参数会指定 cfxcode，通常该参数应该和当前的核芯功能扩展编号相同，但是硬件实现并不检查其一致性，因此可以采用不同的核芯功能扩展编号，从而可以跳过多层核芯功能扩展的调用，直接跳到需要返回的指令指针。可以通过检查 `cfx_⟨cfxname⟩_trap_num + cfx_⟨cfxname⟩_excp_sync_num + cfx_⟨cfxname⟩_excp_async_num` 是否与 `cfx_⟨cfxname⟩_escape_num` 相同，来判断是否有此类现象存在。
+**异常嵌套由软件解决**：各核芯功能扩展如可能发生同 cfx 嵌套异常，应在进入功能处理函数前保存当前异常现场（`excp_prev_*`、`excp_cause_*`），退出时恢复。硬件不阻止同 cfx 嵌套，但若软件未保存现场，再次进入会覆盖上一次的现场数据。
 
-> **跨 cfx escape 的安全约束**：escape 指定非当前 cfxcode 时，硬件不保存跳过的中间 cfx 现场。`excp_prev_run_mode` 和 `excp_prev_cfx_mask` 恢复的是**最初 trap 进入当前调用链时的值**（非最近一次 trap 的）。调用链 A→B→C 中，若 B 中使用 `escape cfx_A, N`，硬件直接恢复到 A 的 prev 现场，B 的现场（excp_prev_*/excp_cause_*）被静默丢弃。软件必须保证被跳过的 cfx 不再需要返回（即 B 的调用链已终结，B 不会再次被 escape 回）。
+### 指令行为说明
 
-异常嵌套由软件解决：各核芯功能扩展如可能发生同 cfx 嵌套异常，应在进入功能处理函数前保存当前异常现场（`excp_prev_*`、`excp_cause_*`），退出时恢复。硬件不阻止同 cfx 嵌套，但若软件未保存现场，再次进入会覆盖上一次的现场数据。
+trap/escape/cfxld/cfxst/cfx2rd/cfx2rc 指令可以在任意运行模式下执行。若 cfxcode 为 reserved 核芯功能扩展（7-14、19-61），硬件触发 ILLI 异常。对于常见的操作系统而言，并不希望由 user/jail 直接陷入或访问 hmon 到 power 之间的核芯功能扩展，则需要在这些核芯功能扩展的初始化代码中，设置好屏蔽位（缺省为屏蔽）。
+
+escape 指令的第一个参数会指定 cfxcode，通常该参数应该和当前的核芯功能扩展编号相同，但是硬件实现并不检查其一致性，因此可以采用不同的核芯功能扩展编号，从而可以跳过多层核芯功能扩展的调用，直接跳到需要返回的指令指针。可以通过检查 `cfx_⟨cfxname⟩_trap_num + cfx_⟨cfxname⟩_excp_sync_num + cfx_⟨cfxname⟩_excp_async_num` 是否与 `cfx_⟨cfxname⟩_escape_num` 匹配，来判断是否有此类现象存在。
+
+escape指令的第二个参数，imms18 按指令字偏移（×4 字节），常见用法如下：
+
+| 用例 | 指令 | 返回位置 |
+|------|------|---------|
+| 重新执行触发异常的指令 | `escape cfxcode, 0` | cause_ip |
+| 跳过触发指令（继续执行） | `escape cfxcode, 1` | cause_ip + 4 |
+| 跳过 N 条指令（N 可为负数表示回退） | `escape cfxcode, N` | cause_ip + N×4 |
+
+**跨 cfx escape 的安全约束**：escape 指定非当前 cfxcode 时，硬件不保存跳过的中间 cfx 现场。`excp_prev_run_mode` 和 `excp_prev_cfx_mask` 恢复的是**最初 trap 进入当前调用链时的值**（非最近一次 trap 的）。调用链 A→B→C 中，若 B 中使用 `escape cfx_A, N`，硬件直接恢复到 A 的 prev 现场，B 的现场（excp_prev_*/excp_cause_*）被静默丢弃。软件必须保证被跳过的 cfx 不再需要返回（即 B 的调用链已终结，B 不会再次被 escape 回）。
 
 ### 异常进入流程
 
@@ -674,7 +684,7 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
      - trap/cfx2rd/cfx2rc 按 cfxcode 路由；
      - cfxld/cfxst 访问 cfx 内部存储块，仅触发 CFXMEM，按 cfxcode 路由
      - 若 cfxcode 为 reserved（7-14、19-61），触发 ILLI 进入当前 monitor；若 cfxcode 合法但指令 cfx mask 禁止，同样触发 ILLI
-   - 其它指令执行触发的 ILLI/UNDI/RASOF/RASUP/FEXCP/IALIGN/MALIGN 异常：
+   - 其它指令执行触发的 ILLI/UNDI/RASOF/RASUP/FPEXCP/IALIGN/MALIGN 异常：
      - 根据发生异常前的运行模式（U-mode/J-mode/S-mode/H-mode）分别判断进入 cfx_umon/cfx_jmon/cfx_smon/cfx_hmon 核芯功能扩展
    - 页表步进中产生的异常（PTBR 权限、页缺失等）：判断应进入 cfx_ptw 核芯功能扩展
    - TLB 命中时产生的异常（权限不符、fragment 缺失）：判断应进入 cfx_tlb 核芯功能扩展
@@ -694,10 +704,6 @@ X-mode（任意运行模式）下发生异常时，硬件自动执行以下操�
     - `cfx_⟨cfxname⟩_excp_cause_id`：异常编号
     - `cfx_⟨cfxname⟩_excp_cause_info`：异常辅助信息
 10. **跳转至异常向量**：跳转到 `cfx_⟨cfxname⟩_<mode>_excp_vector` 寄存器指示的异常处理程序地址。该地址与普通访存规则一致：若对应 PTBR 未开启则为核内地址，若 PTBR 开启则为虚拟地址。软件须保证异常向量所在页不会发生页缺失，硬件不提供向量缺失的恢复机制。
-
-**中断处理说明**
-
-中断信号为电平触发：硬件源持续有效且 mask 开启时，中断在指令边界检查并触发。mask 解除后若 pending 仍置 1，在下一指令边界触发中断。多个 pending 位同时置 1 或不同 cfx 同时产生中断时，低编号 cfxcode 优先。
 
 ```
 // 注：伪代码中 cause 为 one-hot 值（如 CFXTRAP = 1<<0 = 1，ILLI = 1<<8 = 256）；
@@ -837,11 +843,3 @@ cfx_⟨cfxname⟩_escape_num             <= cfx_⟨cfxname⟩_escape_num + 1
 // 4. 计算返回地址并跳转
 inner_inst_pointer           <= cfx_⟨cfxname⟩_excp_cause_ip + (imms18 << 2)
 ```
-
-imms18 按指令字偏移（×4 字节），常见用法：
-
-| 用例 | 指令 | 返回位置 |
-|------|------|---------|
-| 重新执行触发异常的指令 | `escape cfxcode, 0` | cause_ip |
-| 跳过触发指令（继续执行） | `escape cfxcode, 1` | cause_ip + 4 |
-| 跳过 N 条指令（N 可为负数表示回退） | `escape cfxcode, N` | cause_ip + N×4 |

@@ -126,14 +126,14 @@ SimRISC 0.4.1版本的指令opcode布局如下。空白单元格表示 reserved�
 
 |           | xxx-000   | xxx-001   | xxx-010   | xxx-011   | xxx-100   | xxx-101   | xxx-110   | xxx-111       |
 | ---       | ---       | ---       | ---       | ---       | ---       | ---       | ---       | ---           |
-| 000-xxx   | ftcls     | ft2fo     |           |           |           |           | ftroot    | ftlog         |
-| 001-xxx   | focls     | fo2ft     |           |           |           |           | foroot    | folog         |
-| 010-xxx   | ftadd     | ftsub     | ftmul     | ftdiv     | ftrem     | ftsclb    | ftsgnn    | ftsgnj        |
-| 011-xxx   | foadd     | fosub     | fomul     | fodiv     | forem     | fosclb    | fosgnn    | fosgnj        |
-| 100-xxx   | ftqcmp    | ftscmp    |           |           |           |           |           |               |
-| 101-xxx   | foqcmp    | foscmp    |           |           |           |           |           |               |
-| 110-xxx   | ft2it     | ft2io     | ft2ut     | ft2uo     | it2ft     | io2ft     | ut2ft     | uo2ft         |
-| 111-xxx   | fo2it     | fo2io     | fo2ut     | fo2uo     | it2fo     | io2fo     | ut2fo     | uo2fo         |
+| 000-xxx   | ftcls-orrr | ft2fo-orri |           |           |           |           | ftroot-orri| ftlog-orri   |
+| 001-xxx   | focls-orrr | fo2ft-orri |           |           |           |           | foroot-orri| folog-orri   |
+| 010-xxx   | ftadd-orrr | ftsub-orrr | ftmul-orrr | ftdiv-orrr | ftrem-orrr | ftsclb-orrr| ftsgnn-orrr| ftsgnj-orrr  |
+| 011-xxx   | foadd-orrr | fosub-orrr | fomul-orrr | fodiv-orrr | forem-orrr | fosclb-orrr| fosgnn-orrr| fosgnj-orrr  |
+| 100-xxx   | ftqcmp-orrr| ftscmp-orrr|           |           |           |           |           |               |
+| 101-xxx   | foqcmp-orrr| foscmp-orrr|           |           |           |           |           |               |
+| 110-xxx   | ft2it-orri | ft2io-orri | ft2ut-orri | ft2uo-orri | it2ft-orri | io2ft-orri | ut2ft-orri | uo2ft-orri   |
+| 111-xxx   | fo2it-orri | fo2io-orri | fo2ut-orri | fo2uo-orri | it2fo-orri | io2fo-orri | ut2fo-orri | uo2fo-orri   |
 
 ### MISC-AMO指令编码
 

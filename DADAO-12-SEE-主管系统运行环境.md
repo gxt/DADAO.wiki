@@ -29,7 +29,7 @@ DADAO定义了四种运行模式，用两位编码：
 | 7-14 | reserved | 保留，未定义 |
 | 15 | hart | Hart 管理和本地计数 |
 | 16 | llc | 最后一级缓存，跨 hart 共享 |
-| 17 | phymem | 物理存储器管理 |
+| 17 | pmem | 物理存储器管理 |
 | 18 | timer | 定时器/计数器 |
 | 19-61 | reserved | 保留，未定义 |
 | 62 | uart | 串口控制器 |
@@ -554,18 +554,18 @@ TLB 产生的上述异常是 cfx_ptw 异常原因的子集。TLB handler 应通�
 | `1 << 1`   | CFXMEM   | 访问核内地址空间或内部储存块故障 | 否 | 访存地址         |
 | `1 << 2`   | CFXREG   | 非法核芯功能扩展寄存器访问 | 否 | 指令编码         |
 
-### cfx_phymem - physical memory management
+### cfx_pmem - physical memory management
 
-cfx_phymem 管理物理存储器（Physical Memory, PM）区域，最多支持 64 个不连续 PM 区域。PM 仅指普通 DRAM 存储器，与 device 或 MMIO 无关——device 的存储空间由各设备核芯功能扩展自行管理。
+cfx_pmem 管理物理存储器（Physical Memory, PM）区域，最多支持 64 个不连续 PM 区域。PM 仅指普通 DRAM 存储器，与 device 或 MMIO 无关——device 的存储空间由各设备核芯功能扩展自行管理。
 
 **专有寄存器表**
 
 | cg | rc | 寄存器名 | regname | 初始值 | 访问 | 说明 |
 |----|----|---------|---------|--------|------|------|
-| 8 | 0 | phymem exist | cfx_phymem_exist | — | RO | 硬件设置，指示PM区域是否存在 |
-| 12 | 0-63 | phymem start | cfx_phymem_start[0..63] | 0 | RW | PM区域起始物理地址 |
-| 13 | 0-63 | phymem size | cfx_phymem_size[0..63] | 0 | RW | PM区域大小（0=未使用） |
-| 14 | 0-63 | phymem attr | cfx_phymem_attr[0..63] | 0 | RW | bit0=prefetchable，bit1=coherent |
+| 8 | 0 | pmem exist | cfx_pmem_exist | — | RO | 硬件设置，指示PM区域是否存在 |
+| 12 | 0-63 | pmem start | cfx_pmem_start[0..63] | 0 | RW | PM区域起始物理地址 |
+| 13 | 0-63 | pmem size | cfx_pmem_size[0..63] | 0 | RW | PM区域大小（0=未使用） |
+| 14 | 0-63 | pmem attr | cfx_pmem_attr[0..63] | 0 | RW | bit0=prefetchable，bit1=coherent |
 
 多个 PM 区域可以不连续。若区域地址重叠，按编号小的优先级高。硬件访问物理地址时，按 PM 编号从 0 开始匹配，匹配到的第一个区域的属性决定该访问的行为（预取策略、Cache 一致性等）。
 

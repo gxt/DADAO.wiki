@@ -39,7 +39,7 @@ cfx2rc  cfx_tlb_hypv_cg_reg_deleg, rd2
 cfx2rc  cfx_cache_hypv_cg_reg_deleg, rd2
 cfx2rc  cfx_hart_hypv_cg_reg_deleg, rd2
 cfx2rc  cfx_llc_hypv_cg_reg_deleg, rd2
-cfx2rc  cfx_phymem_hypv_cg_reg_deleg, rd2
+cfx2rc  cfx_pmem_hypv_cg_reg_deleg, rd2
 cfx2rc  cfx_timer_hypv_cg_reg_deleg, rd2
 cfx2rc  cfx_uart_hypv_cg_reg_deleg, rd2
 cfx2rc  cfx_power_hypv_cg_reg_deleg, rd2

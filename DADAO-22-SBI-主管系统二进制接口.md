@@ -163,7 +163,7 @@ cfx_ptw_supv_excp_handler:
     setrd   rd3, 1
     breq    rd2, rd3, cfx_ptw_trap_dispatch
 
-    ; 页缺失异常 → 委托 cfx_phymem 分配物理页，修复 PTE
+    ; 页缺失异常 → 委托 cfx_pmem 分配物理页，修复 PTE
     ; 具体处理根据 cause_id 分发
 
 cfx_ptw_unknown:
@@ -252,7 +252,7 @@ cfx_ptw_set_pte:
 
 cfx_ptw_handle_fault:
     ; rd16 = cause, rb16 = fault_addr（由调用方传入）
-    ; ... 根据 cause 类型执行页表步进、phymem 分配、PTE 更新 ...
+    ; ... 根据 cause 类型执行页表步进、pmem 分配、PTE 更新 ...
     escape cfx_ptw, 1
 
 cfx_ptw_set_pthi:
@@ -288,7 +288,7 @@ cfx_ptw_set_pahi_table:
     escape cfx_ptw, 1
 ```
 
-各 cfx 之间的委托关系：cfx_tlb 委托 cfx_ptw 处理页表异常（通过 SBI_PTW_HANDLE_FAULT），cfx_ptw 委托 cfx_phymem 申请物理页。
+各 cfx 之间的委托关系：cfx_tlb 委托 cfx_ptw 处理页表异常（通过 SBI_PTW_HANDLE_FAULT），cfx_ptw 委托 cfx_pmem 申请物理页。
 
 ## 5. TLB管理（cfx_tlb）
 
@@ -437,76 +437,76 @@ cfx_llc 为最后一级缓存管理部件，跨 hart 共享。
 
 > 初始化方式与其他 cfx 一致：探测 cfx_llc 的存在性，设置异常向量并清除 global_cfx_mask 对应位（bit 16）。cfx_llc 为 per-system cfx（跨 hart 共享），仅需初始化一次。
 
-## 9. 物理存储器管理（cfx_phymem）
+## 9. 物理存储器管理（cfx_pmem）
 
-cfx_phymem 为存储器管理部件，S-mode 可查询 hypv 固件设置的物理存储器区域配置。
+cfx_pmem 为存储器管理部件，S-mode 可查询 hypv 固件设置的物理存储器区域配置。
 
 | immu18 | 名称 | 入参 | 出参 | 说明 |
 |--------|------|------|------|------|
-| 0 | SBI_PHYMEM_GET_PM_COUNT | — | rd31 = count | 返回 PM 区域总数 |
-| 1 | SBI_PHYMEM_GET_PM_START | rd16 = idx | rd31 = start | 查询第 idx 个 PM 区域的起始地址 |
-| 2 | SBI_PHYMEM_GET_PM_SIZE | rd16 = idx | rd31 = size | 查询第 idx 个 PM 区域的大小 |
-| 3 | SBI_PHYMEM_GET_PM_ATTR | rd16 = idx | rd31 = attr | 查询第 idx 个 PM 区域的属性 |
-| 4 | SBI_PHYMEM_ALLOC_PAGE | rd16 = size_hint | rd31 = ppn | 从 PM 区域分配物理页。成功返回 PPN（物理页号，>=0），失败返回 -1。由 cfx_ptw 委托调用 |
-| 5 | SBI_PHYMEM_FREE_PAGE | rd16 = ppn | — | 释放物理页，由 cfx_ptw 委托调用 |
+| 0 | SBI_PMEM_GET_PM_COUNT | — | rd31 = count | 返回 PM 区域总数 |
+| 1 | SBI_PMEM_GET_PM_START | rd16 = idx | rd31 = start | 查询第 idx 个 PM 区域的起始地址 |
+| 2 | SBI_PMEM_GET_PM_SIZE | rd16 = idx | rd31 = size | 查询第 idx 个 PM 区域的大小 |
+| 3 | SBI_PMEM_GET_PM_ATTR | rd16 = idx | rd31 = attr | 查询第 idx 个 PM 区域的属性 |
+| 4 | SBI_PMEM_ALLOC_PAGE | rd16 = size_hint | rd31 = ppn | 从 PM 区域分配物理页。成功返回 PPN（物理页号，>=0），失败返回 -1。由 cfx_ptw 委托调用 |
+| 5 | SBI_PMEM_FREE_PAGE | rd16 = ppn | — | 释放物理页，由 cfx_ptw 委托调用 |
 
-> 初始化方式与其他 cfx 一致：探测 cfx_phymem 的存在性，设置异常向量并清除 global_cfx_mask 对应位（bit 17）。cfx_phymem 的 PM 区域配置由 hypv 固件在 H-mode 初始化阶段完成（见 HBI §3）。
+> 初始化方式与其他 cfx 一致：探测 cfx_pmem 的存在性，设置异常向量并清除 global_cfx_mask 对应位（bit 17）。cfx_pmem 的 PM 区域配置由 hypv 固件在 H-mode 初始化阶段完成（见 HBI §3）。
 
-cfx_phymem 的异常入口处理：
+cfx_pmem 的异常入口处理：
 
 ```simrisc
-cfx_phymem_supv_excp_handler:
-    cfx2rd  cfx_phymem_excp_cause_id, rd2
+cfx_pmem_supv_excp_handler:
+    cfx2rd  cfx_pmem_excp_cause_id, rd2
     setrd   rd3, 1                                 ; CFXTRAP (1<<0)
-    brne    rd2, rd3, cfx_phymem_unknown
-    cfx2rd  cfx_phymem_excp_cause_info, rd2         ; func dispatch
+    brne    rd2, rd3, cfx_pmem_unknown
+    cfx2rd  cfx_pmem_excp_cause_info, rd2         ; func dispatch
     setrd   rd3, 0x3FFFF
     and     rd2, rd2, rd3
     setrd   rd3, 0
-    breq    rd2, rd3, cfx_phymem_get_pm_count        ; func 0
+    breq    rd2, rd3, cfx_pmem_get_pm_count        ; func 0
     setrd   rd3, 1
-    breq    rd2, rd3, cfx_phymem_get_pm_start        ; func 1
+    breq    rd2, rd3, cfx_pmem_get_pm_start        ; func 1
     setrd   rd3, 2
-    breq    rd2, rd3, cfx_phymem_get_pm_size         ; func 2
+    breq    rd2, rd3, cfx_pmem_get_pm_size         ; func 2
     setrd   rd3, 3
-    breq    rd2, rd3, cfx_phymem_get_pm_attr         ; func 3
+    breq    rd2, rd3, cfx_pmem_get_pm_attr         ; func 3
     setrd   rd3, 4
-    breq    rd2, rd3, cfx_phymem_alloc_page          ; func 4
+    breq    rd2, rd3, cfx_pmem_alloc_page          ; func 4
     setrd   rd3, 5
-    breq    rd2, rd3, cfx_phymem_free_page           ; func 5
-cfx_phymem_unknown:
-    escape cfx_phymem, 1
+    breq    rd2, rd3, cfx_pmem_free_page           ; func 5
+cfx_pmem_unknown:
+    escape cfx_pmem, 1
 
-cfx_phymem_get_pm_count:
-    cfx2rd  cfx_phymem_exist, rd31
-    ; TODO: 遍历 cfx_phymem_exist 位图，统计置 1 的位数 = PM 区域数
-    escape cfx_phymem, 1
+cfx_pmem_get_pm_count:
+    cfx2rd  cfx_pmem_exist, rd31
+    ; TODO: 遍历 cfx_pmem_exist 位图，统计置 1 的位数 = PM 区域数
+    escape cfx_pmem, 1
 
-cfx_phymem_get_pm_start:
-    ; rd16 = idx, cfx_phymem_start[idx] 为索引数组
+cfx_pmem_get_pm_start:
+    ; rd16 = idx, cfx_pmem_start[idx] 为索引数组
     ; TODO: 跳转表或 SRAM 实现动态索引
-    escape cfx_phymem, 1
+    escape cfx_pmem, 1
 
-cfx_phymem_get_pm_size:
+cfx_pmem_get_pm_size:
     ; rd16 = idx
     ; TODO: 同上
-    escape cfx_phymem, 1
+    escape cfx_pmem, 1
 
-cfx_phymem_get_pm_attr:
+cfx_pmem_get_pm_attr:
     ; rd16 = idx
     ; TODO: 同上
-    escape cfx_phymem, 1
+    escape cfx_pmem, 1
 
-cfx_phymem_alloc_page:
+cfx_pmem_alloc_page:
     ; rd16 = size_hint（0 = 自动选择最小的可用区域）
     ; 返回 rd31 = ppn（物理页号）或 0（失败）
     ; TODO: 遍历 PM 区域，维护自由页链表，分配并返回 PPN
-    escape cfx_phymem, 1
+    escape cfx_pmem, 1
 
-cfx_phymem_free_page:
+cfx_pmem_free_page:
     ; rd16 = ppn
     ; TODO: 将 PPN 归还到对应 PM 区域的自由页链表
-    escape cfx_phymem, 1
+    escape cfx_pmem, 1
 ```
 
 ## 10. 定时器/计数器（cfx_timer）
